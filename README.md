@@ -44,7 +44,7 @@ If the AI can't hide yours well enough, the app says so.
 
 The main AI is a free one on Cloudflare. Search doesn't use a chat AI. A small model turns each question into numbers once, and Convex compares them.
 
-You can see Convex working without looking for it. Open the home page in two windows. When someone answers a question, the other window says so, the number on that card jumps, and new questions drop in. The count of surprise endings is real too, and my own test runs are taken out of it.
+You can see Convex working without looking for it. Open the home page in two windows. When someone answers a question, the other window says so, the number on that card jumps, and new questions drop in. It also counts surprise endings once there's at least one. That count is real, and my own test runs are taken out of it.
 
 ## What I tested
 

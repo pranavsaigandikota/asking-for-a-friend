@@ -45,7 +45,7 @@ function useNews() {
 
 /**
  * What's happening right now. Convex sends it to every open page, so nobody has to reload. It's how often someone found
- * out it was their own, without giving the ending away, and for a moment each new answer.
+ * out it was their own, without giving the ending away, and for a moment each new answer. Empty when there's nothing to say.
  */
 export function Live() {
   const news = useNews();
@@ -56,27 +56,21 @@ export function Live() {
     const timer = setInterval(() => setClock(Date.now()), 20_000);
     return () => clearInterval(timer);
   }, [now?.last]);
-  if (!now) return <p className="live" />;
   if (news)
     return (
       <p className="live">
-        <i aria-hidden="true" />
         <a key={news.at} className="news" href={`#/q/${news.post}`}>
           Someone just answered “{news.title}”
         </a>
       </p>
     );
+  if (!now?.count) return <p className="live" />;
   const since = now.last === null ? Infinity : Math.max(0, clock - now.last);
   return (
     <p className="live">
-      <i aria-hidden="true" />
-      {now.count === 0 ? (
-        "No surprise endings yet. Yours could be the first."
-      ) : (
-        <span>
-          <Count n={now.count} /> surprise {now.count === 1 ? "ending" : "endings"} so far{since < 86_400_000 && `, the last one ${ago(since)}`}
-        </span>
-      )}
+      <span>
+        <Count n={now.count} /> surprise {now.count === 1 ? "ending" : "endings"} so far{since < 86_400_000 && <span className="when">, the last one {ago(since)}</span>}
+      </span>
     </p>
   );
 }

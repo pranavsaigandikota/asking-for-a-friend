@@ -68,7 +68,7 @@ Sentry only heard about errors on the page, so if the AI ran out for the day I w
 ### 2026-12-25 - ef94c8a
 Everyone who answers now gets the surprise. If you pick a real person's problem, you get one more, and that one is yours. The end shows your problem next to your advice, and the disguise turns into yours in front of you (`convex/drafts.ts`, `src/Ask.tsx`).
 
-There's an example that runs in the page with no AI and no server, using three disguises the real AI wrote (`src/Example.tsx`). The home page has a live count of surprise endings. It keeps a number and a time, never who, and test runs are taken out of it (`convex/live.ts`, `src/Live.tsx`). A post starts with a random look and a Surprise me button (`shared/style.ts`, `src/Dress.tsx`). Mature posts are off until you say you're 18 or older (`src/mature.ts`).
+There's an example that runs in the page with no AI and no server, using three disguises the real AI wrote (`src/Example.tsx`). Once someone gets a surprise ending, the home page counts them live. It keeps a number and a time, never who, and test runs are taken out of it (`convex/live.ts`, `src/Live.tsx`). A post starts with a random look and a Surprise me button (`shared/style.ts`, `src/Dress.tsx`). Mature posts are off until you say you're 18 or older (`src/mature.ts`).
 
 I ran 21 new problems through the live app. 19 ended in the surprise. The AI was too slow or too strict on the other two, so now it waits longer when it has nothing and uses the best one it has. All of them are in `docs/results.md`, next to a test of search by meaning against plain word search.
 

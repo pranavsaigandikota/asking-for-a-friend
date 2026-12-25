@@ -71,10 +71,9 @@ textarea::placeholder { color: #c0c9da; opacity: 1; }
 .ask-row .main { flex: none; margin-left: auto; }
 .below { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.25rem; }
 .below .small { text-decoration: none; font-weight: 600; font-size: 1rem; padding: 0.55rem 1.125rem; }
-/* Taller than its text so nothing moves when the number arrives. */
-.live { display: flex; align-items: center; gap: 0.5rem; min-height: 1.5rem; color: var(--quiet); font-size: 0.9375rem; }
-.live i { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #5fe3a1; animation: beat 2s ease-out infinite; }
-@keyframes beat { from { box-shadow: 0 0 0 0 rgb(95 227 161 / 0.6); } to { box-shadow: 0 0 0 9px rgb(95 227 161 / 0); } }
+/* Keeps its own line even when it's empty, so nothing moves when there's news. */
+.below .live { flex: 0 0 100%; justify-content: center; }
+.live { display: flex; align-items: center; min-height: 1.5rem; color: var(--quiet); font-size: 0.9375rem; }
 .count { display: inline-block; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .meta .count { color: inherit; font-weight: inherit; }
 .new { display: inline-block; margin-left: 0.375rem; padding: 0 0.45rem; border-radius: 99px; background: #5fe3a1; color: #000; font: 600 0.8125rem/1.4 "Gabarito Variable", system-ui, sans-serif; }
@@ -394,6 +393,11 @@ form { display: grid; gap: 1.125rem; }
   from { transform: translateY(24px) scale(0.94); opacity: 0; }
 }
 
+/* On a phone the box has one short line in it and the buttons. The same width as usePhone. */
+@media (max-width: 40rem) {
+  .hero .ask textarea { min-height: 3.75rem; }
+  .hero .ask-row .quiet, .hero .when { display: none; }
+}
 @media (max-width: 26rem) {
   .choice legend, .name span { width: 100%; float: none; }
   .name { flex-wrap: wrap; }

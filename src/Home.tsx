@@ -1,5 +1,5 @@
 import { useMutation, usePaginatedQuery } from "convex/react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import { again } from "../shared/again";
 import { QUESTION_MAX, QUESTION_MIN_WORDS } from "../shared/limits";
@@ -19,6 +19,16 @@ import { saveTyped, SAY, typedBefore } from "./say";
 import { Support, type Help } from "./Support";
 import { useSearch } from "./useSearch";
 import { Vent } from "./Vent";
+
+const narrow = matchMedia("(max-width: 40rem)");
+const usePhone = () =>
+  useSyncExternalStore(
+    (changed) => {
+      narrow.addEventListener("change", changed);
+      return () => narrow.removeEventListener("change", changed);
+    },
+    () => narrow.matches,
+  );
 
 /** Popular ones on top. Votes can come in while you read, so the order only changes when you come back. */
 function Feed({ topic }: { topic: Topic | null }) {
@@ -93,6 +103,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
   const [venting, setVenting] = useState(false);
   const start = useMutation(api.drafts.start);
   const mature = useMature();
+  const phone = usePhone();
   const isLookup = /^@\S/.test(text.trim());
   const found = useSearch(isLookup ? "" : text);
 
@@ -182,7 +193,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
               id="ask"
               rows={3}
               maxLength={QUESTION_MAX}
-              placeholder="What's going on? Don't worry, there's no login. It's free and anonymous."
+              placeholder={phone ? "Don't worry, there's no login needed." : "What's going on? Don't worry, there's no login. It's free and anonymous."}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
