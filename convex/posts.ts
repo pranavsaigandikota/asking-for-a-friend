@@ -7,7 +7,6 @@ import { hotness, rankAnswers } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
 import { isMash, noNewNumbers, shortenNames } from "../shared/disguise";
 import { checkTask, passes, sureOf } from "../shared/tasks";
-import { MISC, TOPICS, trending, type Topic } from "../shared/topics";
 import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -38,35 +37,16 @@ export const card = (p: Doc<"posts">) => ({
 });
 export type Card = ReturnType<typeof card>;
 
-/** The hottest three of each topic decide, so one lucky post doesn't put a topic ahead of a busy one. */
-const topTopics = async (ctx: QueryCtx) =>
-  trending(
-    Object.fromEntries(
-      await Promise.all(
-        TOPICS.map(async (t): Promise<[Topic, number[]]> => {
-          const posts = ctx.db.query("posts").withIndex("by_state_and_topic_and_hot", (q) => q.eq("state", "live").eq("topic", t));
-          return [t, (await posts.order("desc").filter((q) => q.eq(q.field("mature"), false)).take(3)).map((p) => p.hot)];
-        }),
-      ),
-    ),
-  );
-export const topics = query({ args: {}, returns: v.array(topic), handler: topTopics });
-
 /**
  * Popular ones on top. It's the same for everyone, so Convex reads it once and shares it.
  * The main page only has a mature post once plenty of people liked it. Its topic and search always have it.
  */
 export const feed = query({
-  args: { topic: v.optional(v.union(topic, v.literal(MISC))), mature: v.boolean(), paginationOpts: paginationOptsValidator },
+  args: { topic: v.optional(topic), mature: v.boolean(), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { topic, mature, paginationOpts }) => {
-    const all = () => ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live"));
-    const top = topic === MISC ? await topTopics(ctx) : [];
-    const rest = TOPICS.filter((t) => !top.includes(t));
-    const posts = topic === MISC
-      ? all().filter((q) => q.or(...rest.map((t) => q.eq(q.field("topic"), t))))
-      : topic
+    const posts = topic
       ? ctx.db.query("posts").withIndex("by_state_and_topic_and_hot", (q) => q.eq("state", "live").eq("topic", topic))
-      : all();
+      : ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live"));
     const shown = mature && topic ? posts : posts.filter((q) => q.or(q.eq(q.field("mature"), false), mature && q.eq(q.field("popular"), true)));
     const page = await shown.order("desc").paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, 24) });
     return { ...page, page: page.page.map(card) };
@@ -293,16 +273,16 @@ async function clashes(ctx: QueryCtx, id: Id<"posts">, title: string, text: stri
   return answers.some((a) => a.state !== "stopped" && findDanger(`${title} ${text} ${a.text}`));
 }
 
-/** The old words stay up until the new ones pass. A new look needs no check. An empty title gets one from the AI. */
+/** The old words stay up until the new ones pass. A new look or tag needs no check. An empty title gets one from the AI. */
 export const edit = mutation({
-  args: { id: v.id("posts"), secret: v.string(), key: v.optional(v.string()), title: v.string(), text: v.string(), look },
+  args: { id: v.id("posts"), secret: v.string(), key: v.optional(v.string()), title: v.string(), text: v.string(), look, topic: v.optional(topic) },
   handler: async (ctx, args): Promise<"saved" | "checking" | "gone" | Unfit | "limit_you" | "limit_all" | "busy"> => {
     const post = await ctx.db.get("posts", args.id);
     if (!post || post.state !== "live" || !(await isTheirs(post, args.secret, args.key))) return "gone";
     if (post.pending) return "busy";
     const [title, text] = [oneLine(args.title), tidy(args.text)];
     if (text === post.text && title === (post.title ?? "")) {
-      await ctx.db.patch("posts", post._id, { look: args.look, stop: undefined });
+      await ctx.db.patch("posts", post._id, { look: args.look, topic: args.topic ?? post.topic, stop: undefined });
       return "saved";
     }
     const problem = unfit(title, text) ?? ((await clashes(ctx, post._id, title, text)) ? "danger" : null);
@@ -310,7 +290,7 @@ export const edit = mutation({
     // It costs the same AI as asking, so it counts as one.
     const limit = await take(ctx, "questions", post.owner!);
     if (limit !== "ok") return limit;
-    await ctx.db.patch("posts", post._id, { stop: undefined, pending: { ...(title ? { title } : {}), text, look: args.look, at: Date.now() } });
+    await ctx.db.patch("posts", post._id, { stop: undefined, pending: { ...(title ? { title } : {}), text, look: args.look, ...(args.topic ? { topic: args.topic } : {}), at: Date.now() } });
     await ctx.scheduler.runAfter(0, internal.posts.checkChange, { id: post._id });
     await watch(ctx, { post: post._id, at: Date.now() });
     return "checking";
@@ -355,7 +335,7 @@ export const settleChange = internalMutation({
   handler: async (ctx, { id, stop, passed }) => {
     const post = await ctx.db.get("posts", id);
     if (!post?.pending) return null;
-    const { look } = post.pending;
+    const { look, topic } = post.pending;
     const { title, text } = passed ?? post.pending;
     // Someone may have answered while the AI was looking.
     const refused = stop ?? (!passed ? "unchecked" : (await clashes(ctx, id, title ?? "", text)) ? "danger" : null);
@@ -365,7 +345,7 @@ export const settleChange = internalMutation({
     }
     if (post.vector) await ctx.db.delete("vectors", post.vector);
     const { vector } = await saveVector(ctx, passed.embedding);
-    await ctx.db.patch("posts", id, { title, text, look, topic: passed.topic, mature: passed.mature, vector, edited: true, pending: undefined, stop: undefined });
+    await ctx.db.patch("posts", id, { title, text, look, topic: topic ?? passed.topic, mature: passed.mature, vector, edited: true, pending: undefined, stop: undefined });
     return null;
   },
 });

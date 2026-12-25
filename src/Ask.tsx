@@ -4,6 +4,7 @@ import { api } from "../convex/_generated/api";
 import { again } from "../shared/again";
 import { suggestName } from "../shared/names";
 import { surprise, type Look } from "../shared/style";
+import type { Topic } from "../shared/topics";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { tilt } from "./Card";
 import { Dress } from "./Dress";
@@ -340,6 +341,8 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
   const text = isAi ? (edited ?? draft.reword!.text) : own;
   const [name, setName] = useState(() => draft.last?.name ?? suggestName());
   const [look, setLook] = useState<Look>(() => draft.last?.look ?? surprise());
+  /** Empty until they pick a tag themselves. Until then the AI's is used. */
+  const [topic, setTopic] = useState<Topic | null>(null);
   const [problem, setProblem] = useState<keyof typeof SAY | null>(null);
   const [sending, setSending] = useState(false);
   const waiting = sending || draft.step === "posting";
@@ -354,7 +357,7 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
     setProblem(null);
     setSeen(false);
     try {
-      const result = await publish({ slug, secret: mySecret(), title, text, name, look });
+      const result = await publish({ slug, secret: mySecret(), title, text, name, look, ...(topic ? { topic } : {}) });
       if (result !== "posted" && result !== "checking") setProblem(result);
     } catch (error) {
       report("post_failed", error);
@@ -400,7 +403,7 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
                 ? "The AI couldn't reword it without changing what you meant, so these are still your words."
                 : `${draft.shortened ? "We cut names down to one letter. " : ""}People who know you might recognize how you write.`}
         </p>
-        <Dress title={title} setTitle={setTitle} text={text} setText={isAi ? setEdited : setOwn} look={look} setLook={setLook} busy={rewording} />
+        <Dress title={title} setTitle={setTitle} text={text} setText={isAi ? setEdited : setOwn} look={look} setLook={setLook} topic={topic ?? draft.topic} setTopic={setTopic} busy={rewording} />
         <label className="name">
           <span>Name</span>
           <input value={name} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />

@@ -1280,7 +1280,7 @@
  {
   "title": "Friends expect me to host them on their vacation",
   "text": "I currently live in a desirable locale which is a world-famous vacation spot. Suddenly, I have a lot of friends and they want to visit me. But I'm not on vacation, I live here. I find the expectation that I will spend whatever free time I have with them rather stressful. What would be the best way to handle these situations, ideally providing a very clear context even before they leave their home land to come here?",
-  "topic": "travel",
+  "topic": "friends",
   "look": {
    "color": "coral",
    "flow": "marble",
@@ -1495,7 +1495,7 @@
  {
   "title": "People point out that I'm awkward",
   "text": "On a few occasions it's been pointed out to me how awkward I am being. When I hear that, I just want to shrivel up and disappear - obviously not a viable response! What am I supposed to respond with when this happens? How do I recover from my social awkwardness being pointed out?",
-  "topic": "confidence",
+  "topic": "stress",
   "look": {
    "color": "ink",
    "flow": "rain",
@@ -1710,7 +1710,7 @@
  {
   "title": "Can't afford my best friend's destination wedding",
   "text": "Anne and I have been close friends since we were children. They've just recently decided to have a destination wedding. As I am working an entry level job and have much student debt, I highly doubt that this time next year I will have ~$2000 to go anywhere. How do I tell a friend I can't afford her wedding?",
-  "topic": "events",
+  "topic": "friends",
   "look": {
    "color": "honey",
    "flow": "lava",

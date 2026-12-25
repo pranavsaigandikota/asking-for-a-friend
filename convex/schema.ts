@@ -55,7 +55,7 @@ export default defineSchema({
     vector: v.optional(v.id("vectors")),
     edited: v.optional(v.boolean()),
     /** New words waiting for the check. The old ones stay up until then. */
-    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, at: v.optional(v.number()) })),
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, topic: v.optional(topic), at: v.optional(v.number()) })),
     /** Why the last change didn't go through. */
     stop: v.optional(stop),
   })
@@ -134,7 +134,7 @@ export default defineSchema({
     /** When that was a real person's problem, their answer to one of their own disguises after it. */
     second: v.optional(v.object({ index: v.number(), advice: v.string() })),
     /** The words and look waiting for one more check, when the writer edited them. */
-    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, newName: v.boolean() })),
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean() })),
     edits: v.optional(v.number()),
     /** The AI's wording, only when they asked for it. "failed" means it couldn't keep the meaning. */
     reword: v.optional(v.object({ step: v.union(v.literal("working"), v.literal("done"), v.literal("failed")), tries: v.number(), text: v.optional(v.string()) })),

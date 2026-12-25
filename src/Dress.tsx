@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QUESTION_MAX, TITLE_MAX } from "../shared/limits";
 import { COLORS, FLOWS, FONTS, surprise, type Look } from "../shared/style";
+import { TOPIC_NAMES, TOPICS, type Topic } from "../shared/topics";
 import { lookClass } from "./Card";
 
 const NAMES = {
@@ -31,10 +32,10 @@ function Choice<K extends keyof Look>({ kind, label, options, look, set }: { kin
   );
 }
 
-type Props = { title: string; setTitle: (s: string) => void; text: string; setText: (s: string) => void; look: Look; setLook: (look: Look) => void; busy?: boolean };
+type Props = { title: string; setTitle: (s: string) => void; text: string; setText: (s: string) => void; look: Look; setLook: (look: Look) => void; topic: Topic | null; setTopic: (topic: Topic) => void; busy?: boolean };
 
-/** The post as it will look, typed right into, with its color, flow and letters below. */
-export function Dress({ title, setTitle, text, setText, look, setLook, busy = false }: Props) {
+/** The post as it will look, typed right into, with its tag, color, flow and letters below. */
+export function Dress({ title, setTitle, text, setText, look, setLook, topic, setTopic, busy = false }: Props) {
   /** Each surprise pours the new look over the post. */
   const [pours, setPours] = useState(0);
   return (
@@ -49,6 +50,15 @@ export function Dress({ title, setTitle, text, setText, look, setLook, busy = fa
         </label>
         <textarea id="post-text" className="words" maxLength={QUESTION_MAX} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
       </div>
+      <fieldset className="choice">
+        <legend>Tag</legend>
+        {TOPICS.map((t) => (
+          <label key={t}>
+            <input type="radio" name="topic" checked={topic === t} onChange={() => setTopic(t)} />
+            <span>{TOPIC_NAMES[t]}</span>
+          </label>
+        ))}
+      </fieldset>
       <button
         type="button"
         className="small surprise"

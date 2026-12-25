@@ -168,7 +168,7 @@ describe("asking", () => {
     expect(before.three).toHaveLength(3);
     expect(before.three.filter((x) => MADE.includes(x))).toEqual([DISGUISE]);
     expect(before).toMatchObject({ reveal: null, next: null, helped: null });
-    expect(Object.keys(before).sort()).toEqual(["helped", "last", "next", "posted", "reveal", "reword", "shortened", "step", "stop", "text", "three", "title"]);
+    expect(Object.keys(before).sort()).toEqual(["helped", "last", "next", "posted", "reveal", "reword", "shortened", "step", "stop", "text", "three", "title", "topic"]);
 
     const mine = before.three.indexOf(DISGUISE);
     expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index: mine, text: "Say it once, clearly and kindly" })).toBeNull();
@@ -637,6 +637,34 @@ describe("safety", () => {
     await publish(t, { text: "Something else entirely that I typed by hand here" });
     await settle(t);
     expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ topic: "money", text: "Something else entirely that I typed by hand here" });
+  });
+
+  test("a question gets the AI's tag, unless they pick another one", async () => {
+    const t = app();
+    await ask(t);
+    expect(await draft(t)).toMatchObject({ topic: "friends" });
+    expect(await publish(t, { topic: "misc" })).toBe("posted");
+    await settle(t);
+    const tagged = async (topic: "friends" | "misc") => (await t.query(api.posts.feed, { topic, mature: true, paginationOpts: { numItems: 10, cursor: null } })).page.length;
+    expect([await tagged("misc"), await tagged("friends")]).toEqual([1, 0]);
+  });
+
+  test("the tag they picked stays when their new words are checked", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { verdict: "ok", topic: "money" };
+    expect(await publish(t, { topic: "home", text: "Something else entirely that I typed by hand here" })).toBe("checking");
+    await settle(t);
+    const [post] = await t.query(api.posts.mine, { secret: ANA });
+    expect(post).toMatchObject({ topic: "home" });
+    const change = (more: object) => t.mutation(api.posts.edit, { id: post!.id, secret: ANA, title: post!.title!, text: post!.text, look: PLAIN, ...more });
+    const before = asked.length;
+    expect(await change({ topic: "work" })).toBe("saved");
+    expect(asked.length).toBe(before);
+    expect(await thread(t, post!.id)).toMatchObject({ topic: "work" });
+    expect(await change({ topic: "work", text: `${post!.text} again` })).toBe("checking");
+    await settle(t);
+    expect(await thread(t, post!.id)).toMatchObject({ topic: "work", text: `${post!.text} again` });
   });
 
   test("links and numbers to call are refused before the AI is asked anything", async () => {
@@ -1338,45 +1366,6 @@ describe("mature content", () => {
     expect(await offered(BEN, true)).toContain(PUBLIC);
     expect(await offered(OFF, false)).not.toContain(PUBLIC);
     expect(await answer(t, id, CAM)).toBeNull();
-  });
-});
-
-describe("topics", () => {
-  const feed = async (t: App, topic: "misc" | "pets" | "faith", mature = false) => (await t.query(api.posts.feed, { mature, topic, paginationOpts: { numItems: 24, cursor: null } })).page.map((p) => p.topic);
-  test("nine trending ones have a place, and the rest are under misc", async () => {
-    const t = app();
-    const busy = ["love", "friends", "family", "work", "school", "home", "money", "stress", "pets"] as const;
-    const starters = [...busy, ...busy, "faith" as const, "other" as const].map((topic, i) => ({ ...starter(i + 1), topic }));
-    await t.action(internal.starters.add, { starters });
-    const top = await t.query(api.posts.topics, {});
-    expect([...top].sort()).toEqual([...busy].sort());
-    expect((await feed(t, "misc")).sort()).toEqual(["faith", "other"]);
-    expect(await feed(t, "faith")).toEqual(["faith"]);
-
-    // Two more questions about faith and it's busier than the others, so one of those moves to misc.
-    await t.action(internal.starters.add, { starters: [40, 41].map((n) => ({ ...starter(n), topic: "faith" as const })) });
-    const now = await t.query(api.posts.topics, {});
-    expect(now).toHaveLength(9);
-    expect(now[0]).toBe("faith");
-    const out = busy.filter((b) => !now.includes(b));
-    expect(out).toHaveLength(1);
-    expect([...new Set(await feed(t, "misc"))].sort()).toEqual([...out, "other"].sort());
-  });
-
-  test("mature posts don't make a topic trend, and misc leaves them out for whoever turned them off", async () => {
-    const t = app();
-    await t.action(internal.starters.add, { starters: [{ ...starter(1), topic: "habits" }] });
-    await t.run(async (ctx) => ctx.db.patch("posts", (await ctx.db.query("posts").first())!._id, { mature: true }));
-    expect(await t.query(api.posts.topics, {})).toEqual([]);
-    expect(await feed(t, "misc")).toEqual([]);
-    expect(await feed(t, "misc", true)).toEqual(["habits"]);
-  });
-
-  test("loading the starters again moves one whose topic changed", async () => {
-    const t = app();
-    await t.action(internal.starters.add, { starters: [starter(1)] });
-    expect(await t.action(internal.starters.add, { starters: [{ ...starter(1), topic: "travel" }] })).toBe(0);
-    expect(await t.query(api.posts.topics, {})).toEqual(["travel"]);
   });
 });
 

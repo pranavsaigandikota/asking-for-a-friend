@@ -12,9 +12,7 @@ type Row = { question_id: number; answer_id?: number; title?: string; body: stri
 
 const LOOKS: Record<Topic, [Look["color"], Look["color"]]> = {
   love: ["rose", "cherry"], friends: ["honey", "coral"], family: ["ember", "lilac"], work: ["tide", "sky"],
-  school: ["plum", "coal"], home: ["moss", "mint"], money: ["fog", "mint"], stress: ["ink", "sky"],
-  health: ["mint", "sky"], confidence: ["plum", "honey"], kids: ["coral", "honey"], pets: ["moss", "ember"], neighbors: ["fog", "moss"], events: ["honey", "coral"],
-  travel: ["sky", "coral"], online: ["ink", "plum"], hobbies: ["tide", "lilac"], habits: ["coal", "mint"], faith: ["lilac", "fog"], other: ["fog", "ink"],
+  school: ["plum", "coal"], home: ["moss", "mint"], money: ["fog", "mint"], stress: ["ink", "sky"], misc: ["coal", "fog"],
 };
 const SITES: Record<string, [string, string]> = {
   interpersonal: ["Interpersonal Skills Stack Exchange", "interpersonal.stackexchange.com"],

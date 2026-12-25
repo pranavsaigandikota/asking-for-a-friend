@@ -218,6 +218,7 @@ a.words { display: block; text-decoration: none; }
 a.words::after { content: ""; position: absolute; inset: 0; }
 a.words:focus-visible { outline: 0; }
 .card:has(a.words:focus-visible) { outline: 3px solid #9fd0ff; outline-offset: 3px; }
+.topic { display: table; margin-bottom: 0.625rem; padding: 0.0625rem 0.6875rem; border: 1px solid currentColor; border-radius: 99px; font: 500 0.875rem/1.5 "Gabarito Variable", system-ui, sans-serif; text-decoration: none; }
 .words { font-size: 1.125em; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.875rem; font: 400 0.9375rem/1.4 "Gabarito Variable", system-ui, sans-serif; color: var(--soft, rgb(255 255 255 / 0.93)); }
 .by { margin-left: auto; }

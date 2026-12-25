@@ -89,6 +89,6 @@ I looked into the 6 weak disguises. Code only compared one wide label, and when 
 
 About says what we keep and what we delete (`src/Pages.tsx`).
 
-There are 20 categories now instead of 8. The home page shows the 9 trending ones, going by their hottest three questions, and the rest are under Misc (`shared/topics.ts`, `convex/posts.ts`, `src/Home.tsx`). There are 233 tests (`tests/`).
+There are 20 categories now instead of 8. The home page shows the 9 trending ones, going by their hottest three questions, and the rest are under Misc. They're picked once a week by a cron (`convex/crons.ts`, `convex/posts.ts`, `shared/topics.ts`). There are 233 tests (`tests/`).
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. No real person has tried the microphone or rated the disguises yet.

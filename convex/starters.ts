@@ -34,8 +34,8 @@ export const save = internalMutation({
   handler: async (ctx, { starter: { answers, summary, ...post }, embedding }) => {
     const before = await ctx.db.query("posts").withIndex("by_source_url", (q) => q.eq("source.url", post.source.url)).first();
     if (before) {
-      const { title, look, topic } = post;
-      if (before.title !== title || before.topic !== topic || JSON.stringify(before.look) !== JSON.stringify(look)) await ctx.db.patch("posts", before._id, { title, look, topic });
+      const { title, look } = post;
+      if (before.title !== title || JSON.stringify(before.look) !== JSON.stringify(look)) await ctx.db.patch("posts", before._id, { title, look });
       const saved = before.vector && (await ctx.db.get("vectors", before.vector));
       if (embedding && saved?.embedder !== env.AI_EMBEDDER) {
         if (saved) await ctx.db.delete("vectors", saved._id);

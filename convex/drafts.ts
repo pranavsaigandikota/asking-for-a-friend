@@ -57,7 +57,7 @@ export const get = query({
     const draft = await bySlug(ctx, slug);
     if (!draft || draft.owner !== (await ownerOf(secret))) return null;
     const { step, ready } = draft;
-    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [], title: "", text: "", shortened: false, last: null, reword: null, next: null, helped: null, reveal: null };
+    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, helped: null, reveal: null };
     const three = await Promise.all(
       ready.three.map(async (t) => {
         if ("mine" in t) return t.mine;
@@ -73,6 +73,8 @@ export const get = query({
       three,
       title: ready.title ?? "",
       text: ready.text,
+      /** The tag the AI picked. The writer can change it. */
+      topic: ready.topic,
       shortened: ready.shortened ?? false,
       last: draft.last ?? null,
       reword: draft.reword ? { step: draft.reword.step, text: draft.reword.text ?? "" } : null,
@@ -131,7 +133,7 @@ export const answer = mutation({
 type PublishResult = "posted" | "checking" | "name_bad" | "name_taken" | "name_refused" | "limit_edits" | Unfit | "gone";
 
 export const publish = mutation({
-  args: { slug: v.string(), secret: v.string(), name: v.string(), look, title: v.string(), text: v.string() },
+  args: { slug: v.string(), secret: v.string(), name: v.string(), look, topic: v.optional(topic), title: v.string(), text: v.string() },
   handler: async (ctx, args): Promise<PublishResult> => {
     const draft = await bySlug(ctx, args.slug);
     const owner = await ownerOf(args.secret);
@@ -152,13 +154,13 @@ export const publish = mutation({
     const said = { ...(title ? { title } : {}), text };
     const newName = !holder && !isSuggested(name);
     if (sameText && title === draft.ready.title && !newName) {
-      await post(ctx, draft, { ...said, name, look: args.look, topic: draft.ready.topic, mature: draft.ready.mature, embedding: draft.ready.embedding });
+      await post(ctx, draft, { ...said, name, look: args.look, topic: args.topic ?? draft.ready.topic, mature: draft.ready.mature, embedding: draft.ready.embedding });
       return "posted";
     }
     // They wrote these words or this name themselves, so the AI has to look before anyone else does.
     const edits = (draft.edits ?? 0) + 1;
     if (edits > EDITS_PER_QUESTION) return "limit_edits";
-    await ctx.db.patch("drafts", draft._id, { step: "posting", stop: undefined, edits, pending: { ...said, name, look: args.look, newName } });
+    await ctx.db.patch("drafts", draft._id, { step: "posting", stop: undefined, edits, pending: { ...said, name, look: args.look, ...(args.topic ? { topic: args.topic } : {}), newName } });
     await ctx.scheduler.runAfter(0, internal.drafts.checkEdit, { id: draft._id });
     await watch(ctx, { draft: draft._id, edits });
     return "checking";
@@ -547,7 +549,9 @@ export const postEdit = internalMutation({
     if (holder && holder !== draft.owner) await ctx.db.patch("drafts", id, { step: "ready", stop: "name_taken", pending: undefined });
     else {
       const { topic, mature, embedding: first } = draft.ready;
-      await post(ctx, draft, { ...pending, ...(checked ? { ...checked, embedding } : { topic, mature, embedding: first }) });
+      const found = checked ? { ...checked, embedding } : { topic, mature, embedding: first };
+      // A tag they picked themselves stays, whatever the AI would pick for the new words.
+      await post(ctx, draft, { ...pending, ...found, topic: pending.topic ?? found.topic });
     }
     return null;
   },

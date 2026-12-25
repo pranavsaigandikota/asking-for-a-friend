@@ -86,6 +86,7 @@ export const tilt = {
 export function Card({ post, fresh = false, news }: { post: Post; fresh?: boolean; news?: number }) {
   return (
     <article className={`card ${lookClass(post.look)}${fresh ? " drop" : ""}`} {...tilt}>
+      <p className="topic">{TOPIC_NAMES[post.topic]}</p>
       <a className={post.title ? "words title" : "words"} href={`#/q/${post.id}`}>
         {post.title ?? post.text}
       </a>
@@ -94,7 +95,7 @@ export function Card({ post, fresh = false, news }: { post: Post; fresh?: boolea
         <Vote post={post} />
         <AnswerCount n={post.answers} news={news} />
         {post.mature && <span>Mature</span>}
-        <span className="by">{post.source ? "Starter" : post.name ? `@${post.name}` : TOPIC_NAMES[post.topic]}</span>
+        {(post.source || post.name) && <span className="by">{post.source ? "Starter" : `@${post.name}`}</span>}
       </p>
     </article>
   );

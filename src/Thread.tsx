@@ -5,6 +5,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import type { Card as Post } from "../convex/posts";
 import { again } from "../shared/again";
 import { POPULAR_SCORE } from "../shared/limits";
+import { TOPIC_NAMES } from "../shared/topics";
 import { ReadToMe } from "./ReadToMe";
 import { allLines, AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { AnswerCount, Cards, Credit, lookClass, Vote } from "./Card";
@@ -59,6 +60,7 @@ function Edit({ thread, onDone }: { thread: Open; onDone: (note: string | null) 
   const [title, setTitle] = useState(thread.title ?? "");
   const [text, setText] = useState(thread.text);
   const [look, setLook] = useState(thread.look);
+  const [topic, setTopic] = useState(thread.topic);
   const [problem, setProblem] = useState<string | null>(null);
   const [step, setStep] = useState<"typing" | "sending" | "checking">("typing");
   const [help, setHelp] = useState<Help | null>(null);
@@ -78,7 +80,7 @@ function Edit({ thread, onDone }: { thread: Open; onDone: (note: string | null) 
     setStep("sending");
     setProblem(null);
     try {
-      const result = await again(() => change({ id: thread.id, secret: mySecret(), ...postKeyFor(thread.id), title, text, look }));
+      const result = await again(() => change({ id: thread.id, secret: mySecret(), ...postKeyFor(thread.id), title, text, look, topic }));
       if (result === "saved") return onDone("Saved.");
       if (result === "checking") return setStep("checking");
       if (needsHelp(result)) setHelp(result);
@@ -92,7 +94,7 @@ function Edit({ thread, onDone }: { thread: Open; onDone: (note: string | null) 
   return (
     <form onSubmit={submit}>
       {help && <Support kind={help} onClose={() => setHelp(null)} />}
-      <Dress title={title} setTitle={setTitle} text={text} setText={setText} look={look} setLook={setLook} busy={step !== "typing"} />
+      <Dress title={title} setTitle={setTitle} text={text} setText={setText} look={look} setLook={setLook} topic={topic} setTopic={setTopic} busy={step !== "typing"} />
       <p className="problem" role="alert">
         {problem}
       </p>
@@ -190,6 +192,9 @@ export function Thread({ id }: { id: string }) {
   return (
     <main className="page narrow">
       <article className={`post ${lookClass(thread.look)}`}>
+        <a className="topic" href={`#/t/${thread.topic}`}>
+          {TOPIC_NAMES[thread.topic]}
+        </a>
         {thread.title && <h1 className="title">{thread.title}</h1>}
         {thread.title ? <p className="words">{thread.text}</p> : <h1 className="words">{thread.text}</h1>}
         <p className="meta">

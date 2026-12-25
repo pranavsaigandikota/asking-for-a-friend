@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../convex/_generated/api";
-import { isTopic, MISC } from "../shared/topics";
+import { isTopic } from "../shared/topics";
 import { Ask } from "./Ask";
 import { Example } from "./Example";
 import { Home } from "./Home";
@@ -41,7 +41,7 @@ function Page({ hash }: { hash: string }) {
   if (kind === "yours") return <Yours />;
   if (kind === "settings") return <Settings />;
   if (kind === "about") return <About at={value} />;
-  return <Home topic={kind === "t" && (isTopic(id) || id === MISC) ? id : null} />;
+  return <Home topic={kind === "t" && isTopic(id) ? id : null} />;
 }
 
 const TITLE = document.title;

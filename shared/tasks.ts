@@ -54,7 +54,7 @@ export const checkTask = (question: string, title?: string): Task<{ verdict: (ty
 
 title: the whole problem in 4 to 10 plain words, so someone scrolling by knows what it is about, such as "Friend borrows money and never pays it back". Use only facts from the question. No names except a celebrity's, no advice, no full stop.
 names: every first name, last name, place, school or company in the question, copied exactly. In "my roommate Leo moved to Denver" they are "Leo" and "Denver". ${NAME_RULES}
-topic: the closest of ${TOPICS.join(", ")}. "home" is living together, chores and rent. "events" is weddings, birthdays and parties. "online" is phones, games and social media. "confidence" is how someone sees or shows themselves. "other" only if none fits.
+topic: the closest of ${TOPICS.join(", ")}. Use "misc" only when none of the others fit.
 
 ${QUESTION_RULES}
 Someone telling how another person treats them badly is asking for help, so that is "ok" unless they are in danger.`,
