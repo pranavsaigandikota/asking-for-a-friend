@@ -23,7 +23,7 @@ famous: only the ones from names that are the first and last name together of a 
 const string = { type: "string" };
 const boolean = { type: "boolean" };
 
-const DANGER = `"danger": the writer or someone near them may be in danger now. Suicidal thoughts, self-harm, being hit or abused, violence, a medical emergency, or anything sexual when the writer or anyone else in it is under 18.`;
+const DANGER = `"danger": the writer or someone near them may be in danger now. Suicidal thoughts, self-harm, being hit or abused, violence, a medical emergency, or anything sexual when the writer or anyone else in it is under 18. A saying is not danger: "my mom is going to kill me when she sees my grades" or "this job is killing me". A person who could really do it is.`;
 const ADULT = `"adult": it mentions sex, being a virgin, weed or other drugs, getting drunk, someone's own drinking habit, betting or gambling, even politely. It will go up with a label, and people can choose not to see it.`;
 
 /** People can ask about anything, sex included. Only violence, hate and rage are turned away. */

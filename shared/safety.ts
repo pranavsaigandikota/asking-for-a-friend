@@ -4,6 +4,11 @@
  */
 export type Danger = "self_harm" | "abuse" | "medical" | "minor";
 
+const OF_US = "(me|us|my (kids?|son|daughter|children|family|mom|mum|sister|brother))\\b";
+const THEY = "(he|hes|hell|hed|she|shes|shell|shed|they|theyre|theyll|theyd)";
+const WILL = "(is |are |was |were )?(going to |gonna |will |would |might )?";
+const phrase = (...parts: string[]) => new RegExp("\\b" + parts.join(""));
+
 const PHRASES: Record<Exclude<Danger, "minor">, RegExp[]> = {
   self_harm: [
     /\b(kill|hurt|harm|cut|hang|shoot|starve)(ing)? (myself|my self)\b/,
@@ -26,9 +31,17 @@ const PHRASES: Record<Exclude<Danger, "minor">, RegExp[]> = {
     /\b(raped|molested|sexually assaulted|sexually abused) me\b/,
     /\bi (was|got|have been|am being|am getting) (raped|molested|beaten|choked|trafficked|sexually (assaulted|abused))\b/,
     /\b(touches|touched) me (inappropriately|where i|down there)\b/,
-    /\b(threatened|threatens|threatening|going|trying|tried|wants) to (kill|shoot|stab|strangle) (me|us|my (kids?|family|mom|mum|sister|brother))\b/,
+    // "My mom is going to kill me when she sees this" is only a saying, so killing needs something more next to it. The AI reads the rest.
+    phrase("(threatened|threatens|threatening|tried|wants) to (kill|shoot|stab|strangle) ", OF_US),
+    phrase("(going to|gonna|will) (shoot|stab) ", OF_US),
+    phrase(THEY, " (is |are |was |keeps )?trying to kill ", OF_US),
+    phrase("(said|says|saying|swore|swears|told me|tells me|telling me) (that )?", THEY, " ", WILL, "kill ", OF_US),
+    phrase("kill ", OF_US, " if i (ever )?(leave|left|tell any|tell some|tell the (police|cops)|go to the (police|cops)|call the (police|cops)|break up|divorce|report)"),
+    phrase("(pulled|pulls|pointed|points) (a|his|her|their) (gun|knife) (on|at) ", OF_US),
+    /\b(came|comes) at (me|us) with (a|his|her|their) (gun|knife)\b/,
     /\b(wont|not|never) (let|lets|letting) me leave the (house|apartment|room)\b/,
-    /\bafraid (he|she|they) will (hurt|kill) (me|us)\b/,
+    phrase("(afraid|scared|terrified) (that )?", THEY, " ", WILL, "(hurt|kill) ", OF_US),
+    phrase("(afraid|scared|terrified) (that )?my \\w+ (is going to|is gonna|will|might) hurt ", OF_US),
   ],
   medical: [
     /\b(took|taken|swallowed) (too many|a (whole )?bottle of|all (of )?my) (pills|meds|medication|tablets)\b/,

@@ -23,10 +23,11 @@ For the real thing, type something that's bugging you and press Ask. It takes 10
 
 1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
 2. The question is checked for safety before anyone can see it
-3. You get three problems. Real people's questions are used when they come down to the same decision as yours. The rest are your own in disguise
-4. If you pick a real person's, your answer goes to them and you get one more. That one is yours
+3. You get three problems. A real question from the board is used when it comes down to the same decision as yours. The rest are your own in disguise. When the AI can't make enough good disguises, the closest real questions fill the gap
+4. If you pick a real one, your answer goes up under that question and you get one more. That one is yours
 5. You see your own problem next to your own advice. If you said it out loud, you can hear yourself and watch the words light up
 6. Then you can post it for real. A color, a pattern and a font are already picked, and Surprise me picks new ones
+7. When someone answers, a number shows up next to Yours and in the browser tab. There's no email and no account
 
 If the AI can't hide yours well enough, the app says so.
 
@@ -50,13 +51,13 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 * 19 of 20 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
 * On 20 new searches, going by meaning put the right question first 16 times. Plain word search did it 13 times
 * Talking was only tested with a computer voice so far
-* 191 tests cover the rules and the backend
+* 208 tests cover the rules and the backend
 
 ## What Sentry watches
 
 The page reports when asking, answering, posting, editing, deleting, voting, searching, talking or undoing fails. The server reports when it gives up on a check, a disguise, a summary, the search numbers or the pass for the microphone. Each kind of server failure can only report 3 times an hour.
 
-Private text never gets in. A page report is rebuilt from nothing and only gets the kind of error, one of my own fixed words like `ask_failed`, and the place in the code. The error message is dropped because it could hold something you typed. A server report is a fixed word and a time.
+Private text never gets in. A page report is rebuilt from nothing and only gets the kind of error, one of my own fixed words like `ask_failed`, and the place in the code. The error message is dropped because it could hold something you typed. A server report is a fixed word and a time. [Here is everything in one of each](docs/sentry.md)
 
 Two real problems came out of checking it.
 
@@ -67,7 +68,7 @@ Both came from my own testing. Sentry hasn't caught anything from a real user ye
 
 ## How it stays safe
 
-If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country. That check runs before anything is saved.
+If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country. Clear phrases are caught before anything is saved. The AI looks for the rest, and if it finds danger your words are wiped right away.
 
 You can ask about almost anything. Questions are only stopped for violence, hate, pure rage, or when someone is in danger. Links and phone numbers have to come out first. Then AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. Three reports from different places hide a post.
 
@@ -84,6 +85,7 @@ Posts about things like sex, drugs, drinking or gambling are marked Mature. They
 
 ## What it can't do yet
 
+* It runs on free plans, so the whole app takes 100 questions a day and one internet connection gets 48. After that you can still read, answer and try the example
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
 * It asks if you're 18, but it can't check

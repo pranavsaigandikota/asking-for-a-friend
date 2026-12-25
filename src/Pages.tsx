@@ -4,6 +4,7 @@ import { api } from "../convex/_generated/api";
 import { Cards } from "./Card";
 import { keepPostKey, mySecret, privateLink, useKey as keepKey } from "./ids";
 import { showMature, useMature } from "./mature";
+import { useSeen } from "./unread";
 
 export function Person({ name }: { name: string }) {
   const posts = useQuery(api.posts.byName, { name, mature: useMature() });
@@ -17,11 +18,12 @@ export function Person({ name }: { name: string }) {
 
 export function Yours() {
   const posts = useQuery(api.posts.mine, { secret: mySecret() });
+  const seen = useSeen();
   const hidden = posts?.filter((p) => p.hidden) ?? [];
   return (
     <main className="page" aria-busy={posts === undefined}>
       <h1>Your questions</h1>
-      {posts && (posts.length ? <Cards posts={posts.filter((p) => !p.hidden)} /> : <p className="quiet">Questions you post from this browser show up here.</p>)}
+      {posts && (posts.length ? <Cards posts={posts.filter((p) => !p.hidden)} seen={seen} /> : <p className="quiet">Questions you post from this browser show up here.</p>)}
       {hidden.length > 0 && (
         <section>
           <h2>Hidden after several reports</h2>

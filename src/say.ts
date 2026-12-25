@@ -2,8 +2,8 @@
 export const SAY = {
   short: "Say a little more, a sentence is enough.",
   long: "That's a bit long. Trim it down and try again.",
-  limit_you: "That's all for today from here. You can still read everything.",
-  limit_all: "The free AI is used up for today. You can still read everything, and more opens tomorrow.",
+  limit_you: "That's all for today from here. The example still works, and you can read everything.",
+  limit_all: "The free AI is used up for today, and more opens tomorrow. The example still works, and you can read everything.",
   busy: "It's busy right now. Wait a minute and try again.",
   offline: "That didn't go through. Check your connection and try again.",
   gone: "That one isn't here any more.",

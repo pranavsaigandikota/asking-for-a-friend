@@ -207,7 +207,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         <p className="problem" role="alert">
           {problem}
         </p>
-        {!typing && (
+        {(!typing || problem) && (
           <div className="below">
             <a className="small" href="#/example">
               Just looking? Try an example

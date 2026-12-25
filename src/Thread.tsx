@@ -13,6 +13,7 @@ import { report } from "./report";
 import { SAY } from "./say";
 import { needsHelp, Support, type Help } from "./Support";
 import { offerUndo } from "./Toast";
+import { markSeen } from "./unread";
 
 type Open = Exclude<NonNullable<ReturnType<typeof useThread>>, "mature">;
 
@@ -129,6 +130,16 @@ export function Thread({ id }: { id: string }) {
     like({ id: found, mature }).then((posts) => !gone && setNear(posts), (error) => report("similar_failed", error));
     return () => void (gone = true);
   }, [found, mature, like]);
+
+  const own = thread && thread !== "mature" && thread.mine ? thread.answers : null;
+  useEffect(() => {
+    if (own === null || !found) return;
+    // An answer that lands while the tab is in the background is still new.
+    const look = () => document.hidden || markSeen({ id: found, answers: own });
+    look();
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [own, found]);
 
   if (thread === undefined) return <main className="page narrow" aria-busy="true" />;
   if (thread === null)

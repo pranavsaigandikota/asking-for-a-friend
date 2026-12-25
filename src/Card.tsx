@@ -7,13 +7,15 @@ import { TOPIC_NAMES } from "../shared/topics";
 import { mySecret } from "./ids";
 import { Count } from "./Live";
 import { report } from "./report";
+import { unread, type useSeen } from "./unread";
 
 export const lookClass = (look: Look) => `pool c-${look.color} f-${look.flow} t-${look.font}`;
 
 /** It jumps when another answer comes in. */
-export const AnswerCount = ({ n }: { n: number }) => (
+export const AnswerCount = ({ n, news = 0 }: { n: number; news?: number }) => (
   <span>
     {n > 0 && <Count n={n} />} {n === 0 ? "No answers yet" : n === 1 ? "answer" : "answers"}
+    {news > 0 && <span className="new">{news} new</span>}
   </span>
 );
 
@@ -79,7 +81,7 @@ export const tilt = {
   },
 };
 
-export function Card({ post, fresh = false }: { post: Post; fresh?: boolean }) {
+export function Card({ post, fresh = false, news }: { post: Post; fresh?: boolean; news?: number }) {
   return (
     <article className={`card ${lookClass(post.look)}${fresh ? " drop" : ""}`} {...tilt}>
       <a className={post.title ? "words title" : "words"} href={`#/q/${post.id}`}>
@@ -88,7 +90,7 @@ export function Card({ post, fresh = false }: { post: Post; fresh?: boolean }) {
       {post.title && <p className="rest">{post.text}</p>}
       <p className="meta">
         <Vote post={post} />
-        <AnswerCount n={post.answers} />
+        <AnswerCount n={post.answers} news={news} />
         {post.mature && <span>Mature</span>}
         <span className="by">{post.source ? "Starter" : post.name ? `@${post.name}` : TOPIC_NAMES[post.topic]}</span>
       </p>
@@ -103,13 +105,13 @@ const onResize = (changed: () => void) => {
 const columnsThatFit = () => Math.max(1, Math.min(3, Math.floor(innerWidth / 330)));
 
 /** Dealt out left to right, so the closest match comes first and loading more never moves a card. The `fresh` ones drop in. */
-export function Cards({ posts, most = 3, fresh }: { posts: readonly Post[]; most?: number; fresh?: ReadonlySet<string> }) {
+export function Cards({ posts, most = 3, fresh, seen }: { posts: readonly Post[]; most?: number; fresh?: ReadonlySet<string>; seen?: ReturnType<typeof useSeen> }) {
   const columns = Math.min(most, useSyncExternalStore(onResize, columnsThatFit));
   return (
     <div className="cards">
       {Array.from({ length: columns }, (_, c) => (
         <div key={c}>
-          {posts.map((p, i) => i % columns === c && <Card key={p.id} post={p} fresh={!!fresh?.has(p.id)} />)}
+          {posts.map((p, i) => i % columns === c && <Card key={p.id} post={p} fresh={!!fresh?.has(p.id)} news={seen && unread(p, seen)} />)}
         </div>
       ))}
     </div>
