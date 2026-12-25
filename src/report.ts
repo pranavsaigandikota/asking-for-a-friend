@@ -5,7 +5,8 @@ import type { ErrorEvent } from "@sentry/react";
  * Error messages are dropped too, because a message can carry someone's text.
  */
 export function scrub(event: ErrorEvent): ErrorEvent {
-  const code = event.tags?.code;
+  const tag = event.tags?.code;
+  const code = typeof tag === "string" && /^[a-z_0-9]{1,30}$/.test(tag) ? tag : null;
   return {
     type: undefined,
     event_id: event.event_id,
@@ -15,11 +16,15 @@ export function scrub(event: ErrorEvent): ErrorEvent {
     release: event.release,
     environment: event.environment,
     sdk: event.sdk,
-    tags: typeof code === "string" && /^[a-z_0-9]{1,30}$/.test(code) ? { code } : {},
+    // Left out, Sentry works out the city from the connection and keeps it. Empty, it keeps nothing.
+    user: { geo: {} },
+    tags: code ? { code } : {},
+    // One issue for each thing that can fail.
+    ...(code ? { fingerprint: ["page", code] } : {}),
     exception: {
       values: event.exception?.values?.map((e) => ({
         type: e.type,
-        value: "(removed)",
+        value: code ?? "(removed)",
         stacktrace: {
           frames: e.stacktrace?.frames?.map((f) => ({
             // The page address can hold a private link, so keep only the file name.
@@ -41,6 +46,8 @@ const load = () =>
   (sentry ??= import("@sentry/react").then((Sentry) => {
     Sentry.init({
       dsn,
+      // What I break on my own computer never looks like it happened to someone.
+      environment: location.hostname === "localhost" ? "test" : "production",
       // Errors only: no recordings, no breadcrumbs, no page address, nothing anyone typed.
       dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false, stackFrameVariables: false },
       beforeBreadcrumb: () => null,

@@ -28,7 +28,7 @@ export const SEARCHES_PER_MINUTE = 120;
 export const VOICE_PER_MINUTE = 5;
 export const VOICE_PER_DAY = 200;
 /** Server error reports to Sentry. If the AI is down all day, this keeps it from filling the free account. */
-export const TROUBLES_PER_HOUR = 20;
+export const TROUBLES_PER_HOUR = 3;
 export const VOICE_SECONDS = 60;
 export const VENT_SECONDS = 120;
 

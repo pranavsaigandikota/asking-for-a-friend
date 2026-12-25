@@ -9,6 +9,9 @@ import { Dress } from "./Dress";
 import { Home } from "./Home";
 import { mySecret } from "./ids";
 import { Liquid } from "./Liquid";
+import type { Take } from "./listen";
+import { Live } from "./Live";
+import { PlayIcon } from "./Mic";
 import { report } from "./report";
 import { SAY, saveTyped } from "./say";
 import { needsHelp, Support } from "./Support";
@@ -21,7 +24,7 @@ export function Ask({ slug }: { slug: string }) {
   const draft = useDraft(slug);
   const [posting, setPosting] = useState(false);
   /** Their own voice, if they spoke the answer. It's only ever in this tab, and goes when they leave this page. */
-  const [voice, setVoice] = useState<Blob[]>([]);
+  const [voice, setVoice] = useState<Take[]>([]);
   const answer = useMutation(api.drafts.answer);
   const undo = useMutation(api.drafts.undo);
   const posted = draft?.posted;
@@ -72,7 +75,7 @@ export function Ask({ slug }: { slug: string }) {
   if (posting || draft.last || !draft.three.length) return <Post slug={slug} draft={draft} />;
   const onPost = () => setPosting(true);
   if (draft.reveal) return <Reveal draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
-  const send = async (index: number, text: string, voice: Blob[]) => {
+  const send = async (index: number, text: string, voice: Take[]) => {
     const refused = await answer({ slug, secret: mySecret(), index, text });
     if (!refused) setVoice(voice);
     return refused;
@@ -87,17 +90,28 @@ export function Ask({ slug }: { slug: string }) {
   );
 }
 
-/** Most take ten to fifteen seconds. When it's slower, it says so instead of looking stuck. */
+const STUCK_MS = 75_000;
+/** Most take ten to fifteen seconds. When it's slower, it says so instead of looking stuck. When it is stuck, there's a way back. */
 function Patience() {
-  const [slow, setSlow] = useState(false);
+  const [wait, setWait] = useState<"normal" | "slow" | "stuck">("normal");
   useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 13_000);
-    return () => clearTimeout(timer);
+    const slow = setTimeout(() => setWait("slow"), 13_000);
+    const stuck = setTimeout(() => {
+      setWait("stuck");
+      report("ask_stuck");
+    }, STUCK_MS);
+    return () => [slow, stuck].forEach(clearTimeout);
   }, []);
-  return <p className="quiet">{slow ? "Almost there. Good ones take a bit longer." : "This takes about ten seconds."}</p>;
+  if (wait === "stuck")
+    return (
+      <p>
+        This is taking too long. <a href="#/">Go back and ask again</a>, your words are still there.
+      </p>
+    );
+  return <p className="quiet">{wait === "slow" ? "Almost there. Good ones take a bit longer." : "This takes about ten seconds."}</p>;
 }
 
-type Send = (index: number, text: string, voice: Blob[]) => Promise<keyof typeof SAY | null>;
+type Send = (index: number, text: string, voice: Take[]) => Promise<keyof typeof SAY | null>;
 /** Three problems. They choose one and answer it. `children` is only there while they choose. */
 export function Pick({ three, filled, onSend, onSkip, children }: { three: string[]; filled?: string[]; onSend: Send; onSkip?: () => void; children?: ReactNode }) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -138,7 +152,7 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
 }
 
 /** After helping a real person. The one they get now is their own, and it doesn't say so until they've answered. */
-function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice: Blob[]) => ReturnType<Send> }) {
+function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice: Take[]) => ReturnType<Send> }) {
   return (
     <main className="page narrow">
       <h1>One more, then yours goes up.</h1>
@@ -187,36 +201,47 @@ function Helped({ post, onPost }: { post: string; onPost: () => void }) {
   );
 }
 
-/** Plays what they said, from this tab's memory. */
-function useVoice(sounds: Blob[]) {
+/** Plays what they said, from this tab's memory. `heard` is how many of the words have been played, or null when it isn't playing. */
+function useVoice(takes: Take[]) {
   const player = useRef<HTMLAudioElement | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [heard, setHeard] = useState<number | null>(null);
   const stop = () => {
     const was = player.current;
     player.current = null;
     was?.pause();
     if (was) URL.revokeObjectURL(was.src);
-    setPlaying(false);
+    setHeard(null);
   };
   useEffect(() => stop, []);
-  function play(i = 0) {
+  function play(i = 0, before = 0) {
     stop();
-    if (!sounds[i]) return;
-    const audio = new Audio(URL.createObjectURL(sounds[i]));
+    const take = takes[i];
+    if (!take) return;
+    const audio = new Audio(URL.createObjectURL(take.sound));
     player.current = audio;
-    setPlaying(true);
+    setHeard(before);
+    // The page follows the sound itself, so the words stay with it however slowly it starts.
+    const timer = setInterval(() => {
+      if (player.current !== audio) return clearInterval(timer);
+      setHeard(before + take.words.filter((w) => w.at <= audio.currentTime * 1000 + 60).length);
+    }, 60);
     // They may have stopped and started talking more than once.
-    audio.onended = audio.onerror = () => player.current === audio && play(i + 1);
-    audio.play().catch(() => player.current === audio && stop());
+    audio.onended = audio.onerror = () => player.current === audio && play(i + 1, before + take.words.length);
+    audio.play().catch((error) => {
+      if (player.current !== audio) return; // They pressed stop.
+      report("replay_failed", error);
+      stop();
+    });
   }
-  return { playing, toggle: () => (playing ? stop() : play()) };
+  return { heard, toggle: () => (heard === null ? play() : stop()) };
 }
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, voice = [] }: { problem: string; disguise: string; advice: string; voice?: Blob[] }) {
+export function Mirror({ problem, disguise, advice, voice = [] }: { problem: string; disguise: string; advice: string; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
-  const { playing, toggle } = useVoice(voice);
+  const { heard, toggle } = useVoice(voice);
+  const words = voice.flatMap((take) => take.words);
   useEffect(() => {
     const timer = setTimeout(() => setOwn(true), TURN_MS);
     return () => clearTimeout(timer);
@@ -232,11 +257,20 @@ export function Mirror({ problem, disguise, advice, voice = [] }: { problem: str
         <p className="quiet">{own ? "Tap it to see how AI hid it." : "Tap it to see yours."}</p>
       </section>
       <section>
-        <h2>What you'd tell them to do</h2>
-        <blockquote className={playing ? "own-advice talking" : "own-advice"}>{advice}</blockquote>
+        <h2>{own ? "What you told yourself" : "What you told them"}</h2>
+        <blockquote className={heard === null ? "own-advice" : "own-advice talking"}>
+          {heard === null || !words.length
+            ? advice
+            : words.map((word, i) => (
+                <span key={i} className={i < heard ? "said" : undefined}>
+                  {word.text}{" "}
+                </span>
+              ))}
+        </blockquote>
         {voice.length > 0 && (
-          <button type="button" className="small" onClick={toggle}>
-            {playing ? "Stop" : "Hear yourself say it"}
+          <button type="button" className="main speak" onClick={toggle}>
+            {heard === null && <PlayIcon />}
+            {heard === null ? "Hear yourself say it" : "Stop"}
           </button>
         )}
       </section>
@@ -244,7 +278,7 @@ export function Mirror({ problem, disguise, advice, voice = [] }: { problem: str
   );
 }
 
-function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Blob[]; onPost: () => void }) {
+function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Take[]; onPost: () => void }) {
   const others = reveal.mine.length - 1;
   const all = reveal.mine.length === draft.three.length;
   return (
@@ -260,6 +294,7 @@ function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNul
           Now post yours
         </button>
       </p>
+      <Live />
       <Said post={reveal.post} title={draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
     </main>
   );
@@ -319,7 +354,8 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
               checked={wantsAi}
               onChange={() => {
                 setWantsAi(true);
-                void askReword({ slug, secret: mySecret() }).catch(() => {
+                void askReword({ slug, secret: mySecret() }).catch((error) => {
+                  report("reword_failed", error);
                   setWantsAi(false);
                   setProblem("offline");
                 });

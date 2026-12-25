@@ -21,8 +21,34 @@ const ago = (ms: number) => {
   return hours === 1 ? "an hour ago" : `${hours} hours ago`;
 };
 
-/** How often someone found out it was their own. Convex sends the new number to every open page. It doesn't give the ending away. */
+const NEWS_MS = 9000;
+/** An answer that came in while this page was open. Never an old one, and nothing when nothing happened. */
+function useNews() {
+  const latest = useQuery(api.live.latest, {});
+  const [news, setNews] = useState<typeof latest>(null);
+  /** The newest one that was already there. */
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    if (latest === undefined) return;
+    const at = latest?.at ?? 0;
+    const isNew = seen.current !== null && at > seen.current;
+    seen.current = Math.max(seen.current ?? 0, at);
+    if (isNew) setNews(latest);
+  }, [latest]);
+  useEffect(() => {
+    if (!news) return;
+    const timer = setTimeout(() => setNews(null), NEWS_MS);
+    return () => clearTimeout(timer);
+  }, [news]);
+  return news;
+}
+
+/**
+ * What's happening right now. Convex sends it to every open page, so nobody has to reload. It's how often someone found
+ * out it was their own, without giving the ending away, and for a moment each new answer.
+ */
 export function Live() {
+  const news = useNews();
   const now = useQuery(api.live.reveals, {});
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
@@ -31,6 +57,15 @@ export function Live() {
     return () => clearInterval(timer);
   }, [now?.last]);
   if (!now) return <p className="live" />;
+  if (news)
+    return (
+      <p className="live">
+        <i aria-hidden="true" />
+        <a key={news.at} className="news" href={`#/q/${news.post}`}>
+          Someone just answered “{news.title}”
+        </a>
+      </p>
+    );
   const since = now.last === null ? Infinity : Math.max(0, clock - now.last);
   return (
     <p className="live">

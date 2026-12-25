@@ -4,14 +4,17 @@ import { env, internalAction, type ActionCtx } from "./_generated/server";
 import { mayTell } from "./limits";
 
 /** What gave up. These are our own fixed words, never anything a person typed. */
-export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "check";
-export type Why = AiProblem | "broke" | "test";
+export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "disguise" | "search" | "check";
+/** "late" ran out of time, and "unfit" is when nothing the AI wrote was good enough to use. */
+const OURS = ["late", "unfit", "test"] as const;
+export type Why = AiProblem | (typeof OURS)[number] | "broke";
+const whyOf = (error: unknown): Why => (error instanceof AiError ? error.code : (OURS.find((why) => why === error) ?? "broke"));
 
 /**
  * Builds what goes to Sentry when the server gives up on something: what failed, a one word reason and the time.
  * No question, answer, name or address can be in it, because none of them are ever passed in.
  */
-export function envelope(dsn: string, where: Where, why: Why, id: string, now: number): { url: string; key: string; body: string } | null {
+export function envelope(dsn: string, where: Where, why: Why, id: string, now: number, environment: "production" | "test"): { url: string; key: string; body: string } | null {
   let to: URL;
   try {
     to = new URL(dsn);
@@ -26,10 +29,13 @@ export function envelope(dsn: string, where: Where, why: Why, id: string, now: n
     platform: "node",
     level: "error",
     logger: "convex",
+    environment,
     tags: { code: `${where}_${why}`, side: "server" },
     // One issue for each thing that can fail, however often it does.
     fingerprint: ["server", where, why],
     exception: { values: [{ type: "ServerGaveUp", value: `${where} ${why}` }] },
+    // Otherwise Sentry works out a place from the address it came from.
+    user: { geo: {} },
   };
   return {
     url: `https://${to.host}/api/${project}/envelope/`,
@@ -37,6 +43,9 @@ export function envelope(dsn: string, where: Where, why: Why, id: string, now: n
     body: [{ event_id: id, sent_at: new Date(now).toISOString() }, { type: "event" }, event].map((line) => JSON.stringify(line)).join("\n"),
   };
 }
+
+/** Anything that fails on my own computer is marked as a test, so it never looks like it happened to someone. */
+const isLocal = (address: string) => /\/\/(127\.0\.0\.1|localhost)\b/.test(address);
 
 /**
  * Tells Sentry the server gave up, so the AI being down or used up doesn't go unnoticed. It never throws and never
@@ -46,9 +55,9 @@ export async function trouble(ctx: ActionCtx, where: Where, error: unknown): Pro
   const dsn = env.SENTRY_DSN;
   if (!dsn) return false;
   try {
-    if (!(await mayTell(ctx))) return false;
+    if (!(await mayTell(ctx, where))) return false;
     const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const out = envelope(dsn, where, error instanceof AiError ? error.code : error === "test" ? "test" : "broke", id, Date.now());
+    const out = envelope(dsn, where, whyOf(error), id, Date.now(), where === "check" || isLocal(env.CONVEX_CLOUD_URL) ? "test" : "production");
     if (!out) return false;
     const response = await fetch(out.url, {
       method: "POST",

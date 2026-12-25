@@ -23,11 +23,17 @@ import { Vent } from "./Vent";
 function Feed({ topic }: { topic: Topic | null }) {
   const { results, status, loadMore } = usePaginatedQuery(api.posts.feed, { mature: useMature(), ...(topic ? { topic } : {}) }, { initialNumItems: 12 });
   const order = useRef<string[]>([]);
-  order.current = steady(order.current, results.map((p) => p.id));
+  /** Posted while this page was open. */
+  const fresh = useRef(new Set<string>());
+  const had = order.current;
+  order.current = steady(had, results.map((p) => p.id));
+  // More of the old ones go in at the end, so a new one is any that's ahead of the last one we had.
+  const end = order.current.indexOf(had.at(-1) ?? "");
+  order.current.slice(0, Math.max(0, end)).forEach((id) => had.includes(id) || fresh.current.add(id));
   const posts = new Map<string, (typeof results)[number]>(results.map((p) => [p.id, p]));
   return (
     <>
-      <Cards posts={order.current.map((id) => posts.get(id)!)} />
+      <Cards posts={order.current.map((id) => posts.get(id)!)} fresh={fresh.current} />
       {status === "Exhausted" && !results.length && <p className="quiet">Nothing here yet. Yours could be the first.</p>}
       {status === "CanLoadMore" && (
         <button className="plain more" onClick={() => loadMore(12)}>

@@ -206,6 +206,10 @@ test("error reports carry the place in our code and none of anyone's words", () 
   const out = JSON.stringify(sent);
   for (const word of ["secret", "private", "1.2.3.4", "app.test"]) expect(out).not.toContain(word);
   expect(sent.tags).toEqual({ code: "ask_failed" });
+  expect(sent.exception!.values![0]).toMatchObject({ type: "TypeError", value: "ask_failed" });
+  expect(sent.fingerprint).toEqual(["page", "ask_failed"]);
+  // Without this Sentry looks up the city from their connection.
+  expect(sent.user).toEqual({ geo: {} });
   expect(sent.exception!.values![0]!.stacktrace!.frames![0]).toMatchObject({ filename: "index.js", function: "submit", lineno: 4 });
 });
 
@@ -313,13 +317,15 @@ describe("turning a vent into a post", () => {
 });
 
 test("a server report is a fixed word and a time, sent to the project in the address", () => {
-  const out = envelope("https://abc123@o1.ingest.example.io/42", "question", "used_up", "f".repeat(32), Date.UTC(2026, 11, 25));
+  const out = envelope("https://abc123@o1.ingest.example.io/42", "question", "used_up", "f".repeat(32), Date.UTC(2026, 11, 25), "production");
   expect(out).toMatchObject({ url: "https://o1.ingest.example.io/api/42/envelope/", key: "abc123" });
   const [head, kind, event] = out!.body.split("\n").map((line) => JSON.parse(line));
   expect(head).toEqual({ event_id: "f".repeat(32), sent_at: "2026-12-25T00:00:00.000Z" });
   expect(kind).toEqual({ type: "event" });
-  expect(Object.keys(event).sort()).toEqual(["event_id", "exception", "fingerprint", "level", "logger", "platform", "tags", "timestamp"]);
+  expect(Object.keys(event).sort()).toEqual(["environment", "event_id", "exception", "fingerprint", "level", "logger", "platform", "tags", "timestamp", "user"]);
+  // Without this Sentry looks up a place from the address it came from.
+  expect(event.user).toEqual({ geo: {} });
   expect(event.tags).toEqual({ code: "question_used_up", side: "server" });
   for (const bad of ["", "not an address", "http://abc@o1.ingest.example.io/42", "https://o1.ingest.example.io/42", "https://abc@o1.ingest.example.io/name"])
-    expect(envelope(bad, "answer", "busy", "1", 0)).toBeNull();
+    expect(envelope(bad, "answer", "busy", "1", 0, "test")).toBeNull();
 });

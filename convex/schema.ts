@@ -81,7 +81,10 @@ export default defineSchema({
     helpful: v.number(),
     notHelpful: v.number(),
     reports: v.number(),
-  }).index("by_post_and_state", ["post", "state"]).index("by_post_and_owner", ["post", "owner"]),
+  })
+    .index("by_post_and_state", ["post", "state"])
+    .index("by_post_and_owner", ["post", "owner"])
+    .index("by_state", ["state"]),
 
   votes: defineTable({ answer: v.id("answers"), voter: v.string(), helpful: v.boolean() })
     .index("by_answer_and_voter", ["answer", "voter"]),

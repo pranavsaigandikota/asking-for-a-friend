@@ -6,7 +6,7 @@ import { findDanger } from "../shared/safety";
 import { words } from "../shared/words";
 import { mySecret } from "./ids";
 import { Liquid } from "./Liquid";
-import { LISTENING, MicIcon, useEar } from "./Mic";
+import { Hearing, LISTENING, MicIcon, useEar } from "./Mic";
 import { report } from "./report";
 import { SAY } from "./say";
 import type { Help } from "./Support";
@@ -28,7 +28,7 @@ export function Vent({ begin, onPost, onHelp, onClose }: Props) {
   const [shaping, setShaping] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const shape = useAction(api.voice.shape);
-  const { ready, on, start, stop } = useEar({ most: QUESTION_MAX, vent: true, setText: setSaid, onProblem: setProblem });
+  const { ready, on, pool, start, stop } = useEar({ most: QUESTION_MAX, vent: true, setText: setSaid, onProblem: setProblem });
   useEffect(() => box.current?.showModal(), []);
   // Starts listening right away, once. Without a microphone they can type it out instead.
   const began = useRef(false);
@@ -75,10 +75,16 @@ export function Vent({ begin, onPost, onHelp, onClose }: Props) {
       <h1 id="vent-title">{shaping ? "Finding the question in it" : on ? "Let it all out." : !mine ? "Here's your post." : enough ? "Got it all?" : "What's on your mind?"}</h1>
       {on || shaping ? (
         <>
-          <Liquid state="working" />
-          <p className="heard" aria-live="off">
-            {said || "Just start talking."}
-          </p>
+          {on ? (
+            <Hearing said={said} before="Just start talking." pool={pool} />
+          ) : (
+            <>
+              <Liquid state="working" />
+              <p className="heard">
+                <span>{said}</span>
+              </p>
+            </>
+          )}
           <p className="quiet">{shaping ? "This takes a few seconds." : `${LISTENING} You have two minutes.`}</p>
         </>
       ) : (

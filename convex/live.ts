@@ -11,6 +11,19 @@ export const reveals = query({
   },
 });
 
+/** The newest answer from a real person, so an open page can say so the moment it's up. Starters came with the app, so they're never news. */
+export const latest = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ post: v.id("posts"), title: v.string(), at: v.number() })),
+  handler: async (ctx) => {
+    const answer = await ctx.db.query("answers").withIndex("by_state", (q) => q.eq("state", "live")).order("desc").first();
+    if (!answer || answer.source || answer.mature) return null;
+    const post = await ctx.db.get("posts", answer.post);
+    if (post?.state !== "live" || post.mature) return null;
+    return { post: post._id, title: post.title ?? post.text.slice(0, 60), at: answer._creationTime };
+  },
+});
+
 /** Someone just found out they answered their own problem. Only that it happened is kept, never who or what. */
 export async function countReveal(ctx: MutationCtx) {
   const row = await ctx.db.query("reveals").first();

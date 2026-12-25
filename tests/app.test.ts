@@ -217,12 +217,48 @@ describe("asking", () => {
     }
   });
 
+  test.each([
+    ["was too slow", () => void (ai.slow = 40_000), "disguise_late"],
+    ["wrote nothing good enough", () => void (ai.disguise = { posts: [ASKED] }), "disguise_unfit"],
+    ["had one ready", () => undefined, null],
+  ])("Sentry hears about it only when the AI %s", async (_, change, code) => {
+    vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
+    const pretend = globalThis.fetch;
+    const told: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (url.includes("sentry.test") ? (told.push(String(init.body)), new Response("{}")) : pretend(url, init)));
+    const t = app();
+    await seed(t);
+    change();
+    await ask(t);
+    expect((await draft(t))!.three).toHaveLength(3);
+    expect(told.map((body) => JSON.parse(body.split("\n")[2]!).tags.code)).toEqual(code ? [code] : []);
+    for (const word of ["Maya", "car", "gas", "Starter"]) expect(told.join()).not.toContain(word);
+  });
+
+  test("Sentry hears when search has lost its numbers, a few times an hour, and other failures still get through", async () => {
+    vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
+    const told: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (url.includes("sentry.test") ? (told.push(JSON.parse(String(init.body).split("\n")[2]!).tags.code), new Response("{}")) : new Response("no", { status: 500 })));
+    const t = app();
+    for (let i = 0; i < 6; i++) expect(await t.action(api.search.meaning, { text: `friend owes me money ${i}`, secret: ANA, mature: false })).toBeNull();
+    expect(told).toEqual(["search_broke", "search_broke", "search_broke"]);
+    await ask(t);
+    expect((await draft(t))!.stop).toBe("unchecked");
+    expect(told.at(-1)).toBe("question_busy");
+  });
+
   test("when every disguise has something in common with theirs, one is still used, but only then", async () => {
     const t = app();
     await seed(t);
     ai.kinds = (texts) => texts.map(() => ({ about: ["money"], choice: "confront", real: true }));
     await ask(t);
     expect((await draft(t))!.three.filter((x) => MADE.includes(x))).toHaveLength(1);
+
+    // Sorting them isn't exact, so one that was sorted under another decision still beats having none.
+    const third = secretOf("third");
+    ai.kinds = (texts) => texts.map((x) => ({ about: ["money"], choice: MADE.includes(x) ? "confront" : "other", real: true }));
+    await ask(t, ASKED, ANA, third);
+    expect((await draft(t, third))!.three.filter((x) => MADE.includes(x))).toHaveLength(3);
 
     const other = secretOf("other");
     ai.kinds = (texts) => texts.map((x) => ({ about: x === SECOND ? [] : ["money"], choice: "confront", real: true }));
@@ -358,6 +394,33 @@ describe("asking", () => {
       expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ text: "P. never returns my notes before the test" });
       expect(await title()).toBe(want);
     }
+  });
+});
+
+describe("the newest answer", () => {
+  const latest = (t: App) => t.query(api.live.latest, {});
+  test("is a real person's, never a starter's, and goes when it's deleted", async () => {
+    const t = app();
+    await seed(t);
+    expect(await latest(t)).toBeNull();
+    const { page } = await t.query(api.posts.feed, { mature: false, paginationOpts: { numItems: 4, cursor: null } });
+    const post = page[0]!;
+    await answer(t, post.id, BEN);
+    const news = (await latest(t))!;
+    expect(news).toEqual({ post: post.id, title: post.title, at: expect.any(Number) });
+    const [mine] = (await thread(t, post.id, BEN)).list.filter((a) => a.mine);
+    await t.mutation(api.answers.remove, { id: mine!.id, secret: BEN });
+    expect(await latest(t)).toBeNull();
+  });
+  test("isn't one that was turned down or marked mature", async () => {
+    const t = app();
+    const id = await posted(t);
+    ai.answer = { verdict: "adult", answers: true };
+    await answer(t, id, BEN);
+    expect(await latest(t)).toBeNull();
+    ai.answer = { verdict: "spam", answers: true };
+    await answer(t, id, CAM);
+    expect(await latest(t)).toBeNull();
   });
 });
 

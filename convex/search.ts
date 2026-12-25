@@ -1,10 +1,10 @@
 import { v } from "convex/values";
-import { embed } from "../shared/ai";
 import { closeness, closeOnes } from "../shared/closeness";
 import { tidy } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { action, env, query, type ActionCtx } from "./_generated/server";
+import { numbersFor } from "./numbers";
 import { ownerOf } from "./people";
 import { card, wordMatches, type Card } from "./posts";
 
@@ -48,7 +48,7 @@ export const meaning = action({
     const text = tidy(args.text).slice(0, 300);
     const owner = await ownerOf(args.secret);
     if (!text || !(await ctx.runMutation(internal.limits.takeSearch, { owner }))) return null;
-    const vector = (await embed(env, [text]))?.[0] ?? null;
+    const vector = await numbersFor(ctx, text);
     if (!vector) return null;
     const found = await find(ctx, text, vector, args.mature);
     const same = close(found, vector);

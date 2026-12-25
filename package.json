@@ -11,6 +11,7 @@
     "test": "vitest run",
     "starters": "esbuild tools/starters.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/starters.mjs --log-level=error && node node_modules/.cache/starters.mjs",
     "try-matching": "node tools/try-matching.mjs",
+    "try-twist": "node tools/try-twist.mjs",
     "load-starters": "node tools/load-starters.mjs",
     "deploy": "npx @convex-dev/static-hosting deploy"
   },

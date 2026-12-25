@@ -5,7 +5,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import type { Card as Post } from "../convex/posts";
 import { POPULAR_SCORE } from "../shared/limits";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
-import { Cards, countAnswers, Credit, lookClass, Vote } from "./Card";
+import { AnswerCount, Cards, Credit, lookClass, Vote } from "./Card";
 import { Dress } from "./Dress";
 import { mySecret, postKeyFor, postLink } from "./ids";
 import { showMature, useMature } from "./mature";
@@ -29,7 +29,10 @@ function KeepLink({ id, linkKey }: { id: string; linkKey: string }) {
       }
     } catch (error) {
       // Closing the menu lands here too, and that's fine.
-      if (!(error instanceof DOMException && error.name === "AbortError")) setNote("That didn't work. Try again.");
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        report("link_failed", error);
+        setNote("That didn't work. Try again.");
+      }
     }
   }
   return (
@@ -123,7 +126,7 @@ export function Thread({ id }: { id: string }) {
   useEffect(() => {
     if (!found) return;
     let gone = false;
-    like({ id: found, mature }).then((posts) => !gone && setNear(posts), () => undefined);
+    like({ id: found, mature }).then((posts) => !gone && setNear(posts), (error) => report("similar_failed", error));
     return () => void (gone = true);
   }, [found, mature, like]);
 
@@ -178,7 +181,7 @@ export function Thread({ id }: { id: string }) {
         {thread.title ? <p className="words">{thread.text}</p> : <h1 className="words">{thread.text}</h1>}
         <p className="meta">
           <Vote post={thread} />
-          <span>{countAnswers(thread.answers)}</span>
+          <AnswerCount n={thread.answers} />
           {thread.mature && <span>Mature</span>}
           {thread.edited && <span>Edited</span>}
           <span className="by">{thread.source ? <Credit source={thread.source} what="Starter. Excerpt from" /> : <a href={`#/u/${thread.name}`}>@{thread.name}</a>}</span>
@@ -204,7 +207,10 @@ export function Thread({ id }: { id: string }) {
                 onClick={() =>
                   remove({ id: thread.id, secret: mySecret(), ...postKeyFor(thread.id) }).then(
                     () => (location.hash = "#/"),
-                    () => setNote("That didn't go through. Try again."),
+                    (error) => {
+                      report("delete_failed", error);
+                      setNote("That didn't go through. Try again.");
+                    },
                   )
                 }
               >
@@ -264,7 +270,7 @@ export function Thread({ id }: { id: string }) {
       {!thread.mine && postKeyFor(thread.id).key && <p className="problem">That private link isn't the right one for this post.</p>}
       <Summary thread={thread} />
       {!thread.mine && <AnswerBox post={thread.id} />}
-      {thread.mine && !thread.hidden && !thread.held && !thread.list.length && <p className="quiet">No answers yet. Share the link, or check back later.</p>}
+      {thread.mine && !thread.hidden && !thread.held && !thread.list.length && <p className="quiet">No answers yet. When one comes in it shows up here by itself. Sharing the link helps.</p>}
       <Answers thread={thread} />
       {thread.leftOut > 0 && (
         <p className="quiet">

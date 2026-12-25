@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "convex/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { ANSWER_MAX, ANSWERS_IN_SUMMARY } from "../shared/limits";
 import { findDanger } from "../shared/safety";
 import { Credit } from "./Card";
-import { LISTENING, LISTENING_HERE, Mic } from "./Mic";
+import type { Take } from "./listen";
+import { Hearing, LISTENING, LISTENING_HERE, MicIcon, useEar } from "./Mic";
 import { offerUndo } from "./Toast";
 import { mySecret, postKeyFor } from "./ids";
 import { useMature } from "./mature";
@@ -37,6 +38,9 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
   const remove = useMutation(api.answers.remove);
   const [reported, setReported] = useState<string[]>([]);
   const secret = mySecret();
+  /** The ones that were there when they opened it. The rest came in while they watched. */
+  const before = useRef<Set<string> | null>(null);
+  before.current ??= new Set(thread.list.map((a) => a.id));
   // Your own come first for you, so you see that it went through.
   const list = [...thread.list.filter((a) => a.mine), ...thread.list.filter((a) => !a.mine)];
   return (
@@ -57,7 +61,7 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
         </li>
       ))}
       {list.slice(0, most).map((a) => (
-        <li key={a.id}>
+        <li key={a.id} className={before.current!.has(a.id) ? undefined : "arrived"}>
           <p>{a.text}</p>
           <div className="row">
             {a.mine ? (
@@ -106,17 +110,23 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
 type Box = {
   post?: Id<"posts">;
   /** Used in the ask flow. If they spoke, their voice comes along so the page can play it back to them. It's never sent. */
-  onSend?: (text: string, voice: Blob[]) => Promise<keyof typeof SAY | null>;
+  onSend?: (text: string, voice: Take[]) => Promise<keyof typeof SAY | null>;
   /** Already written for them, in the example. */
   filled?: string;
 };
 export function AnswerBox({ post, onSend, filled }: Box) {
   const add = useMutation(api.answers.add);
   const [text, setText] = useState(filled ?? "");
-  const voice = useRef<Blob[]>([]);
+  const voice = useRef<Take[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [listening, setListening] = useState(false);
+  const ear = useEar({ most: ANSWER_MAX, setText, onProblem: setProblem, onTake: onSend && ((take) => void voice.current.push(take)) });
+  // On a phone the keyboard would cover the button for talking.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const jump = !!onSend && filled === undefined;
+  useEffect(() => {
+    if (jump && matchMedia("(pointer: fine)").matches) box.current?.focus();
+  }, [jump]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (sending) return;
@@ -136,24 +146,49 @@ export function AnswerBox({ post, onSend, filled }: Box) {
     }
     setSending(false);
   }
+  if (ear.on)
+    return (
+      <div className="answer-box">
+        <Hearing said={text} before="Say it like they're right there." pool={ear.pool} />
+        <div className="ask-row">
+          <p className="quiet">{onSend ? LISTENING_HERE : LISTENING}</p>
+          <button type="button" className="main" onClick={ear.stop}>
+            I'm done
+          </button>
+        </div>
+      </div>
+    );
+  const empty = !text.trim();
   return (
     <form className="answer-box" onSubmit={submit}>
       {/* In the ask flow the page's heading already says this, and the person just chose to answer. */}
       <label htmlFor="answer" className={onSend ? "hidden" : ""}>
         What would you do?
       </label>
-      <textarea id="answer" rows={2} autoFocus={!!onSend && filled === undefined} maxLength={ANSWER_MAX} placeholder="A sentence or two is plenty." value={text} readOnly={listening} onChange={(e) => {
+      <textarea
+        id="answer"
+        ref={box}
+        rows={2}
+        maxLength={ANSWER_MAX}
+        placeholder="A sentence or two is plenty."
+        value={text}
+        onChange={(e) => {
           setText(e.target.value);
           // They threw away what they said.
           if (!e.target.value.trim()) voice.current = [];
-        }} />
-      {listening && <p className="quiet">{onSend ? LISTENING_HERE : LISTENING}</p>}
+        }}
+      />
+      <p className="problem" role="alert">
+        {problem}
+      </p>
       <div className="ask-row">
-        <p className="problem" role="alert">
-          {problem}
-        </p>
-        {filled === undefined && <Mic text={text} most={ANSWER_MAX} setText={setText} onProblem={setProblem} onBusy={setListening} onSound={onSend && ((sound) => void voice.current.push(sound))} />}
-        <button className="main" disabled={sending || listening || !text.trim()}>
+        {filled === undefined && ear.ready && (
+          <button type="button" className={empty ? "main speak" : "speak"} onClick={() => void ear.start(text)}>
+            <MicIcon />
+            {empty ? "Say it out loud" : "Say more"}
+          </button>
+        )}
+        <button className={empty && ear.ready ? "other" : "main"} disabled={sending || empty}>
           {sending ? "Sending" : "Send"}
         </button>
       </div>

@@ -5,6 +5,7 @@ import type { Results } from "../convex/search";
 import { words } from "../shared/words";
 import { useMature } from "./mature";
 import { mySecret } from "./ids";
+import { report } from "./report";
 
 /** Word matches appear while you type. When you pause, matches by meaning take over. */
 export function useSearch(text: string): Results | null {
@@ -27,7 +28,8 @@ export function useSearch(text: string): Results | null {
     const wait = setTimeout(() => {
       byMeaning({ text: typed, secret: mySecret(), mature }).then(
         (found) => !stale && found && setClose({ for: typed, ...found }),
-        () => undefined, // The word matches are already on the page.
+        // The word matches are already on the page.
+        (error) => report("search_failed", error),
       );
     }, 550);
     return () => {

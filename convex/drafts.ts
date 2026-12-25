@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { ask, AiError, embed } from "../shared/ai";
+import { ask, AiError } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
 import { giveaways, hasName, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
 import { hides, isLike, setsOfLives } from "../shared/kinds";
@@ -15,9 +15,10 @@ import { env, internalAction, internalMutation, internalQuery, mutation, query, 
 import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
 import { countReveal } from "./live";
+import { numbersFor } from "./numbers";
 import { checkSecret, ownerOf, today } from "./people";
 import { oneLine, saveVector, titleFor, unfit, type Unfit } from "./posts";
-import { trouble } from "./report";
+import { trouble, type Why } from "./report";
 import { look, stop, topic } from "./schema";
 import { find, type Found } from "./search";
 
@@ -257,9 +258,9 @@ export const work = internalAction({
         return null;
       }
       const text = shortenNames(draft.text, names, famous);
-      const vector = (await embed(env, [text]))?.[0] ?? null;
+      const vector = await numbersFor(ctx, text);
       const found = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { three, closest } = await pickThree(draft.text, text, names, found, vector !== null);
+      const { three, closest, missing } = await pickThree(draft.text, text, names, found, vector !== null);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -271,6 +272,8 @@ export const work = internalAction({
         ...(vector ? { embedding: vector } : {}),
         ...(closest ? { closest } : {}),
       });
+      // They can still go on, but without the surprise. After saving, so telling Sentry never holds anyone up.
+      if (missing) await trouble(ctx, "disguise", missing);
     } catch (e) {
       await ctx.runMutation(internal.drafts.halt, { id, stop: "unchecked" });
       await trouble(ctx, "question", e);
@@ -282,7 +285,7 @@ export const work = internalAction({
 
 type Three = ({ post: Id<"posts"> } | { mine: string })[];
 /** The three to pick from, and the closest question that already has answers. */
-async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean): Promise<{ three: Three; closest: Id<"posts"> | undefined }> {
+async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
   const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
@@ -307,7 +310,7 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
     // One alone would be no secret at all. Two still are, on a board with nothing else on it.
     if (three.length > 1) return { three, closest };
   }
-  return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest };
+  return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest, missing: made.failed ?? (done ? "unfit" : "late") };
 }
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -315,7 +318,7 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * `spare` hides their problem too, but may ask for a slightly different decision. Still closer than a post about something
  * else. `last` has something in common with theirs, so it's easier to spot. It's only used when there's nothing better.
  */
-type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string> };
+type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string>; failed?: AiError };
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
@@ -324,6 +327,7 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
   const skip = (e: unknown) => {
     if (!(e instanceof AiError)) throw e;
+    made.failed = e;
   };
   const alike = near.length ? ask(env, kindsTask(near.map((c) => c.text))).catch(skip) : undefined;
   const [theirs] = (await ask(env, kindsTask([text])).catch(skip)) ?? [];
@@ -342,7 +346,7 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
     clean.forEach((p, i) => {
       const same = kinds[i]!.choice === theirs.choice;
       if (hides(theirs, kinds[i]!)) (same ? made.mine : made.spare).add(p);
-      else if (same && kinds[i]!.real) made.last.add(p);
+      else if (kinds[i]!.real) made.last.add(p);
     });
   };
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));
@@ -457,7 +461,7 @@ export const checkEdit = internalAction({
         // Names they typed in later are cut down like the first ones were.
         const said = words && shortenNames(text, words.names, words.famous);
         const headline = words && said && (title ? shortenNames(title, words.names, words.famous) : titleFor(said, words));
-        const vector = said && (await embed(env, [said]))?.[0];
+        const vector = said && (await numbersFor(ctx, said));
         await ctx.runMutation(internal.drafts.postEdit, { id, ...(words && said && headline ? { checked: { title: headline, text: said, topic: words.topic, mature: words.verdict === "adult" || isMature(`${headline} ${said}`) } } : {}), ...(vector ? { embedding: vector } : {}) });
       }
     } catch (e) {

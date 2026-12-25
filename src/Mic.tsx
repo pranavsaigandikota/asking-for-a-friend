@@ -1,17 +1,22 @@
 import { useAction, useQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../convex/_generated/api";
 import { VENT_SECONDS, VOICE_SECONDS } from "../shared/limits";
 import { mySecret } from "./ids";
+import type { Take } from "./listen";
+import { Liquid } from "./Liquid";
+import { report } from "./report";
 import { SAY } from "./say";
 
-type Ear = { most: number; vent?: boolean; setText: (s: string) => void; onProblem: (s: string | null) => void; onBusy?: (listening: boolean) => void; onSound?: ((sound: Blob) => void) | undefined };
+type Ear = { most: number; vent?: boolean; setText: (s: string) => void; onProblem: (s: string | null) => void; onTake?: ((take: Take) => void) | undefined };
 
 /** Listens and types what it hears. `ready` is undefined while we find out, and false when there's nothing to listen with. */
-export function useEar({ most, vent = false, setText, onProblem, onBusy, onSound }: Ear) {
+export function useEar({ most, vent = false, setText, onProblem, onTake }: Ear) {
   const set = useQuery(api.voice.ready, {});
   const pass = useAction(api.voice.pass);
   const [on, setOn] = useState(false);
+  /** What moves with their voice. */
+  const pool = useRef<HTMLDivElement>(null);
   const stop = useRef<(() => void) | null>(null);
   const gone = useRef(false);
   useEffect(() => {
@@ -21,15 +26,11 @@ export function useEar({ most, vent = false, setText, onProblem, onBusy, onSound
       stop.current?.();
     };
   }, []);
-  const change = (listening: boolean) => {
-    setOn(listening);
-    onBusy?.(listening);
-  };
 
   /** Adds to `already`, the words that are there now. */
   async function start(already: string) {
     const before = already.trim();
-    change(true);
+    setOn(true);
     onProblem(null);
     try {
       // Only fetched when someone uses it.
@@ -42,41 +43,53 @@ export function useEar({ most, vent = false, setText, onProblem, onBusy, onSound
           return null;
         },
         {
-          sound: onSound,
+          take: onTake,
+          // Straight into the style, so the page isn't drawn again twenty times a second.
+          loud: (level) => pool.current?.style.setProperty("--loud", level.toFixed(2)),
           text: (said) => setText([before, said].filter(Boolean).join(" ").slice(0, most)),
           end: (problem) => {
             stop.current = null;
-            change(false);
+            setOn(false);
             if (problem) onProblem(SAY[problem]);
+            // "mic" is them saying no to the microphone, which is fine.
+            if (problem === "offline") report("voice_dropped");
           },
         },
         vent ? VENT_SECONDS : VOICE_SECONDS,
       );
       // They closed it while the microphone was still starting.
       if (gone.current) stop.current?.();
-    } catch {
-      change(false);
+    } catch (error) {
+      report("voice_failed", error);
+      setOn(false);
       onProblem(SAY.offline);
     }
   }
-  return { ready: set === undefined ? undefined : set && "mediaDevices" in navigator, on, start, stop: () => stop.current?.() };
+  return { ready: set === undefined ? undefined : set && "mediaDevices" in navigator, on, pool, start, stop: () => stop.current?.() };
 }
 
-export const MicIcon = ({ on = false }: { on?: boolean }) => (
+export const MicIcon = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true">
-    {on ? <rect x="6" y="6" width="8" height="8" rx="2" /> : <path d="M10 3a2.4 2.4 0 0 1 2.4 2.4v4.2a2.4 2.4 0 0 1-4.8 0V5.4A2.4 2.4 0 0 1 10 3ZM5.2 9.4a4.8 4.8 0 0 0 9.6 0M10 14.2V17" />}
+    <path d="M10 3a2.4 2.4 0 0 1 2.4 2.4v4.2a2.4 2.4 0 0 1-4.8 0V5.4A2.4 2.4 0 0 1 10 3ZM5.2 9.4a4.8 4.8 0 0 0 9.6 0M10 14.2V17" />
   </svg>
 );
 
-/** Say it instead of typing it. What you say lands in the box, where you can still change it. */
-export function Mic({ text, ...ear }: { text: string } & Ear) {
-  const { ready, on, start, stop } = useEar(ear);
-  if (!ready) return null;
+export const PlayIcon = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M7 5.2v9.6a.8.8 0 0 0 1.2.7l7.4-4.8a.8.8 0 0 0 0-1.4L8.2 4.5A.8.8 0 0 0 7 5.2Z" fill="currentColor" />
+  </svg>
+);
+
+/** The liquid moves with their voice, and each word lands as AssemblyAI hears it. */
+export function Hearing({ said, before, pool }: { said: string; before: string; pool: RefObject<HTMLDivElement | null> }) {
   return (
-    <button type="button" className="mic" aria-pressed={on} aria-label={on ? "Stop listening" : "Say it instead"} onClick={() => (on ? stop() : void start(text))}>
-      <MicIcon on={on} />
-    </button>
+    <div className="hearing" ref={pool}>
+      <Liquid state="working" />
+      <p className="heard" aria-live="off">
+        <span>{said ? said.split(/\s+/).map((word, i) => <span key={i}>{word} </span>) : before}</span>
+      </p>
+    </div>
   );
 }
-export const LISTENING = "Listening. AssemblyAI turns it into text, and we never keep the sound.";
-export const LISTENING_HERE = "Listening. AssemblyAI turns it into text. We never get the sound, and only this tab keeps it until you leave.";
+export const LISTENING = "AssemblyAI turns it into text, and we never keep the sound.";
+export const LISTENING_HERE = "AssemblyAI turns it into text. We never get the sound, and only this tab keeps it until you leave.";

@@ -52,8 +52,8 @@ export async function take(ctx: MutationCtx, kind: Kind, owner: string): Promise
   return "ok";
 }
 
-/** Whether one more error report may go out this hour. */
-export const mayTell = async (ctx: ActionCtx): Promise<boolean> => (await limits.limit(ctx, "troubles")).ok;
+/** Whether one more error report may go out this hour. Each kind has its own few, so one that keeps failing can't hide the others. */
+export const mayTell = async (ctx: ActionCtx, kind: string): Promise<boolean> => (await limits.limit(ctx, "troubles", { key: kind })).ok;
 
 export const takeSearch = internalMutation({
   args: { owner: v.string() },

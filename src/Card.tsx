@@ -5,10 +5,17 @@ import type { Card as Post } from "../convex/posts";
 import type { Look } from "../shared/style";
 import { TOPIC_NAMES } from "../shared/topics";
 import { mySecret } from "./ids";
+import { Count } from "./Live";
+import { report } from "./report";
 
 export const lookClass = (look: Look) => `pool c-${look.color} f-${look.flow} t-${look.font}`;
 
-export const countAnswers = (n: number) => (n === 0 ? "No answers yet" : n === 1 ? "1 answer" : `${n} answers`);
+/** It jumps when another answer comes in. */
+export const AnswerCount = ({ n }: { n: number }) => (
+  <span>
+    {n > 0 && <Count n={n} />} {n === 0 ? "No answers yet" : n === 1 ? "answer" : "answers"}
+  </span>
+);
 
 const ARROW = "M10 3.5 L16.5 11 H12.5 V16.5 H7.5 V11 H3.5 Z";
 const worth = (vote: boolean | null) => (vote === null ? 0 : vote ? 1 : -1);
@@ -40,7 +47,7 @@ export function Vote({ post }: { post: Pick<Post, "id" | "votes"> }) {
         const next = now === up ? null : up;
         setWant({ up: next });
         setSplash(next === null ? null : up);
-        void send({ id: post.id, secret, up: next }).then(() => setWant(null), () => setWant(null));
+        void send({ id: post.id, secret, up: next }).catch((error) => report("vote_failed", error)).finally(() => setWant(null));
       }}
     >
       <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -72,16 +79,16 @@ export const tilt = {
   },
 };
 
-export function Card({ post }: { post: Post }) {
+export function Card({ post, fresh = false }: { post: Post; fresh?: boolean }) {
   return (
-    <article className={`card ${lookClass(post.look)}`} {...tilt}>
+    <article className={`card ${lookClass(post.look)}${fresh ? " drop" : ""}`} {...tilt}>
       <a className={post.title ? "words title" : "words"} href={`#/q/${post.id}`}>
         {post.title ?? post.text}
       </a>
       {post.title && <p className="rest">{post.text}</p>}
       <p className="meta">
         <Vote post={post} />
-        <span>{countAnswers(post.answers)}</span>
+        <AnswerCount n={post.answers} />
         {post.mature && <span>Mature</span>}
         <span className="by">{post.source ? "Starter" : post.name ? `@${post.name}` : TOPIC_NAMES[post.topic]}</span>
       </p>
@@ -95,14 +102,14 @@ const onResize = (changed: () => void) => {
 };
 const columnsThatFit = () => Math.max(1, Math.min(3, Math.floor(innerWidth / 330)));
 
-/** Dealt out left to right, so the closest match comes first and loading more never moves a card. */
-export function Cards({ posts, most = 3 }: { posts: readonly Post[]; most?: number }) {
+/** Dealt out left to right, so the closest match comes first and loading more never moves a card. The `fresh` ones drop in. */
+export function Cards({ posts, most = 3, fresh }: { posts: readonly Post[]; most?: number; fresh?: ReadonlySet<string> }) {
   const columns = Math.min(most, useSyncExternalStore(onResize, columnsThatFit));
   return (
     <div className="cards">
       {Array.from({ length: columns }, (_, c) => (
         <div key={c}>
-          {posts.map((p, i) => i % columns === c && <Card key={p.id} post={p} />)}
+          {posts.map((p, i) => i % columns === c && <Card key={p.id} post={p} fresh={!!fresh?.has(p.id)} />)}
         </div>
       ))}
     </div>

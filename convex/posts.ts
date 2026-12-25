@@ -1,6 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import { ask, AiError, embed } from "../shared/ai";
+import { ask, AiError } from "../shared/ai";
 import { ANSWERS_FOR_SUMMARY, POPULAR_SCORE, QUESTION_MAX, QUESTION_MIN_WORDS, REPORTS_TO_HIDE, TITLE_MAX } from "../shared/limits";
 import { cleanName } from "../shared/names";
 import { hotness, rankAnswers } from "../shared/rank";
@@ -12,6 +12,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { take } from "./limits";
+import { numbersFor } from "./numbers";
 import { connectionOf, ownerOf, postKey } from "./people";
 import { trouble } from "./report";
 import { look, stop, topic } from "./schema";
@@ -313,7 +314,7 @@ export const checkChange = internalAction({
       }
       const text = shortenNames(change.text, names, famous);
       const title = change.title ? shortenNames(change.title, names, famous) : titleFor(text, checked);
-      const vector = (await embed(env, [text]))?.[0];
+      const vector = (await numbersFor(ctx, text)) ?? undefined;
       const mature = verdict === "adult" || isMature(`${title} ${text}`);
       await ctx.runMutation(internal.posts.settleChange, { id, passed: { title, text, topic, mature, ...(vector ? { embedding: vector } : {}) } });
     } catch (e) {
