@@ -95,7 +95,9 @@ Posts about things like sex, drugs, drinking or gambling are marked Mature. They
 
 ## The research
 
-In studies, people reasoned more wisely about someone else's problem than their own. In another one, people who gave advice felt more motivated than people who got it. That's where the idea comes from. Nobody has tested this app in a study. It's for thinking things over, and it isn't professional advice. [The studies and what's weak about them](docs/research.md)
+In studies, people reasoned more wisely about someone else's problem than their own. In another one, people who gave advice felt more motivated than people who got it. That's where the idea comes from.
+
+The second time, you know the trick. That may be fine. In one of those studies, people who were told to look at their own problem from the outside did just as well as when it was someone else's. Nobody has tested this app in a study. It's for thinking things over, and it isn't professional advice. [The studies and what's weak about them](docs/research.md)
 
 ## The starter questions
 

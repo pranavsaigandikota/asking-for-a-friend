@@ -2,6 +2,12 @@
 
 Two reports from 25 December 2026, with nothing left out except the address key. Both are tests I made on my own computer. Sentry hasn't had one from a real user yet.
 
+This is the whole list in Sentry that day. I caused all six on purpose to see if they arrive.
+
+![Six issues in Sentry. Each one only has a fixed word like search broke or question used_up](sentry-issues.png)
+
+Two of them only say "(removed)". The app didn't know what failed there, or it was from before I made reports say one of my own words.
+
 ## From the page
 
 I typed "my sister Maya stole 400 dollars from me" into the box and then made the page crash with a phone number in the error message. This is all that was sent. The rules are in [src/report.ts](../src/report.ts).

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Mirror, Pick } from "./Ask";
+import { Invite } from "./Invite";
 
 /** Everything here is in the page itself, so it needs no AI and no server, and nothing is sent or saved. */
 const PROBLEM = "My best friend never texts first. If I stop, we just don't talk. Should I keep trying?";
@@ -47,11 +48,12 @@ export function Example() {
       <h1>All three were yours.</h1>
       <p>AI hid the same problem in three other lives, so you'd answer it like it was someone else's.</p>
       <Mirror problem={PROBLEM} disguise={THREE[told.index]!.text} advice={told.advice} />
-      <p>
+      <div className="row">
         <a className="main" href="#/">
           Now try yours
         </a>
-      </p>
+        <Invite />
+      </div>
       <p className="quiet">The app's AI really wrote those three from that one problem. We filled in the answer. Nothing here was sent or saved.</p>
     </main>
   );

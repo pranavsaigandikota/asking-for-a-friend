@@ -8,6 +8,7 @@ import { tilt } from "./Card";
 import { Dress } from "./Dress";
 import { Home } from "./Home";
 import { mySecret } from "./ids";
+import { Invite } from "./Invite";
 import { Liquid } from "./Liquid";
 import type { Take } from "./listen";
 import { Live } from "./Live";
@@ -289,11 +290,12 @@ function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNul
         What you have to decide is the same.{!all && others ? " One of the others was yours too." : ""}
       </p>
       <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} voice={voice} />
-      <p>
+      <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
         </button>
-      </p>
+        <Invite />
+      </div>
       <Live />
       <Said post={reveal.post} title={draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
     </main>
