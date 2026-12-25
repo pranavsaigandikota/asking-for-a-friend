@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { AiError, ask } from "../shared/ai";
+import { AiError, ask, unchecked } from "../shared/ai";
 import { shortenNames } from "../shared/disguise";
 import { ANSWER_MAX, ANSWER_MIN_WORDS, ANSWERS_FOR_SUMMARY, ANSWERS_IN_SUMMARY, KEEP_DRAFT_MS } from "../shared/limits";
 import { rankAnswers, summaryDue } from "../shared/rank";
@@ -105,7 +105,7 @@ export const check = internalAction({
     } catch (e) {
       await trouble(ctx, "answer", e);
       if (!(e instanceof AiError)) throw e;
-      await ctx.runMutation(internal.answers.settle, { id, stop: "unchecked" });
+      await ctx.runMutation(internal.answers.settle, { id, stop: unchecked(e) });
     }
     return null;
   },

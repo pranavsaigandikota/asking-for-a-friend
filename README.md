@@ -87,7 +87,7 @@ Posts about things like sex, drugs, drinking or gambling are marked Mature. They
 
 ## What it can't do yet
 
-* It runs on free plans, so the whole app takes 100 questions a day and one internet connection gets 48. After that you can still read, answer and try the example
+* It runs on free plans, so the whole app takes up to 300 questions a day and one internet connection up to 160. The free AI can run out before that. Then the app says so, and you can still read and try the example
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
 * It asks if you're 18, but it can't check

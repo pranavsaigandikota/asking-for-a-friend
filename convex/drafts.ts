@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { ask, AiError } from "../shared/ai";
+import { ask, AiError, unchecked } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
 import { giveaways, hasName, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
 import { hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
@@ -278,7 +278,7 @@ export const work = internalAction({
       // They can still go on, but without the surprise. After saving, so telling Sentry never holds anyone up.
       if (missing) await trouble(ctx, "disguise", missing);
     } catch (e) {
-      await ctx.runMutation(internal.drafts.halt, { id, stop: "unchecked" });
+      await ctx.runMutation(internal.drafts.halt, { id, stop: unchecked(e) });
       await trouble(ctx, "question", e);
       if (!(e instanceof AiError)) throw e;
     }
@@ -468,7 +468,7 @@ export const checkEdit = internalAction({
         await ctx.runMutation(internal.drafts.postEdit, { id, ...(words && said && headline ? { checked: { title: headline, text: said, topic: words.topic, mature: words.verdict === "adult" || isMature(`${headline} ${said}`) } } : {}), ...(vector ? { embedding: vector } : {}) });
       }
     } catch (e) {
-      await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "unchecked" });
+      await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: unchecked(e) });
       await trouble(ctx, "edit", e);
       if (!(e instanceof AiError)) throw e;
     }

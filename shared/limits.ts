@@ -7,7 +7,7 @@ export const ANSWER_MIN_WORDS = 4;
 export const ANSWER_MAX = 600;
 
 /** Per browser each day. */
-export const QUESTIONS_PER_BROWSER = 6;
+export const QUESTIONS_PER_BROWSER = 20;
 export const ANSWERS_PER_BROWSER = 40;
 export const SEARCHES_PER_BROWSER = 60;
 export const VOTES_PER_BROWSER = 100;
@@ -16,9 +16,12 @@ export const VOICE_PER_BROWSER = 15;
 export const VENTS_PER_BROWSER = 6;
 /** One internet connection gets this many browsers' worth, because a dorm or a school can share one. */
 export const BROWSERS_PER_CONNECTION = 8;
-/** For the whole app, so one busy day can't use up the free AI. It gives 10,000 units a day. A question uses about 60, most of it for writing the disguises, and an answer 5. */
-export const QUESTIONS_PER_DAY = 100;
-export const ANSWERS_PER_DAY = 400;
+/**
+ * For the whole app. The free AI gives 10,000 units a day. A question uses about 60, most of it for writing the
+ * disguises, and an answer 8, so it can run out before these do. Then the app says so.
+ */
+export const QUESTIONS_PER_DAY = 300;
+export const ANSWERS_PER_DAY = 600;
 /** Turning a vent into a post. Three small jobs, about 15 units together. */
 export const VENTS_PER_DAY = 100;
 export const SEARCHES_PER_DAY = 3000;

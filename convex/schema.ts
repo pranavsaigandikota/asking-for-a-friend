@@ -23,6 +23,7 @@ export const stop = v.union(
   v.literal("spam"),
   v.literal("off_topic"),
   v.literal("unchecked"),
+  v.literal("limit_all"),
   v.literal("name_taken"),
   v.literal("name_refused"),
 );

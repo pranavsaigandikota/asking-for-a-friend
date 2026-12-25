@@ -1,6 +1,6 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import { ask, AiError } from "../shared/ai";
+import { ask, AiError, unchecked } from "../shared/ai";
 import { ANSWERS_FOR_SUMMARY, POPULAR_SCORE, QUESTION_MAX, QUESTION_MIN_WORDS, REPORTS_TO_HIDE, TITLE_MAX } from "../shared/limits";
 import { cleanName } from "../shared/names";
 import { hotness, rankAnswers } from "../shared/rank";
@@ -318,7 +318,7 @@ export const checkChange = internalAction({
       const mature = verdict === "adult" || isMature(`${title} ${text}`);
       await ctx.runMutation(internal.posts.settleChange, { id, passed: { title, text, topic, mature, ...(vector ? { embedding: vector } : {}) } });
     } catch (e) {
-      await ctx.runMutation(internal.posts.settleChange, { id, stop: "unchecked" });
+      await ctx.runMutation(internal.posts.settleChange, { id, stop: unchecked(e) });
       await trouble(ctx, "edit", e);
       if (!(e instanceof AiError)) throw e;
     }

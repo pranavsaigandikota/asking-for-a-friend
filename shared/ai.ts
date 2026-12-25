@@ -20,6 +20,9 @@ export class AiError extends Error {
   }
 }
 
+/** What to tell someone when their words couldn't be checked. Trying again soon helps, unless the free AI is used up. */
+export const unchecked = (e: unknown) => (e instanceof AiError && e.code === "used_up" ? "limit_all" : "unchecked");
+
 export type Task<T> = {
   name: string;
   rules: string;

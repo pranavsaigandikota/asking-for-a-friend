@@ -29,7 +29,7 @@ const THIRD = "Someone on my hiking trips always eats from my pack and never car
 const MADE = [DISGUISE, SECOND, THIRD];
 
 /** What the pretend AI says. Tests change one part at a time. */
-let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; summary: object; vent: object; true: object; star: object; down: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
+let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; summary: object; vent: object; true: object; star: object; down: boolean; /** The free AI has nothing left for today. */ spent: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
 let asked: { name: string; data: string }[];
 
 /** Every text is as close to the question as `similar` says, and points somewhere of its own. */
@@ -60,11 +60,13 @@ beforeEach(() => {
     true: { wrong: [], all_true: true },
     star: { celebrities: ["Taylor Swift"] },
     down: false,
+    spent: false,
     similar: 0.8,
     slow: 0,
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (ai.down) return new Response("no", { status: 500 });
+    if (ai.spent) return new Response("you have used up your daily free allocation of 10,000 neurons", { status: 429 });
     const body = JSON.parse(String(init.body));
     if (url.endsWith("/embeddings"))
       return Response.json({ data: (body.input as string[]).map((t) => ({ embedding: vector(t.replace("clustering: ", "")) })) });
@@ -546,6 +548,18 @@ describe("safety", () => {
     expect(seen.list).toEqual([]);
     expect(seen.waiting).toMatchObject([{ stop: "unchecked" }]);
     expect((await thread(t, post, CAM)).waiting).toEqual([]);
+  });
+
+  test("when the free AI is used up, it says so instead of asking them to try again soon", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.spent = true;
+    await ask(t, ASKED, BEN, secretOf("other"));
+    expect(await draft(t, secretOf("other"), BEN)).toMatchObject({ step: "stopped", stop: "limit_all" });
+    await answer(t, post, BEN);
+    const seen = await thread(t, post);
+    expect(seen.list).toEqual([]);
+    expect(seen.waiting).toMatchObject([{ stop: "limit_all" }]);
   });
 
   test("the version with names in it is gone once it's checked, and never in the scheduler", async () => {
