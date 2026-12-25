@@ -216,6 +216,15 @@ test.each([
   ["Mayan history is hard, (Bo) agrees", ["Maya", "Bo", "a+b"], "Mayan history is hard, (B.) agrees"],
 ])("names are cut to a letter: %s", (text, names, out) => expect(shortenNames(text, names)).toBe(out));
 
+test.each([
+  ["My friend Maya says I look like Taylor Swift", ["Maya", "Taylor Swift"], ["Taylor Swift"], "My friend M. says I look like Taylor Swift"],
+  ["my roommate Taylor plays Taylor Swift all night", ["Taylor", "Taylor Swift"], ["Taylor Swift"], "my roommate T. plays Taylor Swift all night"],
+  ["My ex Chris Brown keeps texting me", ["Chris Brown"], ["Chris Brown"], "My ex C. B. keeps texting me"],
+  ["My sister Hope gave up. I still hope she goes back", ["Hope"], [], "My sister H. gave up. I still hope she goes back"],
+  ["My ex Taylor left", ["Taylor"], ["Taylor"], "My ex T. left"],
+  ["\uE000 is not a name", [], ["Elon Musk"], " is not a name"],
+])("only a celebrity's whole name stays: %s", (text, names, famous, out) => expect(shortenNames(text, names, famous)).toBe(out));
+
 test("numbers have to survive a rewording, however they're written", () => {
   expect(sameNumbers("I asked him three times", "I've told him 3 times now")).toBe(true);
   expect(sameNumbers("I lent her 1,200 dollars", "She has 1200 dollars of mine")).toBe(true);

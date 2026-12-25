@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { AiError, ask } from "../shared/ai";
+import { shortenNames } from "../shared/disguise";
 import { ANSWER_MAX, ANSWER_MIN_WORDS, ANSWERS_FOR_SUMMARY, ANSWERS_IN_SUMMARY, KEEP_DRAFT_MS } from "../shared/limits";
 import { rankAnswers, summaryDue } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
-import { answerTask, passes, summaryTask } from "../shared/tasks";
+import { answerTask, passes, summaryTask, sureOf } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -93,9 +94,10 @@ export const check = internalAction({
     const text = await ctx.runQuery(internal.answers.toCheck, { id });
     if (!text) return null;
     try {
-      const { verdict, answers } = await ask(env, answerTask(text.question, text.answer));
+      const { verdict, answers, names, famous } = await sureOf(await ask(env, answerTask(text.question, text.answer)), (task) => ask(env, task));
       await ctx.runMutation(internal.answers.settle, {
         id,
+        text: shortenNames(text.answer, names, famous),
         mature: verdict === "adult" || isMature(text.answer),
         ...(!passes(verdict) ? { stop: verdict } : answers ? {} : { stop: "off_topic" as const }),
       });
@@ -108,9 +110,9 @@ export const check = internalAction({
 });
 
 export const settle = internalMutation({
-  args: { id: v.id("answers"), mature: v.optional(v.boolean()), stop: v.optional(stop) },
+  args: { id: v.id("answers"), text: v.optional(v.string()), mature: v.optional(v.boolean()), stop: v.optional(stop) },
   returns: v.null(),
-  handler: async (ctx, { id, mature = false, stop }) => {
+  handler: async (ctx, { id, text, mature = false, stop }) => {
     const answer = await ctx.db.get("answers", id);
     if (answer?.state !== "checking") return null;
     if (stop) {
@@ -118,7 +120,7 @@ export const settle = internalMutation({
       await ctx.scheduler.runAfter(KEEP_DRAFT_MS, internal.answers.drop, { id });
       return null;
     }
-    await ctx.db.patch("answers", id, { state: "live", mature });
+    await ctx.db.patch("answers", id, { state: "live", mature, ...(text ? { text } : {}) });
     const total = await countAnswers(ctx, answer.post, 1);
     const post = await ctx.db.get("posts", answer.post);
     if (post && summaryDue(total, post.summary?.answers ?? 0, ANSWERS_FOR_SUMMARY))

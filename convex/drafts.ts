@@ -7,7 +7,7 @@ import { canMatch, decide } from "../shared/match";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
 import { findDanger, hasContact, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, judgeTask, keptTask, nameTask, passes, rewordTask } from "../shared/tasks";
+import { checkTask, disguiseTask, judgeTask, keptTask, nameTask, passes, rewordTask, sureOf } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -231,13 +231,13 @@ export const work = internalAction({
     const draft = await ctx.runQuery(internal.drafts.read, { id });
     if (!draft || draft.step !== "working") return null;
     try {
-      const checked = await ask(env, checkTask(draft.text));
-      const { verdict, topic, names } = checked;
+      const checked = await sureOf(await ask(env, checkTask(draft.text)), (task) => ask(env, task));
+      const { verdict, topic, names, famous } = checked;
       if (!passes(verdict)) {
         await ctx.runMutation(internal.drafts.halt, { id, stop: verdict });
         return null;
       }
-      const text = shortenNames(draft.text, names);
+      const text = shortenNames(draft.text, names, famous);
       const vector = (await embed(env, [text]))?.[0] ?? null;
       const found = await similar(ctx, text, vector, !draft.hideMature, draft.owner);
       // With nobody else's question to sit beside, hiding theirs would be no secret at all.
@@ -384,13 +384,14 @@ export const checkEdit = internalAction({
     try {
       const { title, text, name, newName } = draft.pending;
       // Only what's new is checked, so a new name on checked words is one tiny question for the AI.
-      const [words, nameOk] = await Promise.all([draft.sameWords ? null : ask(env, checkTask(text, title)), !newName || ask(env, nameTask(name))]);
+      const [first, nameOk] = await Promise.all([draft.sameWords ? null : ask(env, checkTask(text, title)), !newName || ask(env, nameTask(name))]);
+      const words = first && (await sureOf(first, (task) => ask(env, task)));
       if (words && !passes(words.verdict)) await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: words.verdict });
       else if (!nameOk) await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "name_refused" });
       else {
         // Names they typed in later are cut down like the first ones were.
-        const said = words && shortenNames(text, words.names);
-        const headline = words && said && (title ? shortenNames(title, words.names) : titleFor(said, words));
+        const said = words && shortenNames(text, words.names, words.famous);
+        const headline = words && said && (title ? shortenNames(title, words.names, words.famous) : titleFor(said, words));
         const vector = said && (await embed(env, [said]))?.[0];
         await ctx.runMutation(internal.drafts.postEdit, { id, ...(words && said && headline ? { checked: { title: headline, text: said, topic: words.topic, mature: words.verdict === "adult" || isMature(`${headline} ${said}`) } } : {}), ...(vector ? { embedding: vector } : {}) });
       }

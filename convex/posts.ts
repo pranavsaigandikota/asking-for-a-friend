@@ -6,7 +6,7 @@ import { cleanName } from "../shared/names";
 import { hotness, rankAnswers } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
 import { noNewNumbers, shortenNames } from "../shared/disguise";
-import { checkTask, passes } from "../shared/tasks";
+import { checkTask, passes, sureOf } from "../shared/tasks";
 import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -251,8 +251,8 @@ const isTheirs = async (post: Doc<"posts">, secret: string, key: string | undefi
 
 export const oneLine = (s: string) => tidy(s).replace(/\s+/g, " ");
 /** The AI's title if it's clean, short and true to the numbers. Otherwise the start of what they wrote. */
-export function titleFor(text: string, { title, names }: { title: string; names: string[] }): string {
-  const said = oneLine(shortenNames(title, names));
+export function titleFor(text: string, { title, names, famous }: { title: string; names: string[]; famous: string[] }): string {
+  const said = oneLine(shortenNames(title, names, famous));
   return said && said.length <= TITLE_MAX && !findDanger(said) && !hasContact(said) && noNewNumbers(text, said) ? said : firstWords(text, 60);
 }
 export type Unfit = "short" | "long" | "danger" | "private";
@@ -304,14 +304,14 @@ export const checkChange = internalAction({
     const change = await ctx.runQuery(internal.posts.pendingOf, { id });
     if (!change) return null;
     try {
-      const checked = await ask(env, checkTask(change.text, change.title));
-      const { verdict, topic, names } = checked;
+      const checked = await sureOf(await ask(env, checkTask(change.text, change.title)), (task) => ask(env, task));
+      const { verdict, topic, names, famous } = checked;
       if (!passes(verdict)) {
         await ctx.runMutation(internal.posts.settleChange, { id, stop: verdict });
         return null;
       }
-      const text = shortenNames(change.text, names);
-      const title = change.title ? shortenNames(change.title, names) : titleFor(text, checked);
+      const text = shortenNames(change.text, names, famous);
+      const title = change.title ? shortenNames(change.title, names, famous) : titleFor(text, checked);
       const vector = (await embed(env, [text]))?.[0];
       const mature = verdict === "adult" || isMature(`${title} ${text}`);
       await ctx.runMutation(internal.posts.settleChange, { id, passed: { title, text, topic, mature, ...(vector ? { embedding: vector } : {}) } });

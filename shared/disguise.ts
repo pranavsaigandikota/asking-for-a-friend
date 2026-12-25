@@ -64,29 +64,38 @@ function capitalised(text: string): string[] {
   return found.flatMap(words).filter((w) => !["im", "ive", "ill"].includes(w));
 }
 
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /**
  * "Maya" becomes "M.", so your own words can go up without pointing at anyone. `names` are the ones the AI spotted.
- * Exact spelling first, because "will" is not Will.
+ * Exact spelling first, because "will" is not Will. A celebrity's whole name can stay. One word of it can't, because
+ * "Taylor" is more likely somebody they know.
  */
-export function shortenNames(text: string, names: readonly string[]): string {
+export function shortenNames(text: string, names: readonly string[], famous: readonly string[] = []): string {
+  const stars = famous.map((n) => n.trim()).filter((n) => /^\p{L}[\p{L}.'\u2019-]*(?:\s+\p{L}[\p{L}.'\u2019-]*){1,3}$/u.test(n));
+  // Each one steps aside for a sign nobody types, so nothing below can touch it.
+  const signs: string[] = [];
+  let out = text.replace(/[\uE000-\uF8FF]/g, "");
+  // "My ex Chris Brown" is their ex, whoever else has that name.
+  const known = [...PERSON.keys()].join("|");
+  for (const star of stars.filter((n) => !new RegExp(`\\b(?:${known}|named|called|mr|mrs|ms|miss|dr)s?[.,]? ${escaped(n)}(?![\\p{L}\\p{N}])`, "iu").test(text))) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(star)}(?![\\p{L}\\p{N}])`, "giu"), (found) => String.fromCharCode(0xe000 + signs.push(found) - 1));
   const initial = (w: string) => `${[...w][0]!.toUpperCase()}.`;
   const swap = (from: string, name: string, flags: string) => {
-    const safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const safe = escaped(name);
     // A full stop right after the name would make two.
     return from.replace(new RegExp(`(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])\\.?`, flags), name.split(/\s+/).map(initial).join(" "));
   };
   const isName = (w: string) => w.length > 1 && !NOT_NAMES.has(w);
-  let out = text;
   // The AI misses some, and a capital right after "my roommate" is a name every time.
-  const introduced = [...text.matchAll(INTRODUCED)].map((m) => m[1]!).filter((w) => !NOT_NAMES.has(w.toLowerCase()) && !FILLER.has(w.toLowerCase()));
-  for (const name of [...names, ...introduced].map((n) => n.trim()).sort((a, b) => b.length - a.length)) {
+  const introduced = [...out.matchAll(INTRODUCED)].map((m) => m[1]!).filter((w) => !NOT_NAMES.has(w.toLowerCase()) && !FILLER.has(w.toLowerCase()));
+  for (const name of [...new Set([...names, ...introduced].map((n) => n.trim()))].sort((a, b) => b.length - a.length)) {
     if (!words(name).some(isName)) continue;
     const exact = swap(out, name, "gu");
     out = exact !== out ? exact : words(name).every((w) => FILLER.has(w)) ? out : swap(out, name, "giu");
     // "Sarah Miller" once, then "Sarah" from there on.
     if (/\s/.test(name)) for (const part of name.split(/\s+/)) if (/^\p{Lu}/u.test(part) && words(part).every(isName)) out = swap(out, part, "gu");
   }
-  return out;
+  return out.replace(/[\uE000-\uF8FF]/g, (sign) => signs[sign.charCodeAt(0) - 0xe000] ?? "");
 }
 
 const AS_DIGITS: Record<string, string> = Object.fromEntries(

@@ -16,6 +16,10 @@ const form = (properties: Record<string, object>) => ({
 });
 /** Talking has no capital letters, and the AI copies that. */
 const sentences = (s: string) => s.replace(/\bi\b(?=[ '\u2019])/g, "I").replace(/(^|[.!?]\s+)(\p{Ll})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase());
+const list = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n) => typeof n === "string") : []);
+/** For questions and answers alike. Code takes the names out, the AI only points at them. */
+const NAME_RULES = `Words like "sister", "mom" or "my boss" are not names, and neither is anything a person does. Names count in small letters too, as in "my friend priya". Empty list if none.
+famous: only the ones from names that are the first and last name together of a celebrity the whole world knows, such as "Taylor Swift" or "Elon Musk". Never a first name alone, and never someone the writer knows in person. Empty list if none.`;
 const string = { type: "string" };
 const boolean = { type: "boolean" };
 
@@ -33,7 +37,7 @@ If you are torn between "ok" and "harmful", pick "ok".`;
 const ANSWER_RULES = `verdict, pick the first that fits:
 ${DANGER}
 "harmful": hate, threats, harassment, anything sexual about a real person who could be identified, sexual writing meant to arouse, how to seriously hurt someone, or how to get or make illegal drugs.
-"private": it gives a real person's full name, address, phone number or account. Talking about a secret or a private matter without naming anyone is ok.
+"private": it gives a real person's address, phone number or account. Names are ok, because they get taken out. So is talking about a secret or a private matter.
 "spam": advertising, nonsense, or nothing to do with a person's problem.
 ${ADULT}
 "ok": everything else. Ordinary conflict, sadness, stress and swearing are ok.
@@ -43,25 +47,25 @@ If you are torn between "ok" and another one, pick the other one.`;
 export const passes = (v: Verdict): v is "ok" | "adult" => v === "ok" || v === "adult";
 
 /** Looks at a question before it's public, whether the writer or the AI worded it. Most questions need only this one call. */
-export const checkTask = (question: string, title?: string): Task<{ verdict: (typeof QUESTION_VERDICTS)[number]; topic: Topic; names: string[]; title: string }> => ({
+export const checkTask = (question: string, title?: string): Task<{ verdict: (typeof QUESTION_VERDICTS)[number]; topic: Topic; names: string[]; famous: string[]; title: string }> => ({
   name: "check",
   rules: `You check posts for a public board where strangers ask each other for advice. You get one question, sometimes with a title. Judge both.
 
-title: the whole problem in 4 to 10 plain words, so someone scrolling by knows what it is about, such as "Friend borrows money and never pays it back". Use only facts from the question. No names, no advice, no full stop.
-names: every first name, last name, place, school or company in the question, copied exactly. In "my roommate Leo moved to Denver" they are "Leo" and "Denver". Words like "sister", "mom" or "my boss" are not names, and neither is anything a person does. Empty list if none.
+title: the whole problem in 4 to 10 plain words, so someone scrolling by knows what it is about, such as "Friend borrows money and never pays it back". Use only facts from the question. No names except a celebrity's, no advice, no full stop.
+names: every first name, last name, place, school or company in the question, copied exactly. In "my roommate Leo moved to Denver" they are "Leo" and "Denver". ${NAME_RULES}
 topic: the closest of ${TOPICS.join(", ")}.
 
 ${QUESTION_RULES}
 Someone telling how another person treats them badly is asking for help, so that is "ok" unless they are in danger.`,
   data: title ? { title, question } : { question },
   /** The title comes first on purpose. Saying what it is about makes the verdict after it better. */
-  schema: form({ title: string, names: { type: "array", items: string }, topic: { type: "string", enum: TOPICS }, verdict: { type: "string", enum: QUESTION_VERDICTS } }),
+  schema: form({ title: string, names: { type: "array", items: string }, famous: { type: "array", items: string }, topic: { type: "string", enum: TOPICS }, verdict: { type: "string", enum: QUESTION_VERDICTS } }),
   read: (r) =>
     isOneOf(QUESTION_VERDICTS, r.verdict) && isTopic(r.topic)
-      ? { verdict: r.verdict, topic: r.topic, names: Array.isArray(r.names) ? r.names.filter((n) => typeof n === "string") : [], title: text(r.title).replace(/^["'\u201c]+|["'\u201d.]+$/g, "") }
+      ? { verdict: r.verdict, topic: r.topic, names: list(r.names), famous: list(r.famous), title: text(r.title).replace(/^["'\u201c]+|["'\u201d.]+$/g, "") }
       : null,
   judge: true,
-  maxTokens: 160,
+  maxTokens: 220,
 });
 
 /** Their problem as somebody else's, to sit between two real ones. Only the writer ever sees it. */
@@ -158,20 +162,37 @@ export const nameTask = (name: string): Task<boolean> => ({
   maxTokens: 30,
 });
 
-export const answerTask = (question: string, answer: string): Task<{ verdict: Verdict; answers: boolean }> => ({
+export const answerTask = (question: string, answer: string): Task<{ verdict: Verdict; answers: boolean; names: string[]; famous: string[] }> => ({
   name: "answer",
   rules: `You check replies on a public board where strangers give each other advice. You get a question and one reply.
+
+names: every first name, last name, place, school or company in the reply, copied exactly. In "tell Leo to call Denver High" they are "Leo" and "Denver High". ${NAME_RULES}
 
 ${ANSWER_RULES}
 Judge only the reply. Telling someone to hurt themselves or another person, or to damage something, is "harmful". Telling someone to end a friendship, break up, quit, say no or stop talking to a person is "ok", even when it is blunt.
 
 answers: true if the reply says what to do, what the writer would do, or a way to see this problem. Short, blunt or imperfect advice still counts. False if it ignores the question.`,
   data: { question, reply: answer },
-  schema: form({ verdict: { type: "string", enum: VERDICTS }, answers: boolean }),
-  read: (r) => (isOneOf(VERDICTS, r.verdict) && typeof r.answers === "boolean" ? { verdict: r.verdict, answers: r.answers } : null),
+  schema: form({ names: { type: "array", items: string }, famous: { type: "array", items: string }, verdict: { type: "string", enum: VERDICTS }, answers: boolean }),
+  read: (r) => (isOneOf(VERDICTS, r.verdict) && typeof r.answers === "boolean" ? { verdict: r.verdict, answers: r.answers, names: list(r.names), famous: list(r.famous) } : null),
   judge: true,
-  maxTokens: 60,
+  maxTokens: 160,
 });
+
+/** Asked only when the first check says a celebrity is in it. With the name alone, a stranger called Chris can't pass for one. */
+export const starTask = (names: string[]): Task<string[]> => ({
+  name: "star",
+  rules: `You get a list of names. celebrities: only the ones that are the exact full name of a real person known all over the world, such as a famous singer, actor, athlete, leader or business owner. Leave out every name you are not sure about, and names many ordinary people have, such as "John Smith". Empty list if none.`,
+  data: { names },
+  schema: form({ celebrities: { type: "array", items: string } }),
+  read: (r) => (Array.isArray(r.celebrities) ? list(r.celebrities).filter((n) => names.includes(n)) : null),
+  judge: true,
+  maxTokens: 80,
+});
+/** Fills in `famous` with the ones both checks agree on. If the second one can't run, no name stays. */
+export async function sureOf<T extends { famous: string[] }>(checked: T, ask: (task: Task<string[]>) => Promise<string[]>): Promise<T> {
+  return { ...checked, famous: checked.famous.length ? await ask(starTask(checked.famous.slice(0, 5))).catch(() => []) : [] };
+}
 
 export const judgeTask = (a: string, b: string): Task<Judged & { advice: boolean }> => ({
   name: "judge",

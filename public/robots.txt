@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://secret-seahorse-637.convex.site/sitemap.xml

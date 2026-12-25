@@ -2,6 +2,10 @@
 
 You always know what your friend should do. It's harder when it's you.
 
+[Try it here](https://secret-seahorse-637.convex.site/)
+
+![The home page, with a box to type what's going on and colorful cards with questions](public/share.png)
+
 This is a place to ask strangers what they would do. You type what's going on, and before you post it you help someone else first. You get three problems like yours, pick one and say what you'd do.
 
 One of the three might be your own. We change the people and the place so you don't notice. You find out after you answer.
@@ -16,11 +20,9 @@ One of the three might be your own. We change the people and the place so you do
 
 There's no login. Search your name with an @ in front to find your post again.
 
-Try it here: https://secret-seahorse-637.convex.site
-
 ## What it does
 
-* Your own words go up, with names cut down to one letter
+* Your own words go up, with names cut down to one letter. That goes for answers too. Only a celebrity's full name can stay
 * If you don't want people to recognize how you write, AI can reword it, and you can switch back
 * AI writes a short title for every question, and you can change it. If you change your story it writes a new one
 * Search goes by meaning, so "friend owes me money" finds people who used other words

@@ -26,7 +26,7 @@ const TITLE = "Car keeps getting borrowed and returned empty";
 const DISGUISE = "My cousin uses my kitchen for baking and leaves every cupboard bare. I keep restocking it myself. How can I raise this without hurting our bond?";
 
 /** What the pretend AI says. Tests change one part at a time. */
-let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; judge: object; summary: object; vent: object; true: object; down: boolean; similar: number };
+let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; judge: object; summary: object; vent: object; true: object; star: object; down: boolean; similar: number };
 let asked: { name: string; data: string }[];
 
 /** Two texts get the angle between them that `similar` asks for. Everything else points somewhere of its own. */
@@ -55,6 +55,7 @@ beforeEach(() => {
     summary: { summary: "Most would say it plainly." },
     vent: { post: VENTED },
     true: { wrong: [], all_true: true },
+    star: { celebrities: ["Taylor Swift"] },
     down: false,
     similar: 0.9,
   };
@@ -723,6 +724,15 @@ describe("answers", () => {
     await t.run((ctx) => ctx.db.delete("answers", used[0]!));
     await t.mutation(internal.answers.saveSummary, { post, text: "Old words.", mature: false, used });
     expect((await thread(t, post)).summary).toBeNull();
+  });
+
+  test("names in an answer are cut to a letter, and only a celebrity both checks agree on stays", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.answer = { verdict: "ok", answers: true, names: ["Jordan", "Taylor Swift", "Chris Brownlee"], famous: ["Taylor Swift", "Chris Brownlee"] };
+    await answer(t, post, BEN, "Tell Jordan what Taylor Swift would say, and ask Chris Brownlee too");
+    expect((await thread(t, post)).list[0]!.text).toBe("Tell J. what Taylor Swift would say, and ask C. B. too");
+    expect(await everything(t)).not.toMatch(/Jordan|Brownlee/);
   });
 
   test("an answer that ignores the question stays private and is deleted within a day", async () => {
