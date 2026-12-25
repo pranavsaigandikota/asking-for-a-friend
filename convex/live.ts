@@ -31,15 +31,15 @@ export async function countReveal(ctx: MutationCtx) {
   else await ctx.db.insert("reveals", { count: 1, last: Date.now() });
 }
 
-/** Takes test runs back out, so the number only has real ones. Run: npx convex run live:uncount '{"tests":10}' */
+/** Takes test runs back out, so the number only has real ones. `last` puts back when the last real one was. Run: npx convex run live:uncount '{"tests":10}' */
 export const uncount = internalMutation({
-  args: { tests: v.number() },
+  args: { tests: v.number(), last: v.optional(v.number()) },
   returns: v.number(),
-  handler: async (ctx, { tests }) => {
+  handler: async (ctx, { tests, last }) => {
     const row = await ctx.db.query("reveals").first();
     if (!row) return 0;
     const count = Math.max(0, row.count - tests);
-    if (count) await ctx.db.patch("reveals", row._id, { count });
+    if (count) await ctx.db.patch("reveals", row._id, { count, last: last ?? row.last });
     else await ctx.db.delete("reveals", row._id);
     return count;
   },

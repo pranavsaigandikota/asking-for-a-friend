@@ -7,6 +7,8 @@ import { connectionOf } from "./people";
 
 const daily = (rate: number) => ({ kind: "fixed window", rate, period: DAY }) as const;
 const minutely = (rate: number) => ({ kind: "fixed window", rate, period: MINUTE }) as const;
+/** Everyone searching shares these two counters, so each is split in 10. That way a crowd typing at once doesn't wait for the same row. */
+const SPLIT = { shards: 10 } as const;
 const RATES = {
   questionsEach: daily(max.QUESTIONS_PER_BROWSER),
   answersEach: daily(max.ANSWERS_PER_BROWSER),
@@ -26,13 +28,13 @@ const RATES = {
   readsFrom: daily(max.READS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   questions: daily(max.QUESTIONS_PER_DAY),
   answers: daily(max.ANSWERS_PER_DAY),
-  searches: daily(max.SEARCHES_PER_DAY),
+  searches: { ...daily(max.SEARCHES_PER_DAY), ...SPLIT },
   voice: daily(max.VOICE_PER_DAY),
   vents: daily(max.VENTS_PER_DAY),
   reads: daily(max.READS_PER_DAY),
   jobs: minutely(max.AI_JOBS_PER_MINUTE),
   // Searches have their own, so people typing can't stop people asking.
-  lookups: minutely(max.SEARCHES_PER_MINUTE),
+  lookups: { ...minutely(max.SEARCHES_PER_MINUTE), ...SPLIT },
   talks: minutely(max.VOICE_PER_MINUTE),
   readings: minutely(max.READS_PER_MINUTE),
   troubles: { kind: "fixed window", rate: max.TROUBLES_PER_HOUR, period: HOUR },
@@ -54,7 +56,8 @@ export async function take(ctx: MutationCtx, kind: Kind, owner: string): Promise
   const all: Limit[] =
     kind === "votes" || kind === "reports" ? [] : [{ name: BUSY[kind] ?? "jobs", why: "busy" }, { name: kind, why: "limit_all" }];
   for (const { name, key, why } of [...each, ...all]) if (!(await limits.check(ctx, name, key ? { key } : {})).ok) return why;
-  for (const { name, key } of [...each, ...all]) await limits.limit(ctx, name, { throws: true, ...(key ? { key } : {}) });
+  // A split counter looks at two random parts, so one that's nearly full can still say no here.
+  for (const { name, key, why } of [...each, ...all]) if (!(await limits.limit(ctx, name, key ? { key } : {})).ok) return why;
   return "ok";
 }
 

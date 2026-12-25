@@ -1,6 +1,6 @@
 # What Sentry gets
 
-Two reports from 25 December 2026, with nothing left out except the address key. Both are tests I made on my own computer. Sentry hasn't had one from a real user yet.
+One report from the page and one from the server, both from 25 December 2026. They're tests I made on my own computer. Sentry hasn't had one from a real user yet.
 
 This is the whole list in Sentry that day. I caused all six on purpose to see if they arrive.
 
@@ -10,7 +10,7 @@ Two of them only say "(removed)". The app didn't know what failed there, or it w
 
 ## From the page
 
-I typed "my sister Maya stole 400 dollars from me" into the box and then made the page crash with a phone number in the error message. This is all that was sent. The rules are in [src/report.ts](../src/report.ts).
+I typed "my sister Maya stole 400 dollars from me" into the box and then made the page crash with a phone number in the error message. This is all that was sent, with only the address key left out. The rules are in [src/report.ts](../src/report.ts).
 
 ```json
 {
@@ -49,7 +49,7 @@ When the app already knows what failed, `value` and the `code` tag are one of my
 
 ## From the server
 
-This is what `npx convex run report:check` sends. Only the id and the time change. Sentry took it. The rules are in [convex/report.ts](../convex/report.ts).
+This is what `npx convex run report:check` sends. The id and the time here are examples, and the rest is always the same. Sentry took it. The rules are in [convex/report.ts](../convex/report.ts).
 
 ```json
 {

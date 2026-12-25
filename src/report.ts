@@ -1,6 +1,15 @@
 import type { ErrorEvent } from "@sentry/react";
 
 /**
+ * Our own built files keep their address, so Sentry can open the source map next to them and show the real line.
+ * Anything else keeps only its name, because the page address can hold a private link.
+ */
+const fileOf = (address?: string) => {
+  const path = address?.split(/[?#]/)[0];
+  return path && /^https:\/\/[^/]+\/assets\/[\w.-]+\.js$/.test(path) ? path : path?.split("/").pop();
+};
+
+/**
  * Keeps the kind of error, where in our code it happened and nothing else.
  * Error messages are dropped too, because a message can carry someone's text.
  */
@@ -27,8 +36,7 @@ export function scrub(event: ErrorEvent): ErrorEvent {
         value: code ?? "(removed)",
         stacktrace: {
           frames: e.stacktrace?.frames?.map((f) => ({
-            // The page address can hold a private link, so keep only the file name.
-            filename: f.filename?.split(/[?#]/)[0]?.split("/").pop(),
+            filename: fileOf(f.filename),
             function: f.function,
             lineno: f.lineno,
             colno: f.colno,

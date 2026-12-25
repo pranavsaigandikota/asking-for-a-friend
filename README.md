@@ -42,7 +42,7 @@ If the AI can't hide yours well enough, the app says so.
 | Sponsor | What it does here | Where |
 |---|---|---|
 | Convex | The database, live updates, both kinds of search, daily limits, cleanup and hosting | `convex/` |
-| AssemblyAI | Types what you say as you say it, and tells the page when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud, with a different voice for each stranger | `src/listen.ts`, `src/Mic.tsx`, `src/aloud.tsx`, `convex/voice.ts` |
+| AssemblyAI | Types what you say as you say it, and tells the page when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud, in one of six voices | `src/listen.ts`, `src/Mic.tsx`, `src/aloud.tsx`, `convex/voice.ts` |
 | Sentry | Tells me when something breaks on the page or the server, without anyone's words | `src/report.ts`, `convex/report.ts` |
 | Firecrawl | Only a backup. If the main AI is down or used up, its Parse tool does the safety check and the rewording | `shared/ai.ts` |
 
@@ -54,7 +54,7 @@ You can see Convex working without looking for it. Open the home page in two win
 
 I'm showing the bad results too. [Every problem and every search is here](docs/results.md)
 
-* 19 of 20 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
+* 19 of 21 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
 * On 20 new searches, going by meaning put the right question first 16 times. Plain word search did it 13 times
 * Talking was only tested with a computer voice so far
 * 212 tests cover the rules and the backend
@@ -92,7 +92,7 @@ Posts about things like sex, drugs, drinking or gambling are marked Mature. They
 
 ## What it can't do yet
 
-* It runs on free plans, so the whole app takes up to 300 questions a day and one internet connection up to 160. The free AI can run out before that. Then the app says so, and you can still read and try the example
+* It runs on free plans, so the whole app takes up to 300 questions a day and one internet connection up to 160. The free AI can run out before that. Then the app says so, and you can still read and try the example. Only 5 people can start talking in the same minute, and the rest can type
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
 * It asks if you're 18, but it can't check

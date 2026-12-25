@@ -219,16 +219,19 @@ test("error reports carry the place in our code and none of anyone's words", () 
     extra: { typed: "my secret problem" },
     breadcrumbs: [{ message: "my secret problem" }],
     tags: { code: "ask_failed", other: "my secret problem" },
-    exception: { values: [{ type: "TypeError", value: "bad: my secret problem", stacktrace: { frames: [{ filename: "https://app.test/assets/index.js?x#/key/private", function: "submit", lineno: 4, vars: { text: "my secret problem" } }] } }] },
+    exception: { values: [{ type: "TypeError", value: "bad: my secret problem", stacktrace: { frames: [{ filename: "https://app.test/#/key/private", function: "?", lineno: 1 }, { filename: "https://app.test/assets/index.js?x#/key/private", function: "submit", lineno: 4, vars: { text: "my secret problem" } }] } }] },
   } as never);
   const out = JSON.stringify(sent);
-  for (const word of ["secret", "private", "1.2.3.4", "app.test"]) expect(out).not.toContain(word);
+  for (const word of ["secret", "private", "1.2.3.4", "#/key"]) expect(out).not.toContain(word);
   expect(sent.tags).toEqual({ code: "ask_failed" });
   expect(sent.exception!.values![0]).toMatchObject({ type: "TypeError", value: "ask_failed" });
   expect(sent.fingerprint).toEqual(["page", "ask_failed"]);
   // Without this Sentry looks up the city from their connection.
   expect(sent.user).toEqual({ geo: {} });
-  expect(sent.exception!.values![0]!.stacktrace!.frames![0]).toMatchObject({ filename: "index.js", function: "submit", lineno: 4 });
+  const [page, file] = sent.exception!.values![0]!.stacktrace!.frames!;
+  expect(page!.filename).toBe("");
+  // Our own files keep their address, so Sentry can find the source map.
+  expect(file).toMatchObject({ filename: "https://app.test/assets/index.js", function: "submit", lineno: 4 });
 });
 
 test("cards stay where they are while votes come in", () => {

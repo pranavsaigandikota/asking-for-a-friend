@@ -294,7 +294,7 @@ function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNul
       <h1>{!all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
         {all ? "We didn't find anyone who asked something like it, so AI hid yours in other lives. " : "AI hid it in someone else's life. "}
-        What you have to decide is the same.{!all && others ? " One of the others was yours too." : ""}
+        See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
       <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} voice={voice} />
       <div className="row">

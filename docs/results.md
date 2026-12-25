@@ -4,7 +4,7 @@ All of this ran on 25 December 2026 on the live app with the real AI. I'm showin
 
 ## Can the AI hide your problem
 
-Claude, the AI I built this with, wrote 20 problems the app had never seen and walked each one through it, 10 at a time. In 19 of 20 it ended in the reveal. Claude also read every disguise next to its original. It called 13 good and 6 weak, and one had no disguise at all. No other person has rated them yet, so take that part lightly.
+Claude, the AI I built this with, wrote 21 problems the app had never seen and walked each one through it. 19 of the 21 ended in the reveal. The two tables have 20 of them, and the last one is under the ones that failed. Claude also read every disguise next to its original. It called 13 good and 6 weak, and the other two had no disguise at all. No other person has rated them yet, so take that part lightly.
 
 A good one asks for the same decision in a life that doesn't look like yours.
 
