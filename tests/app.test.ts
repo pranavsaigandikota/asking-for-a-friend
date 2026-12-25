@@ -24,17 +24,19 @@ const VENT = "ok so um my sister she keeps like borrowing my jacket right and I 
 const VENTED = "My sister keeps borrowing my jacket. I asked for it back 3 times and she just laughs. I'm so done. What would you do?";
 const TITLE = "Car keeps getting borrowed and returned empty";
 const DISGUISE = "My cousin uses my kitchen for baking and leaves every cupboard bare. I keep restocking it myself. How can I raise this without hurting our bond?";
+const SECOND = "Our drummer practices with my sticks and leaves them split. I buy new ones every month and nobody has said anything about it yet.";
+const THIRD = "Someone on my hiking trips always eats from my pack and never carries food of their own. I like having them along, so I pack double.";
+const MADE = [DISGUISE, SECOND, THIRD];
 
 /** What the pretend AI says. Tests change one part at a time. */
-let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; judge: object; summary: object; vent: object; true: object; star: object; down: boolean; similar: number };
+let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; summary: object; vent: object; true: object; star: object; down: boolean; similar: number };
 let asked: { name: string; data: string }[];
 
-/** Two texts get the angle between them that `similar` asks for. Everything else points somewhere of its own. */
+/** Every text is as close to the question as `similar` says, and points somewhere of its own. */
 function vector(text: string): number[] {
   const v = new Array<number>(768).fill(0);
   if (text === PUBLIC) v[0] = 1;
-  else if (text === DISGUISE) [v[0], v[1]] = [ai.similar, Math.sqrt(1 - ai.similar ** 2)];
-  else [v[0], v[2 + (text.length % 700)]] = [0.8, 0.6];
+  else [v[0], v[2 + (text.length % 700)]] = [ai.similar, Math.sqrt(1 - ai.similar ** 2)];
   return v;
 }
 
@@ -46,18 +48,19 @@ beforeEach(() => {
   asked = [];
   ai = {
     check: { verdict: "ok", topic: "friends", names: ["Maya", "Northgate"], title: TITLE },
-    disguise: { disguise: DISGUISE },
+    disguise: { core: "", posts: MADE },
+    // Every real post asks for the same decision, and so does every disguise.
+    kinds: (texts) => texts.map((t) => ({ about: MADE.includes(t) ? [] : ["money"], choice: "confront", real: true })),
     reword: { reworded: REWORDED },
     kept: { changed: [], same_people: true, same_events: true, same_question: true, nothing_added: true },
     name: { kind: "nickname" },
     answer: { verdict: "ok", answers: true },
-    judge: { same_decision: true, same_side: true, same_time: true, opposite: false, advice: false, verdict: "same" },
     summary: { summary: "Most would say it plainly." },
     vent: { post: VENTED },
     true: { wrong: [], all_true: true },
     star: { celebrities: ["Taylor Swift"] },
     down: false,
-    similar: 0.9,
+    similar: 0.8,
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (ai.down) return new Response("no", { status: 500 });
@@ -66,7 +69,7 @@ beforeEach(() => {
       return Response.json({ data: (body.input as string[]).map((t) => ({ embedding: vector(t.replace("clustering: ", "")) })) });
     const name = body.response_format.json_schema.name as "check";
     asked.push({ name, data: body.messages[1].content });
-    return Response.json({ choices: [{ message: { content: JSON.stringify(ai[name]) } }] });
+    return Response.json({ choices: [{ message: { content: JSON.stringify(name === ("kinds" as string) ? { kinds: ai.kinds(JSON.parse(body.messages[1].content).texts) } : ai[name]) } }] });
   });
 });
 afterEach(() => {
@@ -126,14 +129,14 @@ describe("asking", () => {
     const before = (await draft(t))!;
     expect(before.step).toBe("ready");
     expect(before.three).toHaveLength(3);
-    expect(before.three.filter((x) => x === DISGUISE)).toHaveLength(1);
+    expect(before.three.filter((x) => MADE.includes(x))).toEqual([DISGUISE]);
     expect(before.reveal).toBeNull();
     expect(Object.keys(before).sort()).toEqual(["last", "posted", "reveal", "reword", "shortened", "step", "stop", "text", "three", "title"]);
 
     const mine = before.three.indexOf(DISGUISE);
     expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index: mine, text: "Say it once, clearly and kindly" })).toBeNull();
     const after = (await draft(t))!;
-    expect(after.reveal).toMatchObject({ index: mine, mine, advice: "Say it once, clearly and kindly" });
+    expect(after.reveal).toMatchObject({ index: mine, mine: [mine], advice: "Say it once, clearly and kindly" });
     expect(after.reveal!.post).not.toBeNull();
     // Advice to yourself is never public.
     expect(await t.run((ctx) => ctx.db.query("answers").collect())).toHaveLength(4);
@@ -147,31 +150,69 @@ describe("asking", () => {
     expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text: "I would ask them to pay half" })).toBeNull();
     await settle(t);
     const { reveal, three } = (await draft(t))!;
-    expect(three[reveal!.mine!]).toBe(DISGUISE);
+    expect(reveal!.mine.map((i) => three[i])).toEqual([DISGUISE]);
     expect((await thread(t, reveal!.post!)).list.map((a) => a.text)).toContain("I would ask them to pay half");
     expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text: "I would ask them to pay half" })).toBe("gone");
   });
 
+  const sorted = (change: (text: string) => object) => () => {
+    const before = ai.kinds;
+    ai.kinds = (texts) => before(texts).map((k, i) => ({ ...k, ...change(texts[i]!) }));
+  };
   test.each([
-    ["the judge isn't sure", () => (ai.judge = { ...ai.judge, verdict: "related" })],
-    ["the disguise hints at an answer", () => (ai.judge = { ...ai.judge, advice: true })],
-    ["the two don't score close enough", () => (ai.similar = 0.3)],
-    ["the disguise keeps a name", () => (ai.disguise = { disguise: DISGUISE.replace("My cousin", "Maya") })],
-  ])("no disguise when %s", async (_, change) => {
+    ["asks for another decision", () => ((ai.disguise = { posts: [DISGUISE, SECOND] }), sorted((t) => (t === DISGUISE ? { choice: "pick" } : {}))())],
+    ["is about the same thing", sorted((t) => (t === DISGUISE ? { about: ["money"] } : {}))],
+    ["makes no sense", sorted((t) => (t === DISGUISE ? { real: false } : {}))],
+    ["keeps a name", () => (ai.disguise = { posts: [DISGUISE.replace("My cousin", "Maya"), SECOND] })],
+    ["makes up a name", () => (ai.disguise = { posts: [DISGUISE.replace("baking and", "baking, Mark and"), SECOND] })],
+  ])("a disguise that %s is left out and the next one is used", async (_, change) => {
     const t = app();
     await seed(t);
     change();
     await ask(t);
-    const d = (await draft(t))!;
-    expect(d.step).toBe("ready");
-    expect(d.three).toHaveLength(3);
-    expect(d.three).not.toContain(DISGUISE);
+    const { three } = (await draft(t))!;
+    expect(three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
+    expect(three).toContain(SECOND);
   });
 
-  test("with nothing else on the board there's nothing to pick, and posting still works", async () => {
+  test("when no real post is like theirs, all three are their own", async () => {
+    const t = app();
+    await seed(t);
+    sorted((x) => (x.startsWith("Starter") ? { choice: "pick" } : {}))();
+    await ask(t);
+    const { three } = (await draft(t))!;
+    expect(three).toHaveLength(3);
+    expect(three.every((x) => MADE.includes(x))).toBe(true);
+    await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index: 1, text: "Say it once, clearly and kindly" });
+    // Nothing on the board is close, so nothing is shown as close.
+    expect((await draft(t))!.reveal).toMatchObject({ index: 1, mine: [0, 1, 2], post: null });
+  });
+
+  test("with too few good disguises, real posts fill in", async () => {
+    const t = app();
+    await seed(t);
+    sorted((x) => (x.startsWith("Starter") ? { choice: "pick" } : {}))();
+    ai.disguise = { posts: [DISGUISE] };
+    await ask(t);
+    expect((await draft(t))!.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
+    expect((await draft(t))!.three).toContain(DISGUISE);
+  });
+
+  test("with no disguise at all the nearest real posts are shown", async () => {
+    const t = app();
+    await seed(t);
+    ai.disguise = {};
+    await ask(t);
+    const { step, three } = (await draft(t))!;
+    expect(step).toBe("ready");
+    expect(three.filter((x) => x.startsWith("Starter"))).toHaveLength(3);
+  });
+
+  test("with nothing else on the board all three are theirs, and posting works", async () => {
     const t = app();
     await ask(t);
-    expect((await draft(t))!.three).toEqual([]);
+    expect((await draft(t))!.three.every((x) => MADE.includes(x))).toBe(true);
+    expect((await draft(t))!.three).toHaveLength(3);
     expect(await publish(t)).toBe("posted");
   });
 
@@ -179,11 +220,12 @@ describe("asking", () => {
     const t = app();
     await ask(t);
     expect(await draft(t)).toMatchObject({ title: TITLE, text: PUBLIC, shortened: true, reword: null });
-    // One small look is all the AI does. Nothing is reworded unless someone asks.
-    expect(asked.map((a) => a.name)).toEqual(["check"]);
+    // Nothing is reworded unless someone asks.
+    expect(asked.map((a) => a.name)).not.toContain("reword");
+    const before = asked.length;
     await publish(t);
     expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ title: TITLE, text: PUBLIC });
-    expect(asked).toHaveLength(1);
+    expect(asked).toHaveLength(before);
   });
 
   test("a title that isn't clean, or has a number of its own, gives way to their first words", async () => {
@@ -244,12 +286,13 @@ describe("rewording", () => {
     await ask(t);
     expect(await reword(t, BEN)).toBeNull();
     expect(await reword(t)).toEqual({ step: "done", text: REWORDED });
-    expect(asked.slice(1).map((a) => a.name)).toEqual(["reword", "kept"]);
-    expect(asked[1]!.data).not.toContain("Maya");
+    const reworded = asked.filter((a) => ["reword", "kept"].includes(a.name));
+    expect(reworded.map((a) => a.name)).toEqual(["reword", "kept"]);
+    expect(reworded[0]!.data).not.toContain("Maya");
     // Their own words are still there to go back to, and asking again costs nothing.
     expect((await draft(t))!.text).toBe(PUBLIC);
     await reword(t);
-    expect(asked).toHaveLength(3);
+    expect(asked.filter((a) => ["reword", "kept"].includes(a.name))).toHaveLength(2);
     expect(await publish(t, { text: REWORDED })).toBe("checking");
     await settle(t);
     expect(asked.at(-1)).toMatchObject({ name: "check", data: expect.stringContaining(REWORDED) });
@@ -971,10 +1014,9 @@ describe("finding", () => {
     vi.stubEnv("AI_EMBEDDER", "some-new-model");
     await seed(t);
     expect(await t.action(api.search.meaning, { text: "my friend borrows my things", secret: ANA, mature: true })).toMatchObject({ close: false, posts: [{}, {}, {}] });
-    // And no AI is spent on a disguise that could never be used.
+    // So no real post is called alike either, and all three are their own.
     await ask(t);
-    expect((await draft(t))!.three).toHaveLength(3);
-    expect(asked.map((a) => a.name)).toEqual(["check"]);
+    expect((await draft(t))!.three.every((x) => MADE.includes(x))).toBe(true);
   });
 
   test("words alone still find posts when there's no embedding", async () => {
@@ -983,8 +1025,7 @@ describe("finding", () => {
     await seed(t, 2);
     expect(await t.query(api.search.instant, { text: "friend borrows", mature: true })).toHaveLength(2);
     await ask(t);
-    expect((await draft(t))!.three).toHaveLength(2);
-    expect((await draft(t))!.three).not.toContain(DISGUISE);
+    expect((await draft(t))!.three).toHaveLength(3);
   });
 
   test("starters keep their credit and are never added twice", async () => {
@@ -1009,7 +1050,7 @@ describe("finding", () => {
     const t = app();
     await posted(t);
     await ask(t, ASKED, ANA, secretOf("again"));
-    expect((await draft(t, secretOf("again")))!.three).toEqual([]);
+    expect((await draft(t, secretOf("again")))!.three).not.toContain(PUBLIC);
   });
 });
 

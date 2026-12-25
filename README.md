@@ -8,7 +8,7 @@ You always know what your friend should do. It's harder when it's you.
 
 This is a place to ask strangers what they would do. You type what's going on, and before you post it you help someone else first. You get three problems like yours, pick one and say what you'd do.
 
-One of the three might be your own. We change the people and the place so you don't notice. You find out after you answer.
+Some of the three can be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If nobody has asked anything like yours yet, all three are yours.
 
 ## Try it
 

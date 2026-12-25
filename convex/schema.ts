@@ -115,7 +115,7 @@ export default defineSchema({
         topic,
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
-        /** The three questions to pick from. One of them may be this person's own in disguise. */
+        /** The three questions to pick from. At least one may be this person's own in disguise, and all of them when nobody asked anything like it. */
         three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string() }))),
         closest: v.optional(v.id("posts")),
       }),

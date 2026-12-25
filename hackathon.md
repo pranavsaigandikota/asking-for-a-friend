@@ -25,6 +25,8 @@
 ## Log
 
 ### 2026-12-25 - online
+The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post only shows up if it has the same decision in it and shares a topic with yours. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It takes about 8 to 10 seconds (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
+
 The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. If it takes longer than 5 seconds, a bigger model answers instead (`shared/ai.ts`).
 
 On the hosted search model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times (`shared/closeness.ts`).

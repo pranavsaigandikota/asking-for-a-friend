@@ -28,6 +28,8 @@ export type Task<T> = {
   read: (raw: Record<string, unknown>) => T | null;
   judge?: boolean;
   maxTokens?: number;
+  /** How long the first model gets before the second takes over, when this one needs longer than usual. */
+  patience?: number;
 };
 
 const TIMEOUT = 25_000;
@@ -74,7 +76,7 @@ async function chat(env: AiEnv, task: Task<unknown>, attempt: number): Promise<u
       ],
       response_format: { type: "json_schema", json_schema: { name: task.name, strict: true, schema: task.schema } },
     }),
-  }, attempt === 0 && second ? PATIENCE : TIMEOUT);
+  }, attempt === 0 && second ? (task.patience ?? PATIENCE) : TIMEOUT);
   const content = (body.choices as { message?: { content?: unknown } }[] | undefined)?.[0]?.message?.content;
   if (typeof content === "object") return content;
   try {
@@ -137,13 +139,3 @@ export async function embed(env: AiEnv, texts: string[]): Promise<number[][] | n
     return null;
   }
 }
-
-export const cosine = (a: readonly number[], b: readonly number[]) => {
-  let dot = 0, aa = 0, bb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i]! * b[i]!;
-    aa += a[i]! ** 2;
-    bb += b[i]! ** 2;
-  }
-  return aa && bb ? dot / Math.sqrt(aa * bb) : 0;
-};

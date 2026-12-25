@@ -140,10 +140,10 @@ export function About() {
         <h2>So we built it into the app</h2>
         <div className="points">
           <Point look="c-rose p-bubbles" words="Help someone first">
-            Before you see what people said, we show you three questions like yours. You pick one and answer it.
+            Before you see what people said, we show you three problems like yours. You pick one and answer it.
           </Point>
           <Point look="c-lilac p-lava" words="It might be you">
-            One of the three might secretly be your own question, reworded so you don't notice. Then you just gave yourself the advice you'd give a friend.
+            Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. Then you just gave yourself the advice you'd give a friend.
           </Point>
         </div>
       </section>

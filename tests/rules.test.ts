@@ -2,8 +2,8 @@ import { ventTask } from "../shared/tasks";
 import { describe, expect, test } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
-import { madeUp, giveaways, noNewNumbers, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
-import { decide, type Judged } from "../shared/match";
+import { madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
+import { hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
@@ -65,19 +65,17 @@ describe("closeness", () => {
   });
 });
 
-describe("deciding a match", () => {
-  const yes: Judged = { sameDecision: true, sameSide: true, sameTime: true, opposite: false, verdict: "same" };
-  const model = "nomic-embed-text";
-  test("same needs the judge and the score", () => {
-    expect(decide(yes, 0.9, model)).toBe("same");
-    expect(decide(yes, 0.1, model)).toBe("related");
-    expect(decide({ ...yes, verdict: "related" }, 0.99, model)).toBe("related");
+describe("hiding a problem in another life", () => {
+  const gift: Kind = { about: ["gift", "child"], choice: "pick", real: true };
+  test("the same decision about something else hides it", () => expect(hides(gift, { about: ["money"], choice: "pick", real: true })).toBe(true));
+  test("a birthday for another child gives it away", () => expect(hides(gift, { about: ["child", "gift"], choice: "pick", real: true })).toBe(false));
+  test("nonsense is never used", () => expect(hides(gift, { about: [], choice: "pick", real: false })).toBe(false));
+  test("a real post is alike when the decision and something it's about are, and never by \"anything else\"", () => {
+    expect(isLike(gift, { ...gift, about: ["gift", "sibling"] })).toBe(true);
+    expect(isLike(gift, { ...gift, about: ["money"] })).toBe(false);
+    expect(isLike({ ...gift, choice: "other" }, { ...gift, choice: "other" })).toBe(false);
   });
-  test.each(["sameDecision", "sameSide", "sameTime"] as const)("never same when %s is false", (k) => expect(decide({ ...yes, [k]: false }, 0.99, model)).toBe("related"));
-  test("opposites are different, however alike they sound", () => expect(decide({ ...yes, opposite: true }, 0.99, model)).toBe("different"));
-  test("with the AI down it's related, never same", () => expect(decide(null, 0.99, model)).toBe("related"));
-  test("a model nobody has tuned is never same", () => expect(decide(yes, 0.99, "new-model")).toBe("related"));
-  test("no score is never same", () => expect(decide(yes, null, model)).toBe("related"));
+  test("the parts of life never repeat", () => expect(new Set(setsOfLives().flat()).size).toBe(12));
 });
 
 describe("disguise checks", () => {
@@ -101,6 +99,10 @@ describe("disguise checks", () => {
   test("family words and apps aren't names, even when the AI or a capital says so", () => {
     expect(giveaways("I told my sister's secret to Mom on Friday and she saw it on Netflix", "I shared something my sister told me with our mom while we watched Netflix on Friday", ["sister", "mom"], rules)).not.toContain("name");
     expect(giveaways("I told Mom about Priya", "I told someone about priya and now it is awkward between everyone here", [], rules)).toContain("name");
+  });
+  test("a made up name is caught, a weekday isn't", () => {
+    expect(hasName("It's tense at my pottery club. Then Mark brought it up, and Mark laughed.")).toBe(true);
+    expect(hasName("We meet every Sunday and my teammate is late every time.")).toBe(false);
   });
   test("odd lengths and empty text are caught", () => {
     expect(check("Too short here")).toContain("length");

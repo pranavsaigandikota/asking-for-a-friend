@@ -1,23 +1,23 @@
 import { v } from "convex/values";
-import { ask, AiError, cosine, embed } from "../shared/ai";
+import { ask, AiError, embed } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
-import { giveaways, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
+import { giveaways, hasName, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
+import { hides, isLike, setsOfLives } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
-import { canMatch, decide } from "../shared/match";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
 import { findDanger, hasContact, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, judgeTask, keptTask, nameTask, passes, rewordTask, sureOf } from "../shared/tasks";
+import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { env, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
 import { checkSecret, ownerOf, today } from "./people";
 import { oneLine, saveVector, titleFor, unfit, type Unfit } from "./posts";
 import { look, stop, topic } from "./schema";
-import { find } from "./search";
+import { find, type Found } from "./search";
 
 const bySlug = (ctx: QueryCtx, slug: string) =>
   ctx.db.query("drafts").withIndex("by_slug", (q) => q.eq("slug", slug)).unique();
@@ -59,8 +59,8 @@ export const get = query({
         return post?.state === "live" ? post.text : "This one was just taken down.";
       }),
     );
-    // Until they've answered, nothing here says that one of the three is theirs.
-    const mine = ready.three.findIndex((t) => "mine" in t);
+    // Until they've answered, nothing here says that any of the three is theirs.
+    const mine = ready.three.flatMap((t, i) => ("mine" in t ? [i] : []));
     const chosen = picked && ready.three[picked.index];
     return {
       step,
@@ -76,7 +76,7 @@ export const get = query({
         ? {
             index: picked.index,
             advice: picked.advice,
-            mine: mine < 0 ? null : mine,
+            mine,
             post: (chosen && "post" in chosen ? chosen.post : ready.closest) ?? null,
           }
         : null,
@@ -220,10 +220,13 @@ export const read = internalQuery({
   },
 });
 
-const DISGUISE = { phrase: true, numbers: true, min: 15, max: 70 };
+const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
+/** They are waiting. After this the question goes ahead without a disguise. */
+const DISGUISE_MS = 15_000;
+const ENOUGH_MS = 8_000;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s);
 
-/** One safety check, and the words stay theirs. The disguise costs two more calls, so it's only made when it can be used. */
+/** One safety check, and the words stay theirs. Then up to two posts with the same decision to make, and their own problem in other lives for the rest. */
 export const work = internalAction({
   args: { id: v.id("drafts") },
   returns: v.null(),
@@ -239,11 +242,8 @@ export const work = internalAction({
       }
       const text = shortenNames(draft.text, names, famous);
       const vector = (await embed(env, [text]))?.[0] ?? null;
-      const found = await similar(ctx, text, vector, !draft.hideMature, draft.owner);
-      // With nobody else's question to sit beside, hiding theirs would be no secret at all.
-      const mine = vector && found.three.length >= 2 ? await disguised(draft.text, text, names, vector) : null;
-      const three: ({ post: Id<"posts"> } | { mine: string })[] = found.three.slice(0, mine ? 2 : 3).map((post) => ({ post }));
-      if (mine) three.splice(Math.floor(Math.random() * 3), 0, { mine });
+      const found = await find(ctx, text, vector, !draft.hideMature, draft.owner);
+      const { three, closest } = await pickThree(draft.text, text, names, found, vector !== null);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -253,7 +253,7 @@ export const work = internalAction({
         mature: verdict === "adult" || isMature(draft.text),
         three,
         ...(vector ? { embedding: vector } : {}),
-        ...(found.closest ? { closest: found.closest } : {}),
+        ...(closest ? { closest } : {}),
       });
     } catch (e) {
       await ctx.runMutation(internal.drafts.halt, { id, stop: "unchecked" });
@@ -263,25 +263,71 @@ export const work = internalAction({
   },
 });
 
-/**
- * Their problem in someone else's life, or null. It's only used when nothing in it gives them away,
- * and the judge and the similarity score both call it the same problem.
- */
-async function disguised(typed: string, text: string, names: string[], vector: number[]): Promise<string | null> {
-  if (!canMatch(env.AI_EMBEDDER ?? "")) return null;
-  try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const disguise = await ask(env, disguiseTask(text));
-      if (!isClean(disguise) || giveaways(typed, disguise, names, DISGUISE).length) continue;
-      const [judged, other] = await Promise.all([ask(env, judgeTask(text, disguise)), embed(env, [disguise])]);
-      return !judged.advice && other && decide(judged, cosine(vector, other[0]!), env.AI_EMBEDDER ?? "") === "same" ? disguise : null;
-    }
-    return null;
-  } catch (e) {
-    // It's a nice extra. The question still goes ahead without it.
-    if (e instanceof AiError) return null;
-    throw e;
+type Three = ({ post: Id<"posts"> } | { mine: string })[];
+/** The three to pick from, and the closest question that already has answers. */
+async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean): Promise<{ three: Three; closest: Id<"posts"> | undefined }> {
+  const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
+  // Filled in as answers arrive, so whatever is ready when the time is up still counts.
+  const made: Made = { like: near, mine: new Set(), spare: new Set() };
+  await Promise.race([disguised(typed, text, names, near, made), wait(DISGUISE_MS)]);
+  const mine = [...made.mine, ...made.spare];
+  const now = Date.now();
+  const pick = (from: Found[], count: number) =>
+    pickSimilar(from.map((c) => ({ id: c.id, similarity: c.score, answers: c.answers, ageDays: (now - c.at) / 86_400_000 })), count) as Id<"posts">[];
+  const closest = made.like.find((c) => c.answers > 0)?.id;
+  if (mine.length) {
+    const posts = pick(made.like, 2);
+    // A real one that isn't much like theirs is only there when too few disguises were good enough.
+    const rest = pick(found.filter((c) => !posts.includes(c.id)).slice(0, 6), Math.max(0, 3 - posts.length - mine.length));
+    const three: Three = [...posts, ...rest].map((post) => ({ post }));
+    // One at a time into a random place, so nothing about the order gives them away.
+    for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one });
+    // One or two alone would be no secret at all.
+    if (three.length === 3) return { three, closest };
   }
+  return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest };
+}
+
+const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** `spare` hides their problem too, but may ask for a slightly different decision. Still closer than a post about something else. */
+type Made = { like: Found[]; mine: Set<string>; spare: Set<string> };
+/**
+ * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
+ * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
+ */
+async function disguised(typed: string, text: string, names: string[], near: Found[], made: Made): Promise<void> {
+  // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
+  const skip = (e: unknown) => {
+    if (!(e instanceof AiError)) throw e;
+  };
+  const alike = near.length ? ask(env, kindsTask(near.map((c) => c.text))).catch(skip) : undefined;
+  const [theirs] = (await ask(env, kindsTask([text])).catch(skip)) ?? [];
+  if (!theirs) return;
+  // From here on a real post has to be called alike before it counts.
+  made.like = [];
+  const compare = async () => {
+    const kinds = await alike;
+    if (kinds) made.like = near.filter((_, i) => isLike(theirs, kinds[i]!));
+  };
+  // Two sets at once, because some don't fit. One can fail or be late without losing the other.
+  const write = async (lives: string[]) => {
+    const posts = await ask(env, disguiseTask(text, theirs, lives));
+    const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
+    const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
+    clean.forEach((p, i) => hides(theirs, kinds[i]!) && (kinds[i]!.choice === theirs.choice ? made.mine : made.spare).add(p));
+  };
+  const sets = setsOfLives().map((lives) => write(lives).catch(skip));
+  const compared = compare();
+  const all = async () => void (await Promise.all([compared, ...sets]));
+  await Promise.race([
+    // Three good ones are enough, whichever set they come from. The real posts get a moment longer, not more.
+    ...sets.map(async (set) => {
+      await set;
+      await (made.mine.size >= 3 ? Promise.race([compared, wait(1200)]) : all());
+    }),
+    // After a while any three will do.
+    wait(ENOUGH_MS).then(() => (made.mine.size + made.spare.size >= 3 ? undefined : all())),
+  ]);
 }
 
 /** Off unless they ask for it. The page keeps showing their own words until this is done. */
@@ -332,17 +378,6 @@ export const reworded = internalMutation({
     return null;
   },
 });
-
-/** Three that are close and could use an answer, and the closest one that already has some. */
-async function similar(ctx: ActionCtx, text: string, vector: number[] | null, mature: boolean, owner: string): Promise<{ three: Id<"posts">[]; closest: Id<"posts"> | undefined }> {
-  const found = await find(ctx, text, vector, mature, owner);
-  const now = Date.now();
-  const three = pickSimilar(
-    found.slice(0, 6).map((c) => ({ id: c.id, similarity: c.score, answers: c.answers, ageDays: (now - c.at) / 86_400_000 })),
-    3,
-  ) as Id<"posts">[];
-  return { three, closest: closeOnes(found, vector ? (env.AI_EMBEDDER ?? null) : null).find((c) => c.answers > 0)?.id };
-}
 
 export const finish = internalMutation({
   args: {

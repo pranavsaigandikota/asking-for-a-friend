@@ -22,17 +22,17 @@ export const closeness = (similarity: number, asked: string, text: string) => si
 
 /**
  * Each embedding model scores on its own scale, so these come from practice searches with that model.
- * same: the least for "the same problem". close: the least to be worth showing as "something like this".
+ * They are the least a post needs to be worth showing as "something like this".
  */
-export const MODELS: Record<string, { same: number; close: number }> = {
-  "nomic-embed-text": { same: 0.62, close: 0.66 },
+export const MODELS: Record<string, number> = {
+  "nomic-embed-text": 0.66,
   // Right one first on 37 of 40 practice searches and 15 of 19 fresh ones.
-  "@cf/baai/bge-base-en-v1.5": { same: 0.62, close: 0.66 },
+  "@cf/baai/bge-base-en-v1.5": 0.66,
 };
 /** The ones about the same thing, or none if even the first isn't. Without an embedding, a quarter of the words have to match. */
 export function closeOnes<T extends { score: number }>(sorted: readonly T[], embedder: string | null): T[] {
   // A model nobody has measured gets no claims at all. The nearest posts still show, as "these come closest".
-  const least = embedder ? (MODELS[embedder]?.close ?? Infinity) : NUDGE / 4;
+  const least = embedder ? (MODELS[embedder] ?? Infinity) : NUDGE / 4;
   const top = sorted[0]?.score ?? 0;
   return top >= least ? sorted.filter((x) => x.score >= top - 0.14) : [];
 }

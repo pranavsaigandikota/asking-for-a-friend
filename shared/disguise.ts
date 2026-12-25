@@ -7,7 +7,7 @@ const NOT_NAMES = new Set(
     "mom mum mama dad papa mother father parents parent sister brother sibling siblings son daughter child kid kids baby twin cousin aunt uncle niece nephew grandma grandpa grandmother grandfather " +
     "wife husband spouse partner fiance fiancee girlfriend boyfriend stepmom stepdad inlaws friend friends bestie roommate housemate flatmate neighbor neighbour landlord date crush " +
     "boss manager coworker colleague teacher professor tutor coach doctor therapist advisor supervisor team company school college university work job office class " +
-    "his her him she they them their yells yelled shouts shouted screams says said told tells wants wanted hates hated keeps kept god monday tuesday wednesday thursday friday saturday sunday christmas thanksgiving easter halloween birthday " +
+    "his her him she they them their yells yelled shouts shouted screams says said told tells wants wanted hates hated keeps kept god monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas thanksgiving easter halloween birthday " +
     "netflix instagram snapchat tiktok facebook whatsapp youtube spotify tinder discord google iphone android xbox playstation nintendo roblox fortnite minecraft uber doordash amazon venmo paypal zelle reddit twitter linkedin gmail zoom slack starbucks walmart target costco ikea tv gpa adhd phd ceo english spanish math chem bio"
   ).split(" "),
 );
@@ -125,6 +125,9 @@ export function madeUp(vent: string, post: string): boolean {
     return its.filter((w) => said.some((s) => alike(s, w))).length < its.length * 0.6;
   });
 }
+
+/** A made up post never needs a name in it. */
+export const hasName = (text: string) => capitalised(text).some((w) => w.length > 2 && !NOT_NAMES.has(w));
 
 export type Problem = "name" | "number" | "phrase" | "length" | "empty";
 

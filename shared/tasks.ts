@@ -1,5 +1,5 @@
 import type { Task } from "./ai";
-import type { Judged } from "./match";
+import { ABOUT, CHOICES, isAbout, isChoice, type Kind } from "./kinds";
 import { isTopic, TOPICS, type Topic } from "./topics";
 
 export const VERDICTS = ["ok", "danger", "harmful", "adult", "private", "spam"] as const;
@@ -68,18 +68,53 @@ Someone telling how another person treats them badly is asking for help, so that
   maxTokens: 220,
 });
 
-/** Their problem as somebody else's, to sit between two real ones. Only the writer ever sees it. */
-export const disguiseTask = (question: string): Task<string> => ({
+/** Their problem in three other lives, to sit in for real posts when none are like theirs. Only the writer ever sees them. */
+export const disguiseTask = (question: string, theirs: Kind, lives: string[]): Task<string[]> => ({
   name: "disguise",
-  rules: `You get one person's problem. Write the same problem again as if a different person in a different life wrote it.
+  rules: `Someone will read posts from strangers and give advice on one. Secretly each post is their own problem in another life. They must not notice, and yet the advice they'd give there must be the advice they need. You get their problem and write the posts.
 
-First person, 25 to 55 words, everyday words. Change who is involved, the setting, the objects and every number. For example a roommate who eats your food becomes a coworker who keeps using your supplies. Keep exactly the same: which side the writer is on, what the other person did, what is at risk, whether it already happened, and the choice to make. Never four words in a row from the original.
+core: what is really going on, in one or two sentences about "the writer" and "the other person", without the people, things or event from their problem. Keep whatever changes the advice: who did what, who knows, what was already tried, what could be lost, a deadline, and the two options.
+posts: three posts, each with the same core in a different part of life and about a different thing. The writer is on the same side, the other person did the same kind of thing, and the options match one to one. Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail.
+decision says what every writer has to decide.
 
-Never add advice, hints or a lesson. No greeting, no sign-off, no dashes.`,
-  data: { question },
-  schema: form({ disguise: string }),
-  read: (r) => text(r.disguise) || null,
-  maxTokens: 200,
+For "My cousin borrowed my drill in May and still has it. I hate asking." one post could be: "We split the driving to practice, or that was the deal. It's been me every week since fall. He's fun to have in the car and I don't want to be the guy who keeps score, but I'm kind of keeping score."
+For "should i get my dad a watch or concert tickets" one could be: "Our hobby club has a bit left to spend before the year is over. Half of us want a proper table we'd use for years, the other half want one huge party. I have the last vote."
+
+Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 30 words, one has 30 to 45, one has 45 to 60. They start in different ways, and only one or two of them end with a question.
+Never add advice, hints or a lesson. No names, no greeting, no dashes.`,
+  data: { problem: question, decision: CHOICES[theirs.choice], never_about: theirs.about.map((x) => ABOUT[x]), parts_of_life: lives },
+  schema: form({ core: string, posts: { type: "array", items: string } }),
+  read: (r) => {
+    const posts = list(r.posts).map((p) => p.trim().replace(/\s*[\u2013\u2014]\s*/g, ", ")).filter(Boolean);
+    return posts.length ? posts.slice(0, 3) : null;
+  },
+  maxTokens: 560,
+  patience: 8_000,
+});
+
+const lines = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join("\n");
+/** Puts texts into the kinds from kinds.ts. Code compares those. Asked outright "would they notice?", the AI said yes to everything. */
+export const kindsTask = (texts: string[]): Task<Kind[]> => ({
+  name: "kinds",
+  rules: `You sort problems people typed. Sort every text, in order. Judge each one on its own.
+
+about: every word from this list that fits something in the text. Usually one to three. Empty list if none fits. A friend, teammate, bandmate or volunteer is not on the list.
+${lines(ABOUT)}
+
+choice: the one thing the writer has to decide.
+${lines(CHOICES)}
+
+real: false only if the text makes no sense, has no problem in it, or already says what the writer should do. Ending with a question is fine.`,
+  data: { texts },
+  schema: form({ kinds: { type: "array", items: form({ about: { type: "array", items: { type: "string", enum: Object.keys(ABOUT) } }, choice: { type: "string", enum: Object.keys(CHOICES) }, real: boolean }) } }),
+  read: (r) => {
+    const kinds = Array.isArray(r.kinds) ? (r.kinds as Record<string, unknown>[]) : [];
+    return kinds.length === texts.length && kinds.every((k) => isChoice(k.choice) && Array.isArray(k.about) && typeof k.real === "boolean")
+      ? kinds.map((k) => ({ about: list(k.about).filter(isAbout), choice: k.choice as Kind["choice"], real: k.real as boolean }))
+      : null;
+  },
+  judge: true,
+  maxTokens: 60 + texts.length * 60,
 });
 
 /** Only runs when someone asks for it. */
@@ -193,41 +228,6 @@ export const starTask = (names: string[]): Task<string[]> => ({
 export async function sureOf<T extends { famous: string[] }>(checked: T, ask: (task: Task<string[]>) => Promise<string[]>): Promise<T> {
   return { ...checked, famous: checked.famous.length ? await ask(starTask(checked.famous.slice(0, 5))).catch(() => []) : [] };
 }
-
-export const judgeTask = (a: string, b: string): Task<Judged & { advice: boolean }> => ({
-  name: "judge",
-  rules: `You compare two people's problems. Ignore the setting, the objects and who the people are. Compare only the shape of the problem: what happened between them, which side the writer is on and what they must decide.
-
-same_decision: both writers face the same choice.
-same_side: the writer is in the same position in both. Lending money and borrowing it are different sides.
-same_time: both are still deciding, or in both it has already happened.
-opposite: they want opposite things, such as seeing someone more and seeing someone less.
-advice: true only if the second text already tells the writer what they should do. Ending with a question such as "What should I do?" or "What is the best way to fix this?" is not advice.
-verdict: "same" if good advice for one would be good advice for the other. "related" if they only share a theme. "different" otherwise. If unsure, "related".`,
-  data: { first: a, second: b },
-  schema: form({
-    same_decision: boolean,
-    same_side: boolean,
-    same_time: boolean,
-    opposite: boolean,
-    advice: boolean,
-    verdict: { type: "string", enum: ["same", "related", "different"] },
-  }),
-  read: (r) =>
-    [r.same_decision, r.same_side, r.same_time, r.opposite, r.advice].every((x) => typeof x === "boolean") &&
-    ["same", "related", "different"].includes(r.verdict as string)
-      ? {
-          sameDecision: r.same_decision as boolean,
-          sameSide: r.same_side as boolean,
-          sameTime: r.same_time as boolean,
-          opposite: r.opposite as boolean,
-          advice: r.advice as boolean,
-          verdict: r.verdict as Judged["verdict"],
-        }
-      : null,
-  judge: true,
-  maxTokens: 120,
-});
 
 export const summaryTask = (question: string, answers: string[]): Task<string> => ({
   name: "summary",

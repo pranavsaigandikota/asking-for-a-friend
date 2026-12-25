@@ -16,9 +16,9 @@ export const VOICE_PER_BROWSER = 15;
 export const VENTS_PER_BROWSER = 6;
 /** One internet connection gets this many browsers' worth, because a dorm or a school can share one. */
 export const BROWSERS_PER_CONNECTION = 8;
-/** For the whole app, so one busy day can't use up the free AI. It gives 10,000 units a day. A question uses 5 to 15, an answer 5. */
-export const QUESTIONS_PER_DAY = 250;
-export const ANSWERS_PER_DAY = 800;
+/** For the whole app, so one busy day can't use up the free AI. It gives 10,000 units a day. A question uses about 60, most of it for writing the disguises, and an answer 5. */
+export const QUESTIONS_PER_DAY = 100;
+export const ANSWERS_PER_DAY = 400;
 /** Turning a vent into a post. Three small jobs, about 15 units together. */
 export const VENTS_PER_DAY = 100;
 export const SEARCHES_PER_DAY = 3000;

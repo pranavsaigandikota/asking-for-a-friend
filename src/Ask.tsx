@@ -62,8 +62,8 @@ export function Ask({ slug }: { slug: string }) {
     return (
       <main className="page narrow center" aria-live="polite">
         <Liquid state="working" />
-        <h1>Finding people with the same problem</h1>
-        <p className="quiet">This takes a few seconds.</p>
+        <h1>Finding problems like yours</h1>
+        <p className="quiet">This takes about ten seconds.</p>
       </main>
     );
   if (posting || draft.last || !draft.three.length) return <Post slug={slug} draft={draft} />;
@@ -77,7 +77,7 @@ function Three({ slug, draft, onSkip }: { slug: string; draft: Draft; onSkip: ()
   return (
     <main className="page narrow">
       <h1>{picked === null ? "First, help one of them." : "What would you do?"}</h1>
-      {picked === null && <p className="quiet">These people are stuck too. Pick the one you'd have something to say to.</p>}
+      {picked === null && <p className="quiet">Pick the one you'd have something to say to.</p>}
       <div className="three">
         {draft.three.map((text, i) =>
           picked === null ? (
@@ -112,13 +112,19 @@ function Three({ slug, draft, onSkip }: { slug: string; draft: Draft; onSkip: ()
 function Reveal({ draft, reveal, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; onPost: () => void }) {
   const found = useThread(reveal.post);
   const thread = found === "mature" ? null : found;
-  const own = reveal.mine !== null && reveal.mine === reveal.index;
+  const own = reveal.mine.includes(reveal.index);
+  const others = reveal.mine.filter((i) => i !== reveal.index);
   return (
     <main className="page narrow">
       {own ? (
         <>
-          <h1>That one was yours.</h1>
-          <p>We changed the people and the place. The problem is the one you typed. This is what you told yourself:</p>
+          <h1>{others.length === 2 ? "All three were yours." : "That one was yours."}</h1>
+          <p>
+            {others.length === 2 && "Nobody here has asked anything like it yet, so AI put your problem into three other lives. "}
+            {others.length === 1 && "So was one of the others. "}
+            {others.length < 2 && "We changed the people and the place. "}
+            What you have to decide is the same. This is what you told yourself:
+          </p>
           <blockquote className="own-advice">{reveal.advice}</blockquote>
         </>
       ) : (
@@ -129,10 +135,12 @@ function Reveal({ draft, reveal, onPost }: { draft: Draft; reveal: NonNullable<D
           Now post yours
         </button>
       </p>
-      {!own && reveal.mine !== null && (
+      {!own && others.length > 0 && (
         <section className="twist">
-          <h2>One of the other two was yours</h2>
-          <p>{draft.three[reveal.mine]}</p>
+          <h2>{others.length === 2 ? "The other two were yours" : "One of the other two was yours"}</h2>
+          {others.map((i) => (
+            <p key={i}>{draft.three[i]}</p>
+          ))}
           <p className="quiet">Same problem, different people. What would you tell them?</p>
         </section>
       )}
