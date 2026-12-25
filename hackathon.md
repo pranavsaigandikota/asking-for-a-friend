@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T22:00:44Z
+- **Last updated:** 2026-12-25T23:40:24Z
 
 ## Partner evidence
 
@@ -95,7 +95,7 @@ Every question gets a tag when it's posted, and the tag decides its category. Th
 
 About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`).
 
-### 2026-12-25 - COMMIT
+### 2026-12-25 - d764856
 I rated all 20 of the new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Two put me on the wrong side of the story, 2 made something up and 3 lost what makes it hard. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
 
 After the surprise, AI also says your advice again for your real problem (`convex/drafts.ts`, `src/Ask.tsx`).
