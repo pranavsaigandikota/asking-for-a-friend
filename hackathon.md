@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T16:45:00Z
+- **Last updated:** 2026-12-25T17:05:00Z
 
 ## Partner evidence
 
@@ -52,7 +52,7 @@ Added 35 starter questions with 100 real answers from Stack Exchange, each with 
 A review of the code found 12 problems. 11 are fixed. The last one was measuring how close two questions have to be with the hosted model, which is done now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
 
 ### 2026-12-25 - online
-The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post only shows up if it has the same decision in it and shares a topic with yours. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It takes about 8 to 10 seconds (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
+The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The closest other ones only fill in when there aren't enough good disguises. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It took about 8 to 10 seconds then (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
 The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. If it takes longer than 5 seconds, a bigger model answers instead (`shared/ai.ts`).
 
@@ -67,7 +67,7 @@ Names are cut down to one letter in answers now, not only in questions. A celebr
 The page has search and share tags, a share picture, `robots.txt` and a sitemap (`index.html`, `public/`).
 
 ### 2026-12-25 - server reports
-Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too, at most 20 times an hour. A test report from the live server was accepted (`convex/report.ts`, `convex/limits.ts`).
+Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too. It was at most 20 times an hour then and is 3 times an hour for each kind now. A test report from the live server was accepted (`convex/report.ts`, `convex/limits.ts`).
 
 ### 2026-12-25 - ef94c8a
 Everyone who answers now gets the surprise. If you pick a real person's problem, you get one more, and that one is yours. The end shows your problem next to your advice, and the disguise turns into yours in front of you (`convex/drafts.ts`, `src/Ask.tsx`).
@@ -81,4 +81,11 @@ Talking is now the big button when you answer. Words land as you say them and th
 
 When someone answers, every open home page says so, the number on the card jumps and new questions drop in (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
 
-I opened my test reports in Sentry and found a city on them. Sentry works it out from the connection. Now every report says the place is empty, and new ones came in without it (`src/report.ts`, `convex/report.ts`). Failures the app used to skip over quietly are reported too, like a question with no disguise or a voice line that dropped. I broke four things on purpose on my own computer and all four arrived, marked as tests. Sentry has had no problem from a real user yet. There are 191 tests (`tests/rules.test.ts`, `tests/app.test.ts`).
+I opened my test reports in Sentry and found a city on them. Sentry works it out from the connection. Now every report says the place is empty, and new ones came in without it (`src/report.ts`, `convex/report.ts`). Failures the app used to skip over quietly are reported too, like a question with no disguise or a voice line that dropped. I broke four things on purpose on my own computer and all four arrived, marked as tests. Sentry has had no problem from a real user yet. That made 191 tests (`tests/rules.test.ts`, `tests/app.test.ts`).
+
+### 2026-12-25 - 428186e
+"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped. The other saying was stopped to be safe (`shared/safety.ts`, `shared/tasks.ts`).
+
+When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`). The line with the newest answer made the page too wide on phones and fits now (`src/styles.css`). If you hit a daily limit, the example is still offered (`src/Home.tsx`).
+
+`docs/sentry.md` has everything that's in a report. There are 208 tests.
