@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T23:40:24Z
+- **Last updated:** 2026-12-25T23:40:50Z
 
 ## Partner evidence
 
@@ -83,20 +83,19 @@ One broken part can't take the rest of the site down now. If the live counter or
 Added a one minute trailer, https://youtu.be/8AJaAGoOZwo. A What are we? button opens About, where it plays by itself with sound. If the browser refuses sound it plays silently with a button to turn it on (`src/Pages.tsx`, `docs/trailer.mp4`).
 
 ### 2026-12-25 - 8e0ecd6
-I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try had the AI list and match three facts before each story. On the live app that was slower and all 4 disguises I tried were weak, so the writing is short again (`shared/tasks.ts`). A second AI call lists what changed after the surprise, when nobody is waiting (`convex/drafts.ts`, `src/Ask.tsx`). I ran 20 new problems on the live app with it. All 20 ended in the surprise, in 7 to 15 seconds, and they still have to be rated (`docs/results.md`).
+I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try had the AI list and match three facts before each story. On the live app that was slower and all 4 disguises I tried were weak, so the writing is short again (`shared/tasks.ts`). A second AI call lists what changed after the surprise, when nobody is waiting (`convex/drafts.ts`, `src/Ask.tsx`). I ran 20 new problems on the live app with it. All 20 ended in the surprise, in 7 to 15 seconds (`docs/results.md`).
 
 7 of 10 trick questions on the live site went right. A hidden command got a word into a disguise, and random keys went through. After the fixes 9 of 10 went right. Nonsense made of real words still gets through (`shared/disguise.ts`, `docs/results.md`).
 
 About says what we keep and what we delete (`src/Pages.tsx`).
 
-
 ### 2026-12-25 - f0846b5
-Every question gets a tag when it's posted, and the tag decides its category. The AI picks it in the check it already does and you can change it (`shared/tasks.ts`, `convex/drafts.ts`, `src/Dress.tsx`). Misc is new. I tried 20 categories first and that was too many (`shared/topics.ts`).
+Every question gets a tag that decides its category. The AI picks it and you can change it (`shared/tasks.ts`, `convex/drafts.ts`, `src/Dress.tsx`). Misc is new. I tried 20 categories first and that was too many (`shared/topics.ts`).
 
 About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`).
 
 ### 2026-12-25 - d764856
-I rated all 20 of the new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Two put me on the wrong side of the story, 2 made something up and 3 lost what makes it hard. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
+I rated all 20 of the new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Some switched who did it or made something up. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
 
 After the surprise, AI also says your advice again for your real problem (`convex/drafts.ts`, `src/Ask.tsx`).
 
