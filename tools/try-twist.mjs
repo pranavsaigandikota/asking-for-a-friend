@@ -41,6 +41,11 @@ async function walk(text) {
   const oneMore = after.next !== null;
   if (after.helped) await takeBack(after.helped, secret);
   if (oneMore) after = await say(after.next);
+  // The list of what AI changed comes a moment after the reveal.
+  for (let i = 0; i < 20 && after.reveal && !after.reveal.swaps.length; i++) {
+    await wait(400);
+    after = await app.query("drafts:get", { slug, secret });
+  }
   await app.mutation("drafts:forget", { slug, secret });
   const mine = after.reveal?.mine ?? [];
   return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, swaps: after.reveal?.swaps ?? [], others: draft.three.filter((_, i) => !mine.includes(i)) };

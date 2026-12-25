@@ -7,7 +7,7 @@ import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
 import { findDanger, hasContact, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, type Disguise } from "../shared/tasks";
+import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, type Swap } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -120,7 +120,10 @@ export const answer = mutation({
       if (findDanger(advice)) return "danger";
     }
     await ctx.db.patch("drafts", draft._id, { [draft.picked ? "second" : "picked"]: { index: args.index, advice } });
-    if ("mine" in chosen) await countReveal(ctx);
+    if ("mine" in chosen) {
+      await countReveal(ctx);
+      await ctx.scheduler.runAfter(0, internal.drafts.compare, { id: draft._id, index: args.index });
+    }
     return null;
   },
 });
@@ -291,12 +294,12 @@ export const work = internalAction({
   },
 });
 
-type Three = ({ post: Id<"posts"> } | { mine: string; swaps?: Disguise["swaps"] })[];
+type Three = ({ post: Id<"posts"> } | { mine: string; swaps?: Swap[] })[];
 /** The three to pick from, and the closest question that already has answers. */
 async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
-  const made: Made = { like: near, mine: new Map(), spare: new Map(), last: new Map() };
+  const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
   let done = false;
   const making = disguised(typed, text, names, near, sorting, made).finally(() => (done = true));
   await Promise.race([making, wait(DISGUISE_MS)]);
@@ -314,12 +317,51 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
     const rest = pick(found.filter((c) => !posts.includes(c.id)).slice(0, 6), Math.max(0, 3 - posts.length - mine.length));
     const three: Three = [...posts, ...rest].map((post) => ({ post }));
     // One at a time into a random place, so nothing about the order gives them away.
-    for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one[0], swaps: one[1] });
+    for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one });
     // One alone would be no secret at all. Two still are, on a board with nothing else on it.
     if (three.length > 1) return { three, closest };
   }
   return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest, missing: made.failed ?? (done ? "unfit" : "late") };
 }
+
+/** What they see when they ask how their problem was changed. It comes a moment after the surprise, and it's fine without. */
+export const compare = internalAction({
+  args: { id: v.id("drafts"), index: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const both = await ctx.runQuery(internal.drafts.both, args);
+    if (!both) return null;
+    try {
+      const swaps = await ask(env, swapsTask(both.text, both.disguise));
+      if (swaps.every((s) => isClean(s.theirs) && isClean(s.became))) await ctx.runMutation(internal.drafts.showSwaps, { ...args, swaps });
+    } catch (e) {
+      await trouble(ctx, "disguise", e);
+      if (!(e instanceof AiError)) throw e;
+    }
+    return null;
+  },
+});
+
+export const both = internalQuery({
+  args: { id: v.id("drafts"), index: v.number() },
+  returns: v.union(v.null(), v.object({ text: v.string(), disguise: v.string() })),
+  handler: async (ctx, { id, index }) => {
+    const ready = (await ctx.db.get("drafts", id))?.ready;
+    const chosen = ready?.three[index];
+    return ready && chosen && "mine" in chosen ? { text: ready.text, disguise: chosen.mine } : null;
+  },
+});
+
+export const showSwaps = internalMutation({
+  args: { id: v.id("drafts"), index: v.number(), swaps: v.array(v.object({ theirs: v.string(), became: v.string() })) },
+  returns: v.null(),
+  handler: async (ctx, { id, index, swaps }) => {
+    const ready = (await ctx.db.get("drafts", id))?.ready;
+    // Posted or deleted in the meantime, so there's nothing left to show it on.
+    if (ready) await ctx.db.patch("drafts", id, { ready: { ...ready, three: ready.three.map((t, i) => (i === index && "mine" in t ? { ...t, swaps } : t)) } });
+    return null;
+  },
+});
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /**
@@ -327,9 +369,7 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * a post about something else. `last` is about the same thing as theirs, so it's easier to spot. It's only used when there's
  * nothing better.
  */
-type Made = { like: Found[]; mine: Pile; spare: Pile; last: Pile; failed?: AiError };
-/** What each disguise says, with what became of their own facts in it. */
-type Pile = Map<string, Disguise["swaps"]>;
+type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string>; failed?: AiError };
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
@@ -352,14 +392,12 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   // Two sets at once, because some don't fit. One can fail or be late without losing the other.
   const write = async (lives: string[]) => {
     const posts = await ask(env, disguiseTask(withoutCode(text), theirs, lives));
-    const clean = posts.filter(({ post: p }) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
-    const kinds = clean.length ? await ask(env, kindsTask(clean.map((c) => c.post))) : [];
-    clean.forEach(({ post, swaps }, i) => {
+    const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
+    const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
+    clean.forEach((post, i) => {
       const good = fits(theirs, kinds[i]!) && !echoes(typed, post).length;
-      // They only see the list of changes once they've answered, but the same rules go for it.
-      const list = swaps.every((s) => isClean(s.theirs) && isClean(s.became) && !hasName(s.became)) ? swaps : [];
-      if (hides(theirs, kinds[i]!)) (good ? made.mine : made.spare).set(post, list);
-      else if (kinds[i]!.real) made.last.set(post, list);
+      if (hides(theirs, kinds[i]!)) (good ? made.mine : made.spare).add(post);
+      else if (kinds[i]!.real) made.last.add(post);
     });
   };
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));

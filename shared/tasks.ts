@@ -69,47 +69,59 @@ Someone telling how another person treats them badly is asking for help, so that
   maxTokens: 220,
 });
 
-/** One made up post, and what each fact of theirs became in it. They only see those after the surprise. */
-export type Disguise = { post: string; swaps: { theirs: string; became: string }[] };
 const dashless = (s: string) => s.replace(/^[^\p{L}\p{N}"'\u201c$]+/u, "").trim().replace(/\s*[\u2013\u2014]\s*/g, ", ");
-
-const EXAMPLE = "We split the driving to practice, or that was the deal. It's been me every week since fall. He's fun to have in the car and I don't want to be the guy who keeps score, but I'm kind of keeping score.";
 /** The same words, whatever the dots and capitals. */
 const same = (a: string, b: string) => words(a).join(" ") === words(b).join(" ");
-/** Their problem in three other lives, to sit in for real posts when none are like theirs. Only the writer ever sees them. */
-export const disguiseTask = (question: string, theirs: Kind, lives: string[]): Task<Disguise[]> => ({
+
+const EXAMPLES = [
+  "We split the driving to practice, or that was the deal. It's been me every week since fall. He's fun to have in the car and I don't want to be the guy who keeps score, but I'm kind of keeping score.",
+  "Our hobby club has a bit left to spend before the year is over. Half of us want a proper table we'd use for years, the other half want one huge party. I have the last vote.",
+];
+/**
+ * Their problem in three other lives, to sit in for real posts when none are like theirs. Only the writer ever sees them.
+ * The answer has to stay short. When it also listed what became of each fact, the first model ran out of time and a weaker
+ * one took over.
+ */
+export const disguiseTask = (question: string, theirs: Kind, lives: string[]): Task<string[]> => ({
   name: "disguise",
   rules: `Someone will read posts from strangers and give advice on one. Secretly each post is their own problem in another life. They must not notice, and yet the advice they'd give there must be the advice they need. You get their problem and write the posts.
 
-facts: the three things in their problem that decide which advice is right, each in 4 to 10 words, the way they'd say it. First what they want. Then what makes it hard. Then what could be lost, or by when. Only what the problem says.
-posts: three, each in a different part of life and about a different thing. For each one:
-twins: the same three facts in the same order, as they are in the new life. Each weighs the same as theirs. If someone could get hurt, someone could get hurt here too. If they can't spare something, this writer can't either. A deadline stays a deadline, and whoever did wrong is still the one who did.
-post: what this writer typed, with all three twins in it.
-
-The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have. Nothing else they would recognize comes back either: not the same kind of person, thing, event, place, age or number, and not their own words.
+core: what is really going on, in one or two sentences about "the writer" and "the other person", without the people, things or event from their problem. Keep whatever changes the advice: what the writer wants, who did what, who knows, what was already tried, what could be lost, a deadline, and the two options.
+posts: three posts, each with the same core in a different part of life and about a different thing. The writer is on the same side and wants the same, the other person did the same kind of thing, and the options match one to one. Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
 decision says what every writer has to decide.
 
-For "My cousin borrowed my drill in May and still has it. I hate asking." the facts could be "I want my drill back", "I hate having to ask" and "It's been months and he hasn't said anything". One post could have the twins "I want him to take his turns driving", "I don't want to be the guy who keeps score" and "It's been me every week since fall" and say: "${EXAMPLE}"
+For "My cousin borrowed my drill in May and still has it. I hate asking." one post could be: "${EXAMPLES[0]}"
+For "should i get my dad a watch or concert tickets" one could be: "${EXAMPLES[1]}"
 
 Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 30 words, one has 30 to 45, one has 45 to 60. They start in different ways, and only one or two of them end with a question.
 Never add advice, hints or a lesson. No names, no greeting, no dashes.`,
   data: { problem: question, decision: CHOICES[theirs.choice], never_about: theirs.about.map((x) => ABOUT[x]), parts_of_life: lives },
-  schema: form({ facts: { type: "array", items: string }, posts: { type: "array", items: form({ twins: { type: "array", items: string }, post: string }) } }),
+  schema: form({ core: string, posts: { type: "array", items: string } }),
   read: (r) => {
-    const facts = list(r.facts).map(dashless);
-    const posts = (Array.isArray(r.posts) ? (r.posts as Record<string, unknown>[]) : []).flatMap((p): Disguise[] => {
-      const post = dashless(text(p?.post));
-      const twins = list(p?.twins).map(dashless);
-      // A list that doesn't line up would show them the wrong thing, so then there's none.
-      const paired = facts.length > 0 && facts.length === twins.length && [...facts, ...twins].every((x) => x && x.length <= 120);
-      // A small AI sometimes hands back the example, or their own facts as they were. That's no disguise.
-      if (same(post, EXAMPLE) || (paired && twins.some((x, i) => same(x, facts[i]!)))) return [];
-      return post ? [{ post, swaps: paired ? facts.map((theirs, i) => ({ theirs, became: twins[i]! })).slice(0, 4) : [] }] : [];
-    });
+    // A small AI sometimes hands back an example. That's no disguise.
+    const posts = list(r.posts).map(dashless).filter((p) => p && !EXAMPLES.some((e) => same(p, e)));
     return posts.length ? posts.slice(0, 3) : null;
   },
-  maxTokens: 850,
-  patience: 9_000,
+  maxTokens: 560,
+  patience: 8_000,
+});
+
+export type Swap = { theirs: string; became: string };
+/** What became of each part of their problem. Only runs once they know the post was theirs, so nobody waits for it. */
+export const swapsTask = (problem: string, disguise: string): Task<Swap[]> => ({
+  name: "swaps",
+  rules: `The disguise tells the same story as the problem, moved into another life. Show the writer what was swapped.
+
+pairs: three pairs, the ones that matter most. theirs is one part of the problem, in 3 to 9 words. became is the part of the disguise that stands in its place, in 3 to 9 words. Stay close to the words in each text. Start with who or what it's about. Only use what is really in the texts, and leave out a pair when nothing in the disguise matches.`,
+  data: { problem, disguise },
+  schema: form({ pairs: { type: "array", items: form({ theirs: string, became: string }) } }),
+  read: (r) => {
+    const pairs = (Array.isArray(r.pairs) ? (r.pairs as Record<string, unknown>[]) : []).map((p) => ({ theirs: dashless(text(p?.theirs)), became: dashless(text(p?.became)) }));
+    const good = pairs.filter((p) => p.theirs && p.became && p.theirs.length <= 120 && p.became.length <= 120 && !same(p.theirs, p.became));
+    return good.length > 1 ? good.slice(0, 4) : null;
+  },
+  judge: true,
+  maxTokens: 220,
 });
 
 const lines = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join("\n");

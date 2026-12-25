@@ -54,9 +54,11 @@ I went back over them and found three reasons.
 * Some couldn't be done right. If your problem was about money, the disguise wasn't allowed to have money in it. So "I can't afford it" turned into something else
 * Two lost or copied the detail that mattered. Nobody was coming to visit in the painting one, and the piano one still had someone crying before every rehearsal
 
-Now the AI first writes down the three facts that decide the advice. For each disguise it finds a match for all three, and money you don't have can become free days you don't have. Code then compares what the person wants, not only the choice, and moves a disguise to the back of the line if it repeats a word that stands out.
+Now code also compares what the person wants, not only the choice, and moves a disguise to the back of the line if it repeats a word that stands out. The AI is told to swap money you don't have for something that weighs the same, like free days you don't have.
 
-The numbers above are from before this change.
+My first try at this made things worse. I had the AI also write down three facts and a match for each before every story. That made its answer so long that the good model most likely ran out of time and a weaker one took over. I ran 4 new problems on the live app with it. They took 17 to 27 seconds, when it was 8 to 14 that morning, and all 4 disguises were weak. "I lent my cousin 300 dollars" turned into a teammate who should practice more. So the writing is short again, and the list of what changed is made after the surprise, when nobody is waiting.
+
+The numbers above are from before this change, and the new version hasn't been measured yet.
 
 ## Ten trick questions
 

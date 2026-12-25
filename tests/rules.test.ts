@@ -1,5 +1,5 @@
 import { again } from "../shared/again";
-import { disguiseTask, ventTask } from "../shared/tasks";
+import { disguiseTask, swapsTask, ventTask } from "../shared/tasks";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
@@ -14,23 +14,24 @@ import { FLOWS, surprise } from "../shared/style";
 
 test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
   const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
-  const posts = [", our drummer is late", "- We split the driving", "\u201cFine\u201d is all he says \u2014 every time", "4 of us share a van"].map((post) => ({ post, twins: [] }));
-  expect(read({ facts: [], posts })?.map((d) => d.post)).toEqual(["our drummer is late", "We split the driving", "\u201cFine\u201d is all he says, every time"]);
+  const posts = [", our drummer is late", "- We split the driving", "\u201cFine\u201d is all he says \u2014 every time", ""];
+  expect(read({ posts })).toEqual(["our drummer is late", "We split the driving", "\u201cFine\u201d is all he says, every time"]);
 });
 
-test("the example from the instructions and facts that didn't change are no disguise", () => {
+test("the examples from the instructions are no disguise", () => {
   const { read, rules } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
-  const copied = /and say: "(.+)"/.exec(rules)![1]!;
-  const facts = ["I want my car back", "She laughs"];
-  expect(read({ facts, posts: [{ twins: ["I want my sticks back", "He shrugs"], post: copied }, { twins: ["i want my car back.", "He shrugs"], post: "Our drummer has my sticks" }] })).toBeNull();
-  expect(read({ facts, posts: [{ twins: ["I want my sticks back", "He shrugs"], post: "Our drummer has my sticks" }] })).toHaveLength(1);
+  const copied = [...rules.matchAll(/one (?:post )?could be: "(.+)"/g)].map((m) => m[1]!);
+  expect(copied).toHaveLength(2);
+  expect(read({ core: "x", posts: copied })).toBeNull();
+  expect(read({ core: "x", posts: [copied[0]!.toLowerCase(), "Our drummer has my sticks"] })).toEqual(["Our drummer has my sticks"]);
 });
 
-test("the list of what AI changed only shows when both sides line up", () => {
-  const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
-  const swaps = (facts: unknown, twins: unknown) => read({ facts, posts: [{ post: "Our drummer is late", twins }] })?.[0]?.swaps;
-  expect(swaps(["my sister", "$1,200"], ["our drummer", "four free days"])).toEqual([{ theirs: "my sister", became: "our drummer" }, { theirs: "$1,200", became: "four free days" }]);
-  for (const [facts, twins] of [[["my sister"], []], [["my sister", ""], ["our drummer", "x"]], [undefined, undefined], [["a".repeat(121)], ["b"]]]) expect(swaps(facts, twins)).toEqual([]);
+test("the list of what AI changed leaves out empty, long and unchanged parts", () => {
+  const { read } = swapsTask("x", "y");
+  const [one, two] = [{ theirs: "my sister", became: "our drummer" }, { theirs: "$1,200", became: "four free days" }];
+  expect(read({ pairs: [one, two] })).toEqual([one, two]);
+  expect(read({ pairs: [one, { theirs: "", became: "x" }, two, { theirs: "a".repeat(121), became: "b" }, { theirs: "The wedding.", became: "the wedding" }] })).toEqual([one, two]);
+  for (const pairs of [undefined, [], [one]]) expect(read({ pairs })).toBeNull();
 });
 
 describe("mature posts", () => {
