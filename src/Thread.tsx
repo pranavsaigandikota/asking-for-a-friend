@@ -8,7 +8,7 @@ import { AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { Cards, countAnswers, Credit, lookClass, Vote } from "./Card";
 import { Dress } from "./Dress";
 import { mySecret, postKeyFor, postLink } from "./ids";
-import { useMature } from "./mature";
+import { showMature, useMature } from "./mature";
 import { report } from "./report";
 import { SAY } from "./say";
 import { needsHelp, Support, type Help } from "./Support";
@@ -139,8 +139,14 @@ export function Thread({ id }: { id: string }) {
   if (thread === "mature")
     return (
       <main className="page narrow">
-        <h1>This one is mature, and you turned those off.</h1>
-        <p>You can turn them back on in <a href="#/settings">Settings</a>.</p>
+        <h1>This one is marked Mature.</h1>
+        <p>It mentions something like sex, drugs, drinking or gambling. Those are only for people who are 18 or older.</p>
+        <div className="row">
+          <button className="main" onClick={() => showMature(true)}>
+            I'm 18 or older, show them
+          </button>
+          <a href="#/">Back to the questions</a>
+        </div>
       </main>
     );
 

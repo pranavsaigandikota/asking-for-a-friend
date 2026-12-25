@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { QUESTION_MAX, TITLE_MAX } from "../shared/limits";
-import { COLORS, FLOWS, FONTS, type Look } from "../shared/style";
+import { COLORS, FLOWS, FONTS, surprise, type Look } from "../shared/style";
 import { lookClass } from "./Card";
 
 const NAMES = {
@@ -34,9 +35,11 @@ type Props = { title: string; setTitle: (s: string) => void; text: string; setTe
 
 /** The post as it will look, typed right into, with its color, flow and letters below. */
 export function Dress({ title, setTitle, text, setText, look, setLook, busy = false }: Props) {
+  /** Each surprise pours the new look over the post. */
+  const [pours, setPours] = useState(0);
   return (
     <>
-      <div className={`post ${lookClass(look)}`} aria-busy={busy}>
+      <div key={pours} className={`post ${lookClass(look)}${pours ? " poured" : ""}`} aria-busy={busy}>
         <label className="hidden" htmlFor="post-title">
           Title
         </label>
@@ -46,6 +49,16 @@ export function Dress({ title, setTitle, text, setText, look, setLook, busy = fa
         </label>
         <textarea id="post-text" className="words" maxLength={QUESTION_MAX} value={text} readOnly={busy} onChange={(e) => setText(e.target.value)} />
       </div>
+      <button
+        type="button"
+        className="small surprise"
+        onClick={() => {
+          setLook(surprise(look));
+          setPours(pours + 1);
+        }}
+      >
+        Surprise me
+      </button>
       <Choice kind="color" label="Color" options={COLORS} look={look} set={setLook} />
       <Choice kind="flow" label="Flow" options={FLOWS} look={look} set={setLook} />
       <Choice kind="font" label="Letters" options={FONTS} look={look} set={setLook} />

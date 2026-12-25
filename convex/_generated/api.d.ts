@@ -12,6 +12,7 @@ import type * as answers from "../answers.js";
 import type * as crons from "../crons.js";
 import type * as drafts from "../drafts.js";
 import type * as limits from "../limits.js";
+import type * as live from "../live.js";
 import type * as people from "../people.js";
 import type * as posts from "../posts.js";
 import type * as report from "../report.js";
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   drafts: typeof drafts;
   limits: typeof limits;
+  live: typeof live;
   people: typeof people;
   posts: typeof posts;
   report: typeof report;

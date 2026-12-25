@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from "convex/react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import { ANSWER_MAX, ANSWERS_IN_SUMMARY } from "../shared/limits";
 import { findDanger } from "../shared/safety";
 import { Credit } from "./Card";
-import { LISTENING, Mic } from "./Mic";
+import { LISTENING, LISTENING_HERE, Mic } from "./Mic";
 import { offerUndo } from "./Toast";
 import { mySecret, postKeyFor } from "./ids";
 import { useMature } from "./mature";
@@ -103,9 +103,17 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
   );
 }
 
-export function AnswerBox({ post, onSend }: { post?: Id<"posts">; onSend?: (text: string) => Promise<keyof typeof SAY | null> }) {
+type Box = {
+  post?: Id<"posts">;
+  /** Used in the ask flow. If they spoke, their voice comes along so the page can play it back to them. It's never sent. */
+  onSend?: (text: string, voice: Blob[]) => Promise<keyof typeof SAY | null>;
+  /** Already written for them, in the example. */
+  filled?: string;
+};
+export function AnswerBox({ post, onSend, filled }: Box) {
   const add = useMutation(api.answers.add);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(filled ?? "");
+  const voice = useRef<Blob[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
@@ -119,7 +127,7 @@ export function AnswerBox({ post, onSend }: { post?: Id<"posts">; onSend?: (text
     setSending(true);
     setProblem(null);
     try {
-      const refused = onSend ? await onSend(text) : post ? await add({ post, text, secret: mySecret() }) : null;
+      const refused = onSend ? await onSend(text, voice.current) : post ? await add({ post, text, secret: mySecret() }) : null;
       if (refused) setProblem(SAY[refused]);
       else setText("");
     } catch (error) {
@@ -134,13 +142,17 @@ export function AnswerBox({ post, onSend }: { post?: Id<"posts">; onSend?: (text
       <label htmlFor="answer" className={onSend ? "hidden" : ""}>
         What would you do?
       </label>
-      <textarea id="answer" rows={2} autoFocus={!!onSend} maxLength={ANSWER_MAX} placeholder="A sentence or two is plenty." value={text} readOnly={listening} onChange={(e) => setText(e.target.value)} />
-      {listening && <p className="quiet">{LISTENING}</p>}
+      <textarea id="answer" rows={2} autoFocus={!!onSend && filled === undefined} maxLength={ANSWER_MAX} placeholder="A sentence or two is plenty." value={text} readOnly={listening} onChange={(e) => {
+          setText(e.target.value);
+          // They threw away what they said.
+          if (!e.target.value.trim()) voice.current = [];
+        }} />
+      {listening && <p className="quiet">{onSend ? LISTENING_HERE : LISTENING}</p>}
       <div className="ask-row">
         <p className="problem" role="alert">
           {problem}
         </p>
-        <Mic text={text} most={ANSWER_MAX} setText={setText} onProblem={setProblem} onBusy={setListening} />
+        {filled === undefined && <Mic text={text} most={ANSWER_MAX} setText={setText} onProblem={setProblem} onBusy={setListening} onSound={onSend && ((sound) => void voice.current.push(sound))} />}
         <button className="main" disabled={sending || listening || !text.trim()}>
           {sending ? "Sending" : "Send"}
         </button>

@@ -36,6 +36,8 @@ export function Yours() {
 
 export function Settings() {
   const mature = useMature();
+  /** Turning it on asks one thing first. Turning it off never does. */
+  const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
     <main className="page narrow">
@@ -43,9 +45,27 @@ export function Settings() {
       <section className="summary">
         <label className="switch">
           Show mature content
-          <input type="checkbox" role="switch" checked={mature} onChange={(e) => showMature(e.target.checked)} />
+          <input type="checkbox" role="switch" checked={mature} onChange={() => (mature ? showMature(false) : setAsking(true))} />
         </label>
-        <p className="quiet">Questions and answers that mention things like sex, drugs, drinking or gambling.</p>
+        <p className="quiet">Questions and answers that mention things like sex, drugs, drinking or gambling. They're off unless you turn them on.</p>
+        {asking && !mature && (
+          <div className="row" role="group" aria-label="Are you 18 or older?">
+            <strong className="wide">Are you 18 or older?</strong>
+            <button
+              className="small"
+              autoFocus
+              onClick={() => {
+                showMature(true);
+                setAsking(false);
+              }}
+            >
+              Yes, show them
+            </button>
+            <button className="small" onClick={() => setAsking(false)}>
+              No
+            </button>
+          </div>
+        )}
       </section>
       <section className="summary">
         <h2>Use another phone</h2>
@@ -143,7 +163,7 @@ export function About() {
             Before you see what people said, we show you three problems like yours. You pick one and answer it.
           </Point>
           <Point look="c-lilac p-lava" words="It might be you">
-            Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. Then you just gave yourself the advice you'd give a friend.
+            Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice. If you pick someone else's, their answer is sent and you get one more. You find out after that. Then you just gave yourself the advice you'd give a friend.
           </Point>
         </div>
       </section>
@@ -195,10 +215,10 @@ export function About() {
           <summary>Privacy and rules</summary>
           <ul>
             <li>AI reads what you type to check that it's safe and find similar questions. Your words stay as they are unless you ask it to reword them.</li>
-            <li>If you talk instead of typing, the sound goes from your browser to AssemblyAI to be turned into text. It never reaches our server.</li>
+            <li>If you talk instead of typing, the sound goes from your browser to AssemblyAI to be turned into text. It never reaches our server. When you answer one of the three out loud, this tab also keeps the sound so you can hear yourself after. It's gone when you leave the page.</li>
             <li>You can ask about almost anything. We only stop violence, hate and rage, and when someone sounds like they're in danger we point them to people who can help.</li>
             <li>
-              Things like sex, drugs, drinking or gambling are marked Mature. They only reach the main page when enough people upvote them, and you can hide them all in <a href="#/settings">Settings</a>.
+              Things like sex, drugs, drinking or gambling are marked Mature. They're off unless you say you're 18 or older and turn them on in <a href="#/settings">Settings</a>. Even then they only reach the main page when enough people upvote them.
             </li>
             <li>To stop spam, we count how much comes from one internet connection in a day. We never store the address, only a scrambled code that stops working the next day.</li>
           </ul>

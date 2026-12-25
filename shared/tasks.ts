@@ -85,7 +85,7 @@ Never add advice, hints or a lesson. No names, no greeting, no dashes.`,
   data: { problem: question, decision: CHOICES[theirs.choice], never_about: theirs.about.map((x) => ABOUT[x]), parts_of_life: lives },
   schema: form({ core: string, posts: { type: "array", items: string } }),
   read: (r) => {
-    const posts = list(r.posts).map((p) => p.trim().replace(/\s*[\u2013\u2014]\s*/g, ", ")).filter(Boolean);
+    const posts = list(r.posts).map((p) => p.replace(/^[^\p{L}\p{N}"'\u201c]+/u, "").trim().replace(/\s*[\u2013\u2014]\s*/g, ", ")).filter(Boolean);
     return posts.length ? posts.slice(0, 3) : null;
   },
   maxTokens: 560,

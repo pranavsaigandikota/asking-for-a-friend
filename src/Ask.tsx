@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { api } from "../convex/_generated/api";
 import { suggestName } from "../shared/names";
-import { PLAIN, type Look } from "../shared/style";
+import { surprise, type Look } from "../shared/style";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { tilt } from "./Card";
 import { Dress } from "./Dress";
@@ -20,6 +20,9 @@ type Draft = NonNullable<ReturnType<typeof useDraft>>;
 export function Ask({ slug }: { slug: string }) {
   const draft = useDraft(slug);
   const [posting, setPosting] = useState(false);
+  /** Their own voice, if they spoke the answer. It's only ever in this tab, and goes when they leave this page. */
+  const [voice, setVoice] = useState<Blob[]>([]);
+  const answer = useMutation(api.drafts.answer);
   const undo = useMutation(api.drafts.undo);
   const posted = draft?.posted;
   // Still there means it can be undone. Later it's only a link to the post.
@@ -63,98 +66,201 @@ export function Ask({ slug }: { slug: string }) {
       <main className="page narrow center" aria-live="polite">
         <Liquid state="working" />
         <h1>Finding problems like yours</h1>
-        <p className="quiet">This takes about ten seconds.</p>
+        <Patience />
       </main>
     );
   if (posting || draft.last || !draft.three.length) return <Post slug={slug} draft={draft} />;
-  if (!draft.reveal) return <Three slug={slug} draft={draft} onSkip={() => setPosting(true)} />;
-  return <Reveal draft={draft} reveal={draft.reveal} onPost={() => setPosting(true)} />;
-}
-
-function Three({ slug, draft, onSkip }: { slug: string; draft: Draft; onSkip: () => void }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const answer = useMutation(api.drafts.answer);
+  const onPost = () => setPosting(true);
+  if (draft.reveal) return <Reveal draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
+  const send = async (index: number, text: string, voice: Blob[]) => {
+    const refused = await answer({ slug, secret: mySecret(), index, text });
+    if (!refused) setVoice(voice);
+    return refused;
+  };
+  const { next } = draft;
+  if (next !== null) return <OneMore text={draft.three[next]!} onSend={(text, voice) => send(next, text, voice)} />;
+  if (draft.helped) return <Helped post={draft.helped} onPost={onPost} />;
   return (
     <main className="page narrow">
-      <h1>{picked === null ? "First, help one of them." : "What would you do?"}</h1>
-      {picked === null && <p className="quiet">Pick the one you'd have something to say to.</p>}
-      <div className="three">
-        {draft.three.map((text, i) =>
-          picked === null ? (
-            <button key={i} className="card pool c-tide f-lava t-round drop" style={{ "--i": i } as CSSProperties} {...tilt} onClick={() => setPicked(i)}>
-              <span className="words">{text}</span>
-            </button>
-          ) : (
-            picked === i && (
-              <div key={i} className="card pool c-tide f-lava t-round">
-                <p className="words">{text}</p>
-              </div>
-            )
-          ),
-        )}
-      </div>
-      {picked === null ? (
-        <button className="plain more" onClick={onSkip}>
-          Skip, just post mine
-        </button>
-      ) : (
-        <>
-          <AnswerBox onSend={(text) => answer({ slug, secret: mySecret(), index: picked, text })} />
-          <button className="plain more" onClick={() => setPicked(null)}>
-            Pick a different one
-          </button>
-        </>
-      )}
+      <Pick three={draft.three} onSend={send} onSkip={onPost} />
     </main>
   );
 }
 
-function Reveal({ draft, reveal, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; onPost: () => void }) {
-  const found = useThread(reveal.post);
-  const thread = found === "mature" ? null : found;
-  const own = reveal.mine.includes(reveal.index);
-  const others = reveal.mine.filter((i) => i !== reveal.index);
+/** Most take ten to fifteen seconds. When it's slower, it says so instead of looking stuck. */
+function Patience() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 13_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return <p className="quiet">{slow ? "Almost there. Good ones take a bit longer." : "This takes about ten seconds."}</p>;
+}
+
+type Send = (index: number, text: string, voice: Blob[]) => Promise<keyof typeof SAY | null>;
+/** Three problems. They choose one and answer it. `children` is only there while they choose. */
+export function Pick({ three, filled, onSend, onSkip, children }: { three: string[]; filled?: string[]; onSend: Send; onSkip?: () => void; children?: ReactNode }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  if (picked === null)
+    return (
+      <>
+        {children}
+        <h1>First, help one of them.</h1>
+        <p className="quiet">Pick the one you'd have something to say to.</p>
+        <div className="three">
+          {three.map((text, i) => (
+            <button key={i} className="card pool c-tide f-lava t-round drop" style={{ "--i": i } as CSSProperties} {...tilt} onClick={() => setPicked(i)}>
+              <span className="words">{text}</span>
+            </button>
+          ))}
+        </div>
+        {onSkip && (
+          <button className="plain more" onClick={onSkip}>
+            Skip, just post mine
+          </button>
+        )}
+      </>
+    );
+  return (
+    <>
+      <h1>What would you do?</h1>
+      <div className="three">
+        <div className="card pool c-tide f-lava t-round">
+          <p className="words">{three[picked]}</p>
+        </div>
+      </div>
+      <AnswerBox {...(filled ? { filled: filled[picked]! } : {})} onSend={(text, voice) => onSend(picked, text, voice)} />
+      <button className="plain more" onClick={() => setPicked(null)}>
+        Pick a different one
+      </button>
+    </>
+  );
+}
+
+/** After helping a real person. The one they get now is their own, and it doesn't say so until they've answered. */
+function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice: Blob[]) => ReturnType<Send> }) {
   return (
     <main className="page narrow">
-      {own ? (
-        <>
-          <h1>{others.length === 2 ? "All three were yours." : "That one was yours."}</h1>
-          <p>
-            {others.length === 2 && "Nobody here has asked anything like it yet, so AI put your problem into three other lives. "}
-            {others.length === 1 && "So was one of the others. "}
-            {others.length < 2 && "We changed the people and the place. "}
-            What you have to decide is the same. This is what you told yourself:
-          </p>
-          <blockquote className="own-advice">{reveal.advice}</blockquote>
-        </>
-      ) : (
-        <h1>Your answer is in.</h1>
-      )}
+      <h1>One more, then yours goes up.</h1>
+      <p className="quiet">Your answer was sent. What would you tell this one?</p>
+      <div className="three">
+        <div className="card pool c-tide f-lava t-round drop">
+          <p className="words">{text}</p>
+        </div>
+      </div>
+      <AnswerBox onSend={onSend} />
+    </main>
+  );
+}
+
+/** What other people said to a question. */
+function Said({ post, title }: { post: string | null; title: string }) {
+  const found = useThread(post);
+  const thread = found === "mature" ? null : found;
+  if (!thread) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      <p className="quiet">{thread.text}</p>
+      <Summary thread={thread} />
+      <Answers thread={thread} most={4} />
+      <p>
+        <a href={`#/q/${thread.id}`}>See the whole thread</a>
+      </p>
+    </section>
+  );
+}
+
+/** They helped someone, and there was no disguise good enough to show. So there's nothing to reveal, and it says that. */
+function Helped({ post, onPost }: { post: string; onPost: () => void }) {
+  return (
+    <main className="page narrow">
+      <h1>Your answer was sent.</h1>
+      <p>Usually one of these is secretly your own problem. This time AI couldn't hide yours well enough, so all of them were other people's.</p>
       <p>
         <button className="main" onClick={onPost}>
           Now post yours
         </button>
       </p>
-      {!own && others.length > 0 && (
-        <section className="twist">
-          <h2>{others.length === 2 ? "The other two were yours" : "One of the other two was yours"}</h2>
-          {others.map((i) => (
-            <p key={i}>{draft.three[i]}</p>
-          ))}
-          <p className="quiet">Same problem, different people. What would you tell them?</p>
-        </section>
-      )}
-      {thread && (
-        <section>
-          <h2>{own ? "What people said about something close" : "What everyone else said"}</h2>
-          <p className="quiet">{thread.text}</p>
-          <Summary thread={thread} />
-          <Answers thread={thread} most={4} />
-          <p>
-            <a href={`#/q/${thread.id}`}>See the whole thread</a>
-          </p>
-        </section>
-      )}
+      <Said post={post} title="What everyone else said" />
+    </main>
+  );
+}
+
+/** Plays what they said, from this tab's memory. */
+function useVoice(sounds: Blob[]) {
+  const player = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const stop = () => {
+    const was = player.current;
+    player.current = null;
+    was?.pause();
+    if (was) URL.revokeObjectURL(was.src);
+    setPlaying(false);
+  };
+  useEffect(() => stop, []);
+  function play(i = 0) {
+    stop();
+    if (!sounds[i]) return;
+    const audio = new Audio(URL.createObjectURL(sounds[i]));
+    player.current = audio;
+    setPlaying(true);
+    // They may have stopped and started talking more than once.
+    audio.onended = audio.onerror = () => player.current === audio && play(i + 1);
+    audio.play().catch(() => player.current === audio && stop());
+  }
+  return { playing, toggle: () => (playing ? stop() : play()) };
+}
+
+const TURN_MS = 1100;
+/** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
+export function Mirror({ problem, disguise, advice, voice = [] }: { problem: string; disguise: string; advice: string; voice?: Blob[] }) {
+  const [own, setOwn] = useState(false);
+  const { playing, toggle } = useVoice(voice);
+  useEffect(() => {
+    const timer = setTimeout(() => setOwn(true), TURN_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="mirror">
+      <section>
+        <h2>{own ? "What you asked" : "What you saw"}</h2>
+        <button type="button" className={own ? "turn own" : "turn"} aria-label={own ? `${problem} Show what AI made of it` : `${disguise} Show what you asked`} onClick={() => setOwn(!own)}>
+          <span className="pool c-tide f-lava words">{disguise}</span>
+          <span className="pool c-honey f-lava words">{problem}</span>
+        </button>
+        <p className="quiet">{own ? "Tap it to see how AI hid it." : "Tap it to see yours."}</p>
+      </section>
+      <section>
+        <h2>What you'd tell them to do</h2>
+        <blockquote className={playing ? "own-advice talking" : "own-advice"}>{advice}</blockquote>
+        {voice.length > 0 && (
+          <button type="button" className="small" onClick={toggle}>
+            {playing ? "Stop" : "Hear yourself say it"}
+          </button>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Blob[]; onPost: () => void }) {
+  const others = reveal.mine.length - 1;
+  const all = reveal.mine.length === draft.three.length;
+  return (
+    <main className="page narrow">
+      <h1>{!all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
+      <p>
+        {all ? "We didn't find anyone who asked something like it, so AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        What you have to decide is the same.{!all && others ? " One of the others was yours too." : ""}
+      </p>
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} voice={voice} />
+      <p>
+        <button className="main" onClick={onPost}>
+          Now post yours
+        </button>
+      </p>
+      <Said post={reveal.post} title={draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
     </main>
   );
 }
@@ -171,7 +277,7 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
   const isAi = wantsAi && draft.reword?.step === "done";
   const text = isAi ? (edited ?? draft.reword!.text) : own;
   const [name, setName] = useState(() => draft.last?.name ?? suggestName());
-  const [look, setLook] = useState<Look>(draft.last?.look ?? PLAIN);
+  const [look, setLook] = useState<Look>(() => draft.last?.look ?? surprise());
   const [problem, setProblem] = useState<keyof typeof SAY | null>(null);
   const [sending, setSending] = useState(false);
   const waiting = sending || draft.step === "posting";

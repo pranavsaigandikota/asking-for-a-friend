@@ -14,6 +14,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
+import { countReveal } from "./live";
 import { checkSecret, ownerOf, today } from "./people";
 import { oneLine, saveVector, titleFor, unfit, type Unfit } from "./posts";
 import { trouble } from "./report";
@@ -51,8 +52,8 @@ export const get = query({
   handler: async (ctx, { slug, secret }) => {
     const draft = await bySlug(ctx, slug);
     if (!draft || draft.owner !== (await ownerOf(secret))) return null;
-    const { step, ready, picked } = draft;
-    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [], title: "", text: "", shortened: false, last: null, reword: null, reveal: null };
+    const { step, ready } = draft;
+    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [], title: "", text: "", shortened: false, last: null, reword: null, next: null, helped: null, reveal: null };
     const three = await Promise.all(
       ready.three.map(async (t) => {
         if ("mine" in t) return t.mine;
@@ -60,9 +61,7 @@ export const get = query({
         return post?.state === "live" ? post.text : "This one was just taken down.";
       }),
     );
-    // Until they've answered, nothing here says that any of the three is theirs.
-    const mine = ready.three.flatMap((t, i) => ("mine" in t ? [i] : []));
-    const chosen = picked && ready.three[picked.index];
+    const { helped, told, next } = turnOf(draft);
     return {
       step,
       stop: draft.stop ?? null,
@@ -73,17 +72,28 @@ export const get = query({
       shortened: ready.shortened ?? false,
       last: draft.last ?? null,
       reword: draft.reword ? { step: draft.reword.step, text: draft.reword.text ?? "" } : null,
-      reveal: picked
-        ? {
-            index: picked.index,
-            advice: picked.advice,
-            mine,
-            post: (chosen && "post" in chosen ? chosen.post : ready.closest) ?? null,
-          }
-        : null,
+      // The one to answer after a real one. The page only says "one more", never why.
+      next,
+      /** The real question they answered. */
+      helped,
+      // Nothing says that any of the three is theirs until they've told themselves something.
+      reveal: told ? { index: told.index, advice: told.advice, mine: disguisesIn(ready.three), post: helped ?? ready.closest ?? null } : null,
     };
   },
 });
+
+const disguisesIn = (three: Three) => three.flatMap((t, i) => ("mine" in t ? [i] : []));
+
+/**
+ * Where someone is with the three. Everyone who answers also answers a disguise of their own problem, so after a real
+ * person's there's one more. `told` is what they said to themselves. Without any disguise there's no `next` and no `told`.
+ */
+function turnOf({ ready, picked, second }: Doc<"drafts">) {
+  const chosen = picked && ready?.three[picked.index];
+  const helped = chosen && "post" in chosen ? chosen.post : null;
+  const told = (helped ? second : picked) ?? null;
+  return { helped, told, next: helped && !told ? (disguisesIn(ready!.three)[0] ?? null) : null };
+}
 
 export const answer = mutation({
   args: { slug: v.string(), secret: v.string(), index: v.number(), text: v.string() },
@@ -91,7 +101,9 @@ export const answer = mutation({
     const draft = await bySlug(ctx, args.slug);
     const owner = await ownerOf(args.secret);
     const chosen = draft?.ready?.three[args.index];
-    if (!draft || !chosen || draft.owner !== owner || draft.picked) return "gone";
+    if (!draft || !chosen || draft.owner !== owner) return "gone";
+    // The second time it can only be the disguise they were shown.
+    if (draft.picked && turnOf(draft).next !== args.index) return "gone";
     const advice = tidy(args.text);
     if ("post" in chosen) {
       const refused = await addAnswer(ctx, chosen.post, owner, advice);
@@ -102,7 +114,8 @@ export const answer = mutation({
       if (advice.length > 600) return "long";
       if (findDanger(advice)) return "danger";
     }
-    await ctx.db.patch("drafts", draft._id, { picked: { index: args.index, advice } });
+    await ctx.db.patch("drafts", draft._id, { [draft.picked ? "second" : "picked"]: { index: args.index, advice } });
+    if ("mine" in chosen) await countReveal(ctx);
     return null;
   },
 });
@@ -222,8 +235,10 @@ export const read = internalQuery({
 });
 
 const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
-/** They are waiting. After this the question goes ahead without a disguise. */
+/** They are waiting. After this it goes ahead with what's there. */
 const DISGUISE_MS = 15_000;
+/** Finding out it was theirs is the point of the app, so when there's no disguise at all yet, a bit more waiting is worth it. */
+const LONGER_MS = 12_000;
 const ENOUGH_MS = 8_000;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s);
 
@@ -270,9 +285,14 @@ type Three = ({ post: Id<"posts"> } | { mine: string })[];
 async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean): Promise<{ three: Three; closest: Id<"posts"> | undefined }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
-  const made: Made = { like: near, mine: new Set(), spare: new Set() };
-  await Promise.race([disguised(typed, text, names, near, made), wait(DISGUISE_MS)]);
-  const mine = [...made.mine, ...made.spare];
+  const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
+  let done = false;
+  const making = disguised(typed, text, names, near, made).finally(() => (done = true));
+  await Promise.race([making, wait(DISGUISE_MS)]);
+  const until = Date.now() + LONGER_MS;
+  while (!done && !made.mine.size && !made.spare.size && Date.now() < until) await Promise.race([making, wait(250)]);
+  const good = [...made.mine, ...made.spare];
+  const mine = good.length ? good : [...made.last];
   const now = Date.now();
   const pick = (from: Found[], count: number) =>
     pickSimilar(from.map((c) => ({ id: c.id, similarity: c.score, answers: c.answers, ageDays: (now - c.at) / 86_400_000 })), count) as Id<"posts">[];
@@ -284,15 +304,18 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
     const three: Three = [...posts, ...rest].map((post) => ({ post }));
     // One at a time into a random place, so nothing about the order gives them away.
     for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one });
-    // One or two alone would be no secret at all.
-    if (three.length === 3) return { three, closest };
+    // One alone would be no secret at all. Two still are, on a board with nothing else on it.
+    if (three.length > 1) return { three, closest };
   }
   return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest };
 }
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-/** `spare` hides their problem too, but may ask for a slightly different decision. Still closer than a post about something else. */
-type Made = { like: Found[]; mine: Set<string>; spare: Set<string> };
+/**
+ * `spare` hides their problem too, but may ask for a slightly different decision. Still closer than a post about something
+ * else. `last` has something in common with theirs, so it's easier to spot. It's only used when there's nothing better.
+ */
+type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string> };
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
@@ -316,7 +339,11 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
     const posts = await ask(env, disguiseTask(text, theirs, lives));
     const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
     const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
-    clean.forEach((p, i) => hides(theirs, kinds[i]!) && (kinds[i]!.choice === theirs.choice ? made.mine : made.spare).add(p));
+    clean.forEach((p, i) => {
+      const same = kinds[i]!.choice === theirs.choice;
+      if (hides(theirs, kinds[i]!)) (same ? made.mine : made.spare).add(p);
+      else if (same && kinds[i]!.real) made.last.add(p);
+    });
   };
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));
   const compared = compare();

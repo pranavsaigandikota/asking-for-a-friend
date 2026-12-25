@@ -97,6 +97,9 @@ export default defineSchema({
   /** One random value a day, for the codes in people.ts. Yesterday's is deleted. */
   salts: defineTable({ day: v.number(), value: v.string() }).index("by_day", ["day"]),
 
+  /** One row for the live number on the home page. How many reveals there were and when the last one was, nothing else. */
+  reveals: defineTable({ count: v.number(), last: v.number() }),
+
   names: defineTable({ name: v.string(), owner: v.string() }).index("by_name", ["name"]),
 
   /** What someone typed before it's public. Only the browser with the secret slug can read it. Deleted within a day. */
@@ -115,14 +118,17 @@ export default defineSchema({
         topic,
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
-        /** The three questions to pick from. At least one may be this person's own in disguise, and all of them when nobody asked anything like it. */
+        /** The three questions to pick from. At least one is this person's own in disguise unless none was good enough, and all of them when nobody asked anything like it. */
         three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string() }))),
         closest: v.optional(v.id("posts")),
       }),
     ),
     /** Set when the writer has mature posts turned off, so none are offered. */
     hideMature: v.optional(v.boolean()),
+    /** The one they chose to answer, and what they said. */
     picked: v.optional(v.object({ index: v.number(), advice: v.string() })),
+    /** When that was a real person's problem, their answer to one of their own disguises after it. */
+    second: v.optional(v.object({ index: v.number(), advice: v.string() })),
     /** The words and look waiting for one more check, when the writer edited them. */
     pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, newName: v.boolean() })),
     edits: v.optional(v.number()),

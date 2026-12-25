@@ -3,13 +3,13 @@ import { useSyncExternalStore } from "react";
 const listeners = new Set<() => void>();
 let shown: boolean | undefined;
 
-/** On unless someone turned it off in this browser. */
-function read(): boolean {
+/** Off unless someone said they're 18 or older and turned it on in this browser. */
+export function isMature(): boolean {
   if (shown !== undefined) return shown;
   try {
-    shown = localStorage.getItem("mature") !== "off";
+    shown = localStorage.getItem("mature") === "on";
   } catch {
-    shown = true;
+    shown = false;
   }
   return shown;
 }
@@ -17,8 +17,8 @@ function read(): boolean {
 export function showMature(show: boolean) {
   shown = show;
   try {
-    if (show) localStorage.removeItem("mature");
-    else localStorage.setItem("mature", "off");
+    if (show) localStorage.setItem("mature", "on");
+    else localStorage.removeItem("mature");
   } catch {
     // Private windows can refuse. It still counts until the page closes.
   }
@@ -29,4 +29,4 @@ export const useMature = () =>
   useSyncExternalStore((changed) => {
     listeners.add(changed);
     return () => listeners.delete(changed);
-  }, read);
+  }, isMature);

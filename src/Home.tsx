@@ -9,6 +9,7 @@ import { TOPIC_NAMES, TOPICS, type Topic } from "../shared/topics";
 import { words } from "../shared/words";
 import { Cards } from "./Card";
 import { Liquid } from "./Liquid";
+import { Live } from "./Live";
 import { mySecret, newId } from "./ids";
 import { MicIcon } from "./Mic";
 import { useMature } from "./mature";
@@ -200,6 +201,14 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         <p className="problem" role="alert">
           {problem}
         </p>
+        {!typing && (
+          <div className="below">
+            <a className="small" href="#/example">
+              Just looking? Try an example
+            </a>
+            <Live />
+          </div>
+        )}
       </section>
 
       {typing ? (

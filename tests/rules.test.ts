@@ -1,5 +1,5 @@
-import { ventTask } from "../shared/tasks";
-import { describe, expect, test } from "vitest";
+import { disguiseTask, ventTask } from "../shared/tasks";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
 import { madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
@@ -9,6 +9,55 @@ import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/
 import { findDanger, hasContact, isMature } from "../shared/safety";
 import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
+import { FLOWS, surprise } from "../shared/style";
+
+test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
+  const { read } = disguiseTask("x", { about: [], choice: "confront", real: true }, []);
+  expect(read({ posts: [", our drummer is late", "- We split the driving", "\u201cFine\u201d is all he says \u2014 every time", "4 of us share a van"] })).toEqual(["our drummer is late", "We split the driving", "\u201cFine\u201d is all he says, every time"]);
+});
+
+describe("mature posts", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+  /** A browser with this saved in it, opening the page. */
+  async function open(saved: Record<string, string>) {
+    const kept = new Map(Object.entries(saved));
+    vi.resetModules();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, x: string) => void kept.set(k, x), removeItem: (k: string) => void kept.delete(k) });
+    return { ...(await import("../src/mature")), kept };
+  }
+  test("are off for someone new, and for everyone from before they were asked their age", async () => {
+    expect((await open({})).isMature()).toBe(false);
+    expect((await open({ mature: "off" })).isMature()).toBe(false);
+  });
+  test("stay on in a browser that turned them on, until it turns them off", async () => {
+    const page = await open({});
+    page.showMature(true);
+    expect(page.isMature()).toBe(true);
+    const later = await open(Object.fromEntries(page.kept));
+    expect(later.isMature()).toBe(true);
+    later.showMature(false);
+    expect((await open(Object.fromEntries(later.kept))).isMature()).toBe(false);
+  });
+  test("are off when the browser refuses to remember anything", async () => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", { getItem: () => { throw new Error("no"); } });
+    expect((await import("../src/mature")).isMature()).toBe(false);
+  });
+});
+
+test("a surprise look always changes the color and the flow, and always moves", () => {
+  let look = surprise();
+  const seen = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const next = surprise(look);
+    expect(next.color).not.toBe(look.color);
+    expect(next.flow).not.toBe(look.flow);
+    expect(next.flow).not.toBe("still");
+    seen.add(next.flow);
+    look = next;
+  }
+  expect(seen.size).toBe(FLOWS.length - 1);
+});
 
 describe("safety phrases", () => {
   test.each([

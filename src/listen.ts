@@ -1,9 +1,26 @@
 type Message = { type: string; turn_order?: number; transcript?: string };
-export type Heard = { text: (said: string) => void; end: (problem: "mic" | "offline" | null) => void };
+export type Heard = { text: (said: string) => void; end: (problem: "mic" | "offline" | null) => void; /** Asks for a copy of the sound, for this tab only. */ sound?: ((sound: Blob) => void) | undefined };
+
+/** Keeps the sound in this tab's memory, so they can hear themselves later. When a browser can't, everything else still works. */
+function tape(stream: MediaStream): { stop: () => void; sound: Promise<Blob | null> } {
+  try {
+    const recorder = new MediaRecorder(stream);
+    const parts: Blob[] = [];
+    const sound = new Promise<Blob | null>((done) => {
+      recorder.ondataavailable = (event) => void parts.push(event.data);
+      recorder.onstop = () => done(new Blob(parts, { type: recorder.mimeType }));
+      recorder.onerror = () => done(null);
+    });
+    recorder.start();
+    return { stop: () => recorder.state !== "inactive" && recorder.stop(), sound };
+  } catch {
+    return { stop: () => undefined, sound: Promise.resolve(null) };
+  }
+}
 
 /**
- * Turns talking into text with AssemblyAI. The sound goes straight there from this browser. It's never recorded here
- * and never passes through our server. Returns how to stop.
+ * Turns talking into text with AssemblyAI. The sound goes straight there from this browser and
+ * never passes through our server. It's only recorded when `sound` is there to take it. Returns how to stop.
  */
 export async function listen(getPass: () => Promise<string | null>, on: Heard, seconds: number): Promise<() => void> {
   let stream: MediaStream;
@@ -18,7 +35,10 @@ export async function listen(getPass: () => Promise<string | null>, on: Heard, s
   let socket: WebSocket | null = null;
   let timer = 0;
   let over = false;
+  let kept: ReturnType<typeof tape> | null = null;
+  const turns = new Map<number, string>();
   const hush = () => {
+    kept?.stop();
     stream.getTracks().forEach((track) => track.stop());
     if (context.state !== "closed") void context.close();
   };
@@ -28,6 +48,8 @@ export async function listen(getPass: () => Promise<string | null>, on: Heard, s
     clearTimeout(timer);
     hush();
     socket?.close();
+    // Only when some of it became text. Otherwise they typed it, and there's nothing of theirs to hear.
+    if ([...turns.values()].some(Boolean)) void kept?.sound.then((sound) => sound?.size && on.sound?.(sound));
     on.end(problem);
   };
   /** The last words come back after the microphone is off, so it waits a moment for them. */
@@ -57,7 +79,7 @@ export async function listen(getPass: () => Promise<string | null>, on: Heard, s
     // It puts out silence. Some browsers only run what leads to the speakers.
     pcm.connect(context.destination);
     pcm.port.onmessage = (event) => open.readyState === WebSocket.OPEN && open.send(event.data as ArrayBuffer);
-    const turns = new Map<number, string>();
+    if (on.sound) kept = tape(stream);
     open.onmessage = (event) => {
       const message = JSON.parse(String(event.data)) as Message;
       if (message.type === "Turn") {

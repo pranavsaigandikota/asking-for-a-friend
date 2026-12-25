@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { isTopic } from "../shared/topics";
 import { Ask } from "./Ask";
+import { Example } from "./Example";
 import { Home } from "./Home";
 import { About, Key, Mine, Person, Settings, Yours } from "./Pages";
 import { Thread } from "./Thread";
@@ -31,6 +32,7 @@ function Page({ hash }: { hash: string }) {
   if (kind === "u" && id) return <Person key={id} name={id} />;
   if (kind === "mine" && id) return <Mine key={hash} id={id} value={more} />;
   if (kind === "key" && id) return <Key key={id} value={id} />;
+  if (kind === "example") return <Example />;
   if (kind === "yours") return <Yours />;
   if (kind === "settings") return <Settings />;
   if (kind === "about") return <About />;
