@@ -95,10 +95,10 @@ Every question gets a tag that decides its category. The AI picks it and you can
 About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`).
 
 ### 2026-12-25 - d764856
-I rated all 20 of the new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Some switched who did it or made something up. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
+I rated all 20 new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Some switched who did it or made something up. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
 
 After the surprise, AI also says your advice again for your real problem (`convex/drafts.ts`, `src/Ask.tsx`).
 
-A test showed that an answer to a disguise could tell someone to hurt themselves. Now that's stopped (`shared/safety.ts`). There are 242 tests (`tests/`).
+An answer to a disguise could tell someone to hurt themselves. Now that's stopped (`shared/safety.ts`). There are 242 tests (`tests/`).
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.
