@@ -221,6 +221,7 @@ export function About() {
               Things like sex, drugs, drinking or gambling are marked Mature. They're off unless you say you're 18 or older and turn them on in <a href="#/settings">Settings</a>. Even then they only reach the main page when enough people upvote them.
             </li>
             <li>To stop spam, we count how much comes from one internet connection in a day. We never store the address, only a scrambled code that stops working the next day.</li>
+            <li>If something breaks, Sentry gets the kind of error and where in our code it happened. It never gets your words or where you are.</li>
           </ul>
         </details>
         <details>

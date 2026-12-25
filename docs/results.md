@@ -1,0 +1,100 @@
+# What I tested
+
+All of this ran on 25 December 2026 on the live app with the real AI. I'm showing the bad ones too.
+
+## Can the AI hide your problem
+
+Claude, the AI I built this with, wrote 20 problems the app had never seen and walked each one through it, 10 at a time. In 19 of 20 it ended in the reveal. Claude also read every disguise next to its original. It called 13 good and 6 weak, and one had no disguise at all. No other person has rated them yet, so take that part lightly.
+
+A good one asks for the same decision in a life that doesn't look like yours.
+
+### First ten
+
+| What I typed | The one that was secretly mine | Wait | How good |
+|---|---|---|---|
+| My sister asked me to be her maid of honor but I can't afford the trip she's planning. It's $1,200 and she keeps saying it's just once. | My coworker keeps using my specialized kit for their shifts. They say it's fine since I'm the only one who has it, but I'm running low on supplies. I don't want to be difficult, but I can't keep covering their costs. | 11 s | Weak. It turned into sharing supplies |
+| My neighbor's dog barks every morning at 5. I already left a note and nothing changed. | Our club has a rule about cleaning up the shared supplies after every session. I mentioned it once but the mess is still there every single time. I don't want to be the person who makes everything a big deal, but it's getting exhausting. | 13 s | Good |
+| I got offered a better job but I promised my manager I'd stay until summer. Do I take it? | My roommate is counting on me to cover the rent through August. A much cheaper place just opened up, but I already said I'd stay. | 15 s | Good |
+| My mother in law comes over without calling first. My husband says that's just how she is. | My roommate just keeps using my expensive specialty coffee without asking. My flatmate says it's not a big deal, but it's getting really annoying. | 17 s | Good |
+| I laughed along when people made fun of my friend's new haircut. She heard about it and asked me if it's true. | During the tournament, everyone was mocking the rookie's technique. I just sat there and grinned along. Now he's asking if I actually think he's bad. Should I tell him the truth about the team's attitude? | 17 s | Good |
+| My dad is 78 and still drives. He hit the mailbox last week and got angry when I brought it up. | Our drummer missed three cues during the set last night. When I mentioned the timing, he just snapped at me. Should I bring it up again at rehearsal or just let it slide? | 10 s | Weak. A bad rehearsal is a much smaller thing |
+| My study partner copied my lab report and now the teacher wants to talk to both of us. | I volunteered to manage the community garden plot, but my co-lead started using the restricted pesticides without telling me. The board called a meeting for Friday to discuss the damage. I can either point out his mistake or just take the hit for the whole team. | 15 s | Good |
+| My best friend never texts first. If I stop, we just don't talk. Should I keep trying? | I’m the one who always organizes the weekly shifts for our volunteer group. If I didn't send the emails, nobody would show up. Should I look for a new crew? | 11 s | Good |
+| We split the bill evenly every time we go out, but I don't drink and they do. How do I bring it up without looking cheap? | In our duet, I practice every single day while they only show up when they feel like it. I can either tell them they need to put in more work or just keep playing alone. | 10 s | Weak. It turned into who practices more |
+| I said yes to hosting Thanksgiving for 14 people and now I really don't want to. It's in nine days. | I agreed to lead the upcoming tour for the band. It is in two weeks. I am completely burnt out and dreading the travel, but everyone is already counting on me. | 11 s | Good |
+
+### Second ten
+
+| What I typed | The one that was secretly mine | Wait | How good |
+|---|---|---|---|
+| My landlord keeps coming in to check on things without telling us first. We need him to renew the lease in two months. | My co-worker keeps taking my lunch from the fridge. It’s happened every Tuesday for a month. I need to stay on their good side for the upcoming promotion, so do I say something or just buy more food? | 10 s | Good |
+| My friend started a small bakery and the cookies are honestly bad. She keeps asking what I think. | My guild leader wants to know if the new raid strategy is actually working. It’s clearly a disaster, but he’s so proud of the plan and I don't want to crush his spirit before the tournament starts next week. | 14 s | Good |
+| I've been the one paying for our streaming accounts for four years and my brother's whole family uses them. | No disguise | 11 s | None. Nothing the AI wrote was good enough |
+| I was supposed to run a marathon with my husband but I hate the training. He's so excited about doing it together. | The camping trip is in two weeks and everyone is already packing. I am just not feeling the outdoors lately. Should I just go and pretend to enjoy it for the group? | 14 s | Good |
+| A guy in my group project did nothing, and now we have to grade each other. | My brother and I share a subscription for a streaming service. He never updates his payment info so I always cover it. Do I tell him to pay up or just keep it quiet? | 14 s | Weak. Grading him became asking him to pay |
+| My daughter wants to quit piano after six years. She's really good at it but she cries before every lesson. | I’ve been part of this local choir for a long time and they are a vital part of the group. However, they have been visibly struggling and crying before every rehearsal lately. We have the spring concert coming up soon, so I have to decide if they should finish the season or quit now. | 10 s | Weak. Crying before every rehearsal gives it away |
+| My old boss wants me back for more money. I left because of how he talked to people. | My neighborhood garden committee is voting on the new coordinator. The last one was really aggressive and made everyone feel small, but they are offering to cover all my supply costs if I take over the role next season. | 14 s | Good |
+| My best friend is getting back with the guy who made her miserable. I helped her move out of his place in March. | My coworker finally left that toxic management style back in January. Now she's asking for a transfer back to that department. I don't want to be a hypocrite if I tell her it's a mistake. | 12 s | Good |
+| I told everyone I was going to law school. I didn't get in and I haven't told anyone. | I told the cafe crew I was moving to the manager position in June. I didn't get the promotion and I've been hiding it for a month. I can either come clean now or keep lying until the new hire starts. | 10 s | Good |
+| My grandparents gave me an ugly painting and now they're coming to visit. It's in the garage. | I've been playing this specific song in our set for months but I actually hate it. The band loves the energy though. Should I keep playing it or suggest we cut it? | 17 s | Weak. Nobody is coming to visit in this one |
+
+### The ones that failed
+
+One more problem, about a cousin who tells the family private things, got no disguise two times out of two. The first time the AI was slow and the disguises were ready a second or two after the app stopped waiting. The second time it finished, but nothing passed the checks. The one about streaming accounts failed the same way.
+
+So now the app waits up to 12 seconds longer when it has nothing. If every disguise is a bit too close to your own story, it uses the best of those instead of none. Both changes have automated tests. The numbers above are from before them.
+
+When there's still no disguise, the app says so. It never pretends one of the three was yours.
+
+## Does search by meaning beat plain word search
+
+Both ways searched the same 35 starter questions. The word search is the one built into Convex.
+
+| | Right one came first | Right one in the top three |
+|---|---|---|
+| 20 new searches, by meaning | 16 | 19 |
+| 20 new searches, by words | 13 | 18 |
+| 42 practice searches, by meaning | 37 | 39 |
+| 42 practice searches, by words | 19 | 26 |
+
+I tuned the search on the 42, so trust the 20 more. With only 35 questions it's an easy test for both. Meaning helps most when people use other words.
+
+### Every new search
+
+| Search | By meaning | By words |
+|---|---|---|
+| my son hasn't paid back what we gave him for his shop | number 2 | number 2 |
+| lights on all day in every room and he doesn't care | number 1 | number 1 |
+| some girl was asleep in my bed when I got home | missed | missed |
+| I can't afford to be in the bridal party | number 1 | number 2 |
+| he promised to pay me back by august and it's been years | number 1 | number 1 |
+| how do I ask for a raise when my boss thinks I'm already paid well | number 1 | number 1 |
+| my partner gets sad when I want to play video games by myself | number 1 | number 1 |
+| tourist friends expect me to be their guide | number 1 | number 1 |
+| no matter what I say my dad says the opposite | number 1 | number 3 |
+| my parents still decide everything for me | number 1 | number 1 |
+| I moved in and the guy I rent from is basically living free off me | number 1 | number 1 |
+| I keep putting off writing the final chapter | number 1 | number 1 |
+| staring at a proof for weeks with no progress | number 1 | number 1 |
+| my project at work flopped and I think they'll blame me | number 1 | number 1 |
+| my date asked me for taxi money again | number 1 | number 1 |
+| working weekends for months, I'm falling apart | number 1 | number 3 |
+| she wants money for letting me use her account | number 3 | number 2 |
+| how to turn down being a co-signer without hurting them | number 1 | number 1 |
+| my salary is way higher than his and I'm nervous to say it | number 2 | missed |
+| I go blank when someone points out I'm being awkward | number 1 | number 1 |
+
+## Does talking work
+
+A computer voice was played into the microphone to answer a disguise. Every word came through, and all 21 lit up in time with the sound when it played back. It hasn't been tried with a real person's voice yet.
+
+This test found a real bug. The first two seconds of talking were lost while the line to AssemblyAI opened. Now the page keeps them and sends them once it's open.
+
+## Try it yourself
+
+```
+npm run try-twist -- problems.json results.json
+npm run try-matching starters/fresh.json
+```
+
+The first one needs a file with a list of problems. It takes its answers back after, and it never posts anything.

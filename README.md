@@ -1,90 +1,103 @@
 # Asking for a friend
 
-You always know what your friend should do. It's harder when it's you.
+You help a stranger with their problem. Then you find out it was yours.
 
-[Try it here](https://secret-seahorse-637.convex.site/)
+[Try it here](https://secret-seahorse-637.convex.site/). It's free, and there's no login.
 
 ![The home page, with a box to type what's going on and colorful cards with questions](public/share.png)
 
-This is a place to ask strangers what they would do. You type what's going on, and before you post it you help someone else first. You get three problems like yours, pick one and say what you'd do.
+Everyone gives better advice than they take. So before you can post what's bugging you, you get three problems and answer one. At least one of them is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
 
-Some of the three can be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If nobody has asked anything like yours yet, all three are yours.
+## See it in 30 seconds
 
-## Try it
+1. Open [the example](https://secret-seahorse-637.convex.site/#/example)
+2. Pick any of the three problems
+3. An answer is already filled in, so just press Send
+4. Read what you said next to whose problem it really was
 
-1. Type something that's bugging you, or press the microphone and say it. As you type, it shows people who asked something close.
-2. Press Ask. You get three problems. Pick one and answer it.
-3. See if it was yours, and see what other people said.
-4. Pick a color, a pattern, a font and a name, then post it. You have 10 seconds to undo it before anyone can see it.
-5. Save your private link somewhere safe. It lets you edit or delete the post from any phone or computer.
+The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote on 25 December 2026.
 
-There's no login. Search your name with an @ in front to find your post again.
+For the real thing, type something that's bugging you and press Ask. It takes 10 to 17 seconds to hide it. Pick one and press Say it out loud. When you find out it was yours, press Hear yourself say it.
 
-## What it does
+## How it works
 
-* Your own words go up, with names cut down to one letter. That goes for answers too. Only a celebrity's full name can stay
-* If you don't want people to recognize how you write, AI can reword it, and you can switch back
-* AI writes a short title for every question, and you can change it. If you change your story it writes a new one
-* Search goes by meaning, so "friend owes me money" finds people who used other words
-* Every question with three answers or more gets a short summary of what people said
-* You can upvote or downvote questions, so good ones go on top and new ones still get seen
-* There are 14 colors, 10 patterns and 3 fonts to make a post yours
-* You can undo a post or a report for 10 seconds
-* You can mark answers as helpful, and good ones move up
-* You can edit or delete your post whenever you want. A changed post is checked again first
+1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
+2. The question is checked for safety before anyone can see it
+3. You get three problems. Real people's questions are used when they come down to the same decision as yours. The rest are your own in disguise
+4. If you pick a real person's, your answer goes to them and you get one more. That one is yours
+5. You see your own problem next to your own advice. If you said it out loud, you can hear yourself and watch the words light up
+6. Then you can post it for real. A color, a pattern and a font are already picked, and Surprise me picks new ones
+
+If the AI can't hide yours well enough, the app says so.
+
+## What each sponsor does
+
+| Sponsor | What it does here | Where |
+|---|---|---|
+| Convex | The database, live updates, both kinds of search, daily limits, cleanup and hosting | `convex/` |
+| AssemblyAI | Types what you say as you say it, and tells the page when each word was said so your own advice lights up as you hear it | `src/listen.ts`, `src/Mic.tsx`, `convex/voice.ts` |
+| Sentry | Tells me when something breaks on the page or the server, without anyone's words | `src/report.ts`, `convex/report.ts` |
+| Firecrawl | Only a backup. If the main AI is down or used up, its Parse tool does the safety check and the rewording | `shared/ai.ts` |
+
+The main AI is a free one on Cloudflare. Search doesn't use a chat AI. A small model turns each question into numbers once, and Convex compares them.
+
+You can see Convex working without looking for it. Open the home page in two windows. When someone answers a question, the other window says so, the number on that card jumps, and new questions drop in. The count of surprise endings is real too, and my own test runs are taken out of it.
+
+## What I tested
+
+I'm showing the bad results too. [Every problem and every search is here](docs/results.md)
+
+* 19 of 20 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
+* On 20 new searches, going by meaning put the right question first 16 times. Plain word search did it 13 times
+* Talking was only tested with a computer voice so far
+* 191 tests cover the rules and the backend
+
+## What Sentry watches
+
+The page reports when asking, answering, posting, editing, deleting, voting, searching, talking or undoing fails. The server reports when it gives up on a check, a disguise, a summary, the search numbers or the pass for the microphone. Each kind of server failure can only report 3 times an hour.
+
+Private text never gets in. A page report is rebuilt from nothing and only gets the kind of error, one of my own fixed words like `ask_failed`, and the place in the code. The error message is dropped because it could hold something you typed. A server report is a fixed word and a time.
+
+Two real problems came out of checking it.
+
+* I opened my own test reports in Sentry and saw a city on them. Nobody sent it. Sentry works it out from the internet connection. An app that says it's anonymous shouldn't keep that, so now every report tells Sentry the place is empty. I sent new ones and the city was gone
+* Some questions ended without a disguise, and Sentry never heard about it because the app just carried on. Now it reports `disguise late` or `disguise unfit`
+
+Both came from my own testing. Sentry hasn't caught anything from a real user yet.
 
 ## How it stays safe
 
-The first check runs before anything is saved. If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country.
+If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country. That check runs before anything is saved.
 
-You can ask about almost anything, and that includes sex advice. Questions are only stopped for violence, hate, pure rage, or when someone is in danger. The pop up says why and where to find help. Links and phone numbers have to come out before you can post.
+You can ask about almost anything. Questions are only stopped for violence, hate, pure rage, or when someone is in danger. Links and phone numbers have to come out first. Then AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. Three reports from different places hide a post.
 
-Then AI checks every question, answer and new name before anyone sees it. If you use the AI's wording, that gets checked too, once for facts that changed and once for safety. If the AI is down, nothing goes up. Three reports from different places hide a post.
+Posts about things like sex, drugs, drinking or gambling are marked Mature. They're off until you say you're 18 or older in Settings.
 
-The version with names in it is deleted once it's checked. Anything you don't post is deleted within a day.
+## What happens to your words
 
-To stop spam I count how much comes from one internet connection in a day. The address is never saved. I only keep a scrambled code that stops working the next day.
-
-Some questions and answers mention things like sex, drugs, drinking or gambling. Those say Mature on them, and you can turn them off in Settings. They also stay off the main page until they have 5 more upvotes than downvotes. You can still find them by topic or search.
-
-## What it's built with
-
-Convex runs all of it. That's the database, the live updates, the search, the daily limits, the cleanup and the hosting.
-
-Search doesn't use the chat AI at all. A small model turns each question into numbers once, and Convex compares the numbers. The numbers sit in their own table so loading the page stays light.
-
-Firecrawl is the backup AI. If the first one is busy or used up for the day, Firecrawl's Parse does the checking and rewording.
-
-AssemblyAI runs vent mode. You press Vent and talk for up to two minutes while it types what you say. Then you can post it as is, or let AI turn it into a post. You read it and can change it before it goes anywhere. A post with a new number or a sentence you never said is thrown out. You can also talk instead of typing when you answer someone. The sound goes straight from your browser to AssemblyAI, and my server never gets it. Until its key is set, you can still open Vent and type.
-
-Sentry tells me when something breaks, on the page or on the server. If the AI is down or used up for the day, Convex tells Sentry which part gave up and why in one or two words. Everything people typed is removed before a page report is sent, and a server report never has any of it to begin with.
-
-The main AI can be any server that speaks the OpenAI format. It's set up for the free models on Cloudflare.
-
-## Does the search work
-
-I wrote 42 searches to tune it with. Then I wrote 20 new ones and ran them once. The right question came first 16 times and was in the top three 19 times. The live app uses a different model and got the same 16 and 19. It could change with more posts.
-
-To run it yourself, use `npm run try-matching starters/fresh.json`.
-
-## The research
-
-In studies, people reasoned more wisely about someone else's problem than their own. In another one, people who gave advice felt more motivated than people who got it. That's where the idea comes from.
-
-Nobody has tested this app in a study. It's for thinking things over. It isn't professional advice. [The studies and what's weak about them](docs/research.md)
-
-## The starter questions
-
-The 35 questions marked Starter are parts of real posts from Stack Exchange, with real answers. I didn't change the words, I only left some sentences out. Each one links to who wrote it and to its license, which is CC BY-SA. The titles and summaries on them were written by AI.
+* Names are cut down to one letter. Only a celebrity's full name can stay
+* Your sound goes straight from your browser to AssemblyAI. My server never gets it. When you answer out loud, only that tab keeps a copy so you can hear it, and it's gone when you leave the page
+* What you tell yourself is never public
+* Anything you don't post is deleted within a day
+* You can undo a post for 10 seconds, and edit or delete it any time with your private link
+* I count how much comes from one connection in a day to stop spam. The address is never saved, only a scrambled code that stops working the next day
 
 ## What it can't do yet
 
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
-* There's no age check, so a younger person sees the Mature posts too unless they're turned off
+* It asks if you're 18, but it can't check
 * Without a login, someone can clear their browser and vote again
-* If you lose your browser and your private link, you can still find your post by its name but you can't change or delete it
+* If you lose your browser and your private link, you can still find your post by its name but you can't change it
 * Someone who knows you could still recognize your story
+
+## The research
+
+In studies, people reasoned more wisely about someone else's problem than their own. In another one, people who gave advice felt more motivated than people who got it. That's where the idea comes from. Nobody has tested this app in a study. It's for thinking things over, and it isn't professional advice. [The studies and what's weak about them](docs/research.md)
+
+## The starter questions
+
+The 35 questions marked Starter are parts of real posts from Stack Exchange, with real answers. I didn't change the words, I only left some sentences out. Each one links to who wrote it and to its license, which is CC BY-SA. AI wrote the titles and summaries on them.
 
 ## Run it
 
@@ -94,4 +107,6 @@ npx convex dev
 npm run dev
 ```
 
-Then `npm run load-starters` adds the starter questions. `npm test` runs the tests. On Windows, `SET-KEYS.cmd` asks for the free AI keys and saves them on Convex.
+Then `npm run load-starters` adds the starter questions. `npm test` runs the tests. On Windows, `SET-KEYS.cmd` asks for the free AI keys and saves them on Convex. `npx convex run report:check` sends Sentry one test report.
+
+The full story of how it was built is in [hackathon.md](hackathon.md).
