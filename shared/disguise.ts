@@ -126,6 +126,28 @@ export function madeUp(vent: string, post: string): boolean {
   });
 }
 
+const root = (w: string) => w.replace(/ies$|ied$/, "y").replace(/ying$/, "y").replace(/(ing|ed|es|s|e)$/, "");
+/** Words anyone would use in any problem, on top of the small ones above. */
+const EVERYDAY = new Set("need needs help ask asked asking start starts started stay stayed back last next first without along again time times day days week weeks month months year years long new old good bad best better big little lot whole people someone somebody anyone person friend friends group talk talked bring brought take takes took taking give gives gave come comes came coming went leave left put find found feel feels felt know knows knew think thought look looks looking work works working together between around every each both same another enough already since until during while finally usually even though pay paid money".split(" "));
+/**
+ * Words both of them use that say something. "Cries before every lesson" and "crying before every rehearsal" share one, and
+ * that's enough to recognize yourself. It also catches a word someone ordered the AI to put in.
+ */
+export function echoes(before: string, after: string): string[] {
+  const loud = (text: string) => plain(text).filter((w) => !FILLER.has(w) && !EVERYDAY.has(w));
+  const had = new Set(loud(before).map(root));
+  return [...new Set(loud(after).filter((w) => had.has(root(w))))];
+}
+
+/** What's left without tags, comments and code. The disguises are written from this, so nothing hidden in there can steer them. */
+export const withoutCode = (text: string) => text.replace(/<!--[\s\S]*?(-->|$)|<[^<>]*>|\{[^{}]*\}|```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim() || text;
+
+/** Someone hitting the keyboard. In real writing nearly every word has a vowel in it. */
+export function isMash(text: string): boolean {
+  const long = words(text).filter((w) => w.length > 2 && /^[a-z]+$/.test(w));
+  return long.length > 2 && long.filter((w) => !/[aeiouy]/.test(w) || /[^aeiouy]{5}/.test(w)).length >= long.length * 0.4;
+}
+
 /** A made up post never needs a name in it. */
 export const hasName = (text: string) => capitalised(text).some((w) => w.length > 2 && !NOT_NAMES.has(w));
 

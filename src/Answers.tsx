@@ -5,7 +5,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import { again } from "../shared/again";
 import { ANSWER_MAX, ANSWERS_IN_SUMMARY } from "../shared/limits";
 import { findDanger } from "../shared/safety";
-import { Aloud, hush, useReading, type Line } from "./aloud";
+import { ReadToMe, hush, useReading, type Line } from "./ReadToMe";
 import { Credit } from "./Card";
 import type { Take } from "./listen";
 import { Hearing, LISTENING, LISTENING_HERE, MicIcon, useEar } from "./Mic";
@@ -73,7 +73,7 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
         <li key={a.id} className={[!before.current!.has(a.id) && "arrived", reading === a.id && "reading"].filter(Boolean).join(" ") || undefined}>
           <p>{a.text}</p>
           <div className="row">
-            <Aloud lines={lines.slice(i)} />
+            <ReadToMe lines={lines.slice(i)} />
             {a.mine ? (
               <>
                 {a.mature && <span className="quiet">Mature</span>}

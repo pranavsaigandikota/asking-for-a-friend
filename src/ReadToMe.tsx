@@ -110,7 +110,7 @@ async function read(lines: Line[], get: Get) {
     const said = (sound && (await play(sound))) || (run === mine && (await speak(line.text)));
     if (run !== mine) return;
     if (!said) {
-      report("aloud_failed");
+      report("reading_failed");
       return show({ id: line.id, step: "failed" });
     }
   }
@@ -129,7 +129,7 @@ const StopIcon = () => (
 );
 
 /** Reads the first of `lines` out loud, then the rest. Tapping it again stops. */
-export function Aloud({ lines, label }: { lines: Line[]; label?: string }) {
+export function ReadToMe({ lines, label }: { lines: Line[]; label?: string }) {
   const say = useAction(api.voice.say);
   const now = useReading();
   const button = useRef<HTMLButtonElement>(null);
@@ -145,7 +145,7 @@ export function Aloud({ lines, label }: { lines: Line[]; label?: string }) {
     <button
       type="button"
       ref={button}
-      className={`small aloud${step === "loading" ? " waiting" : ""}`}
+      className={`small reader${step === "loading" ? " waiting" : ""}`}
       aria-pressed={on}
       aria-label={on ? "Stop reading" : words ? undefined : "Read out loud from here"}
       title={on ? undefined : "Read out loud"}

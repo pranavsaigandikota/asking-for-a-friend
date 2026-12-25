@@ -6,7 +6,7 @@ import { mayTell } from "./limits";
 import { oneOf } from "./schema";
 
 /** What gave up. These are our own fixed words, never anything a person typed. */
-const WHERE = ["question", "answer", "summary", "reword", "edit", "vent", "voice", "aloud", "disguise", "search", "check"] as const;
+const WHERE = ["question", "answer", "summary", "reword", "edit", "vent", "voice", "reader", "disguise", "search", "check"] as const;
 export type Where = (typeof WHERE)[number];
 /** "late" ran out of time, and "unfit" is when nothing the AI wrote was good enough to use. */
 const OURS = ["late", "unfit", "test"] as const;

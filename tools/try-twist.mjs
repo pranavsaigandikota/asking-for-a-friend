@@ -43,7 +43,7 @@ async function walk(text) {
   if (oneMore) after = await say(after.next);
   await app.mutation("drafts:forget", { slug, secret });
   const mine = after.reveal?.mine ?? [];
-  return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, others: draft.three.filter((_, i) => !mine.includes(i)) };
+  return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, swaps: after.reveal?.swaps ?? [], others: draft.three.filter((_, i) => !mine.includes(i)) };
 }
 
 const problems = JSON.parse(readFileSync(from, "utf8"));

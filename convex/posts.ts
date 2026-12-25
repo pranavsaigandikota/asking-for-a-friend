@@ -5,7 +5,7 @@ import { ANSWERS_FOR_SUMMARY, POPULAR_SCORE, QUESTION_MAX, QUESTION_MIN_WORDS, R
 import { cleanName } from "../shared/names";
 import { hotness, rankAnswers } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
-import { noNewNumbers, shortenNames } from "../shared/disguise";
+import { isMash, noNewNumbers, shortenNames } from "../shared/disguise";
 import { checkTask, passes, sureOf } from "../shared/tasks";
 import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
@@ -258,12 +258,13 @@ export function titleFor(text: string, { title, names, famous }: { title: string
   const said = oneLine(shortenNames(title, names, famous));
   return said && said.length <= TITLE_MAX && !findDanger(said) && !hasContact(said) && noNewNumbers(text, said) ? said : firstWords(text, 60);
 }
-export type Unfit = "short" | "long" | "danger" | "private";
+export type Unfit = "short" | "long" | "spam" | "danger" | "private";
 /** What code can tell about a question before the AI sees it. */
 export function unfit(title: string, text: string): Unfit | null {
   if (findDanger(`${title} ${text}`)) return "danger";
   if (hasContact(text) || hasContact(title)) return "private";
   if (words(text).length < QUESTION_MIN_WORDS) return "short";
+  if (isMash(text)) return "spam";
   return text.length > QUESTION_MAX || title.length > TITLE_MAX ? "long" : null;
 }
 /** A new question and an old answer can be fine alone and not together, such as an age and an answer about sex. */

@@ -40,7 +40,7 @@ function Page({ hash }: { hash: string }) {
   if (kind === "example") return <Example />;
   if (kind === "yours") return <Yours />;
   if (kind === "settings") return <Settings />;
-  if (kind === "about") return <About />;
+  if (kind === "about") return <About at={value} />;
   return <Home topic={kind === "t" && isTopic(id) ? id : null} />;
 }
 
@@ -99,6 +99,9 @@ export function App() {
       >
         <Page hash={hash} />
       </Safe>
+      <footer className="foot">
+        <a href="#/about/kept">What we keep and what we delete</a>
+      </footer>
       <Safe part="toasts">
         <Toasts />
       </Safe>

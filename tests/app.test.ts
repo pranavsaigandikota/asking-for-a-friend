@@ -28,6 +28,10 @@ const DISGUISE = "My cousin uses my kitchen for baking and leaves every cupboard
 const SECOND = "Our drummer practices with my sticks and leaves them split. I buy new ones every month and nobody has said anything about it yet.";
 const THIRD = "Someone on my hiking trips always eats from my pack and never carries food of their own. I like having them along, so I pack double.";
 const MADE = [DISGUISE, SECOND, THIRD];
+/** How the AI answers when it writes disguises: their facts, and what each became in every post. */
+const FACTS = ["I pay for the gas", "She never offers", "It gets awkward"];
+const TWINS = ["I buy it every time", "Nobody has said anything", "Practice gets weird"];
+const wrote = (...posts: string[]) => ({ facts: FACTS, posts: posts.map((post) => ({ twins: TWINS, post })) });
 
 /** What the pretend AI says. Tests change one part at a time. */
 let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; summary: object; vent: object; true: object; star: object; down: boolean; /** The free AI has nothing left for today. */ spent: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
@@ -49,9 +53,9 @@ beforeEach(() => {
   asked = [];
   ai = {
     check: { verdict: "ok", topic: "friends", names: ["Maya", "Northgate"], title: TITLE },
-    disguise: { core: "", posts: MADE },
+    disguise: wrote(...MADE),
     // Every real post asks for the same decision, and so does every disguise.
-    kinds: (texts) => texts.map((t) => ({ about: MADE.includes(t) ? [] : ["money"], choice: "confront", real: true })),
+    kinds: (texts) => texts.map((t) => ({ about: MADE.includes(t) ? [] : ["money"], choice: "confront", want: "stop", real: true })),
     reword: { reworded: REWORDED },
     kept: { changed: [], same_people: true, same_events: true, same_question: true, nothing_added: true },
     name: { kind: "nickname" },
@@ -204,6 +208,9 @@ describe("asking", () => {
     const after = (await draft(t))!;
     expect(after).toMatchObject({ next: null, reveal: { index: mine, mine: [mine], advice: "Say it once, clearly and kindly", post: between.helped } });
     expect(await say(t, mine, "Say it once, clearly and kindly")).toBe("gone");
+    // What AI changed is only in there once they've answered.
+    expect(JSON.stringify(between)).not.toContain(TWINS[0]);
+    expect(after.reveal!.swaps).toEqual(FACTS.map((theirs, i) => ({ theirs, became: TWINS[i] })));
     // Only the answer to the real person is public.
     expect(await t.run((ctx) => ctx.db.query("answers").collect())).toHaveLength(5);
     expect(await publish(t)).toBe("posted");
@@ -250,7 +257,7 @@ describe("asking", () => {
 
   test.each([
     ["was too slow", () => void (ai.slow = 40_000), "disguise_late"],
-    ["wrote nothing good enough", () => void (ai.disguise = { posts: [ASKED] }), "disguise_unfit"],
+    ["wrote nothing good enough", () => void (ai.disguise = wrote(ASKED)), "disguise_unfit"],
     ["had one ready", () => undefined, null],
   ])("Sentry hears about it only when the AI %s", async (_, change, code) => {
     vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
@@ -282,30 +289,30 @@ describe("asking", () => {
   test("when every disguise has something in common with theirs, one is still used, but only then", async () => {
     const t = app();
     await seed(t);
-    ai.kinds = (texts) => texts.map(() => ({ about: ["money"], choice: "confront", real: true }));
+    ai.kinds = (texts) => texts.map(() => ({ about: ["money"], choice: "confront", want: "stop", real: true }));
     await ask(t);
     expect((await draft(t))!.three.filter((x) => MADE.includes(x))).toHaveLength(1);
 
     // Sorting them isn't exact, so one that was sorted under another decision still beats having none.
     const third = secretOf("third");
-    ai.kinds = (texts) => texts.map((x) => ({ about: ["money"], choice: MADE.includes(x) ? "confront" : "other", real: true }));
+    ai.kinds = (texts) => texts.map((x) => ({ about: ["money"], choice: MADE.includes(x) ? "confront" : "other", want: "stop", real: true }));
     await ask(t, ASKED, ANA, third);
     expect((await draft(t, third))!.three.filter((x) => MADE.includes(x))).toHaveLength(3);
 
     const other = secretOf("other");
-    ai.kinds = (texts) => texts.map((x) => ({ about: x === SECOND ? [] : ["money"], choice: "confront", real: true }));
+    ai.kinds = (texts) => texts.map((x) => ({ about: x === SECOND ? [] : ["money"], choice: "confront", want: "stop", real: true }));
     await ask(t, ASKED, ANA, other);
     expect((await draft(t, other))!.three.filter((x) => MADE.includes(x))).toEqual([SECOND]);
   });
 
   test("two disguises on an empty board are both shown, and one alone isn't", async () => {
     const t = app();
-    ai.disguise = { posts: [DISGUISE, SECOND] };
+    ai.disguise = wrote(DISGUISE, SECOND);
     await ask(t);
     expect([...(await draft(t))!.three].sort()).toEqual([DISGUISE, SECOND].sort());
     expect(await say(t, 1, "Say it once, clearly and kindly")).toBeNull();
     expect((await draft(t))!.reveal).toMatchObject({ index: 1, mine: [0, 1], post: null });
-    ai.disguise = { posts: [DISGUISE] };
+    ai.disguise = wrote(DISGUISE);
     await ask(t, ASKED, BEN, secretOf("other"));
     expect(await draft(t, secretOf("other"), BEN)).toMatchObject({ step: "ready", three: [], next: null });
   });
@@ -315,11 +322,13 @@ describe("asking", () => {
     ai.kinds = (texts) => before(texts).map((k, i) => ({ ...k, ...change(texts[i]!) }));
   };
   test.each([
-    ["asks for another decision", () => ((ai.disguise = { posts: [DISGUISE, SECOND] }), sorted((t) => (t === DISGUISE ? { choice: "pick" } : {}))())],
+    ["asks for another decision", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { choice: "pick" } : {}))())],
+    ["needs other advice", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { want: "pay_less" } : {}))())],
+    ["repeats a word that stands out", () => ((ai.disguise = wrote(`${DISGUISE} It's like borrowing.`, SECOND)), sorted((t) => (t.endsWith("borrowing.") ? { about: [] } : {}))())],
     ["is about the same thing", sorted((t) => (t === DISGUISE ? { about: ["money"] } : {}))],
     ["makes no sense", sorted((t) => (t === DISGUISE ? { real: false } : {}))],
-    ["keeps a name", () => (ai.disguise = { posts: [DISGUISE.replace("My cousin", "Maya"), SECOND] })],
-    ["makes up a name", () => (ai.disguise = { posts: [DISGUISE.replace("baking and", "baking, Mark and"), SECOND] })],
+    ["keeps a name", () => (ai.disguise = wrote(DISGUISE.replace("My cousin", "Maya"), SECOND))],
+    ["makes up a name", () => (ai.disguise = wrote(DISGUISE.replace("baking and", "baking, Mark and"), SECOND))],
   ])("a disguise that %s is left out and the next one is used", async (_, change) => {
     const t = app();
     await seed(t);
@@ -347,7 +356,7 @@ describe("asking", () => {
     const t = app();
     await seed(t);
     sorted((x) => (x.startsWith("Starter") ? { choice: "pick" } : {}))();
-    ai.disguise = { posts: [DISGUISE] };
+    ai.disguise = wrote(DISGUISE);
     await ask(t);
     expect((await draft(t))!.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
     expect((await draft(t))!.three).toContain(DISGUISE);

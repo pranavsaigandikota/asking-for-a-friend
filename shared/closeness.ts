@@ -14,8 +14,8 @@ export function overlap(asked: string, text: string): number {
 }
 
 /**
- * Meaning decides, shared words nudge. On 42 practice searches (starters/practice.json) this put the right question
- * first 40 times. Giving meaning and words an equal say got 21 of the 32 longer ones.
+ * Meaning decides, shared words nudge. Giving both an equal say did much worse on the practice searches
+ * (starters/practice.json).
  */
 const NUDGE = 0.12;
 export const closeness = (similarity: number, asked: string, text: string) => similarity + NUDGE * overlap(asked, text);
@@ -26,7 +26,7 @@ export const closeness = (similarity: number, asked: string, text: string) => si
  */
 export const MODELS: Record<string, number> = {
   "nomic-embed-text": 0.66,
-  // Right one first on 37 of 40 practice searches and 15 of 19 fresh ones.
+  // Right one first on 37 of 42 practice searches and 16 of 20 fresh ones. All of them are in docs/results.md.
   "@cf/baai/bge-base-en-v1.5": 0.66,
 };
 /** The ones about the same thing, or none if even the first isn't. Without an embedding, a quarter of the words have to match. */

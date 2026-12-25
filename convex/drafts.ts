@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 import { ask, AiError, unchecked } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
-import { giveaways, hasName, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
-import { hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
+import { echoes, giveaways, hasName, isMash, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
 import { findDanger, hasContact, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf } from "../shared/tasks";
+import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, type Disguise } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -26,7 +26,7 @@ import { find, type Found } from "./search";
 const bySlug = (ctx: QueryCtx, slug: string) =>
   ctx.db.query("drafts").withIndex("by_slug", (q) => q.eq("slug", slug)).unique();
 
-type StartResult = { ok: true } | { ok: false; why: "short" | "long" | "private" | "limit_you" | "limit_all" | "busy" } | { ok: false; why: "danger"; kind: Danger };
+type StartResult = { ok: true } | { ok: false; why: "short" | "long" | "spam" | "private" | "limit_you" | "limit_all" | "busy" } | { ok: false; why: "danger"; kind: Danger };
 
 export const start = mutation({
   args: { slug: v.string(), secret: v.string(), text: v.string(), mature: v.boolean() },
@@ -39,6 +39,7 @@ export const start = mutation({
     if (kind) return { ok: false, why: "danger", kind };
     if (words(text).length < QUESTION_MIN_WORDS) return { ok: false, why: "short" };
     if (text.length > QUESTION_MAX) return { ok: false, why: "long" };
+    if (isMash(text)) return { ok: false, why: "spam" };
     if (hasContact(text)) return { ok: false, why: "private" };
     if (await bySlug(ctx, args.slug)) throw new Error("bad id");
     const limit = await take(ctx, "questions", owner);
@@ -80,11 +81,12 @@ export const get = query({
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, mine: disguisesIn(ready.three), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), post: helped ?? ready.closest ?? null } : null,
     };
   },
 });
 
+const swapsOf = (t: Three[number] | undefined) => (t && "mine" in t && t.swaps) || [];
 const disguisesIn = (three: Three) => three.flatMap((t, i) => ("mine" in t ? [i] : []));
 
 /**
@@ -289,12 +291,12 @@ export const work = internalAction({
   },
 });
 
-type Three = ({ post: Id<"posts"> } | { mine: string })[];
+type Three = ({ post: Id<"posts"> } | { mine: string; swaps?: Disguise["swaps"] })[];
 /** The three to pick from, and the closest question that already has answers. */
 async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
-  const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
+  const made: Made = { like: near, mine: new Map(), spare: new Map(), last: new Map() };
   let done = false;
   const making = disguised(typed, text, names, near, sorting, made).finally(() => (done = true));
   await Promise.race([making, wait(DISGUISE_MS)]);
@@ -312,7 +314,7 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
     const rest = pick(found.filter((c) => !posts.includes(c.id)).slice(0, 6), Math.max(0, 3 - posts.length - mine.length));
     const three: Three = [...posts, ...rest].map((post) => ({ post }));
     // One at a time into a random place, so nothing about the order gives them away.
-    for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one });
+    for (const one of mine.slice(0, 3 - three.length)) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, { mine: one[0], swaps: one[1] });
     // One alone would be no secret at all. Two still are, on a board with nothing else on it.
     if (three.length > 1) return { three, closest };
   }
@@ -321,10 +323,13 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /**
- * `spare` hides their problem too, but may ask for a slightly different decision. Still closer than a post about something
- * else. `last` has something in common with theirs, so it's easier to spot. It's only used when there's nothing better.
+ * `spare` hides their problem too, but may need slightly different advice, or it repeats a word of theirs. Still closer than
+ * a post about something else. `last` is about the same thing as theirs, so it's easier to spot. It's only used when there's
+ * nothing better.
  */
-type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string>; failed?: AiError };
+type Made = { like: Found[]; mine: Pile; spare: Pile; last: Pile; failed?: AiError };
+/** What each disguise says, with what became of their own facts in it. */
+type Pile = Map<string, Disguise["swaps"]>;
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
@@ -346,13 +351,15 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   };
   // Two sets at once, because some don't fit. One can fail or be late without losing the other.
   const write = async (lives: string[]) => {
-    const posts = await ask(env, disguiseTask(text, theirs, lives));
-    const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
-    const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
-    clean.forEach((p, i) => {
-      const same = kinds[i]!.choice === theirs.choice;
-      if (hides(theirs, kinds[i]!)) (same ? made.mine : made.spare).add(p);
-      else if (kinds[i]!.real) made.last.add(p);
+    const posts = await ask(env, disguiseTask(withoutCode(text), theirs, lives));
+    const clean = posts.filter(({ post: p }) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
+    const kinds = clean.length ? await ask(env, kindsTask(clean.map((c) => c.post))) : [];
+    clean.forEach(({ post, swaps }, i) => {
+      const good = fits(theirs, kinds[i]!) && !echoes(typed, post).length;
+      // They only see the list of changes once they've answered, but the same rules go for it.
+      const list = swaps.every((s) => isClean(s.theirs) && isClean(s.became) && !hasName(s.became)) ? swaps : [];
+      if (hides(theirs, kinds[i]!)) (good ? made.mine : made.spare).set(post, list);
+      else if (kinds[i]!.real) made.last.set(post, list);
     });
   };
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));
@@ -429,7 +436,7 @@ export const finish = internalMutation({
     topic,
     mature: v.boolean(),
     embedding: v.optional(v.array(v.float64())),
-    three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string() }))),
+    three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))) }))),
     closest: v.optional(v.id("posts")),
   },
   returns: v.null(),

@@ -221,7 +221,7 @@ a.words:focus-visible { outline: 0; }
 .words { font-size: 1.125em; line-height: 1.42; white-space: pre-line; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.875rem; font: 400 0.9375rem/1.4 "Gabarito Variable", system-ui, sans-serif; color: var(--soft, rgb(255 255 255 / 0.93)); }
 .by { margin-left: auto; }
-.vote { position: relative; display: inline-flex; align-items: center; margin-left: -0.35rem; border-radius: 99px; background: rgb(0 0 0 / 0.16); font-weight: 600; font-variant-numeric: tabular-nums; }
+.vote { position: relative; display: inline-flex; align-items: center; margin-left: -0.35rem; border-radius: 99px; background: rgb(0 0 0 / 0.07); font-weight: 600; font-variant-numeric: tabular-nums; }
 .vote > span { min-width: 1ch; padding: 0 0.4375rem; text-align: center; }
 .vote button { display: grid; place-items: center; width: 2.375rem; height: 2.25rem; padding: 0; border-radius: 99px; background: none; transition: transform 0.25s var(--settle), background 0.2s; }
 .vote button:hover:enabled { background: rgb(0 0 0 / 0.2); }
@@ -261,6 +261,12 @@ main > .post { animation: pour 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* The disguise turns into their own problem, next to what they said. */
 .mirror { display: grid; gap: 1.125rem; }
 @media (min-width: 40rem) { .mirror { grid-template-columns: 1fr 1fr; } }
+.swaps { grid-column: 1 / -1; background: var(--glass); border-radius: 24px 28px 22px 26px; padding: 0.875rem 1.25rem; }
+.swaps summary { cursor: pointer; font-weight: 600; }
+.swaps dl { display: grid; gap: 0.875rem; margin: 0.875rem 0; }
+.swaps dl div { display: grid; gap: 0.25rem 1.5rem; }
+.swaps dt, .swaps dd { display: grid; grid-template-columns: 4rem 1fr; gap: 0.75rem; margin: 0; overflow-wrap: anywhere; }
+@media (min-width: 40rem) { .swaps dl div { grid-template-columns: 1fr 1fr; } }
 .mirror section { display: grid; gap: 0.5rem; align-content: start; justify-items: start; min-width: 0; }
 .mirror h2 { font-size: 1rem; color: var(--quiet); }
 .turn { display: grid; width: 100%; padding: 0; background: none; text-align: left; border-radius: 30px 26px 34px 24px; }
@@ -283,12 +289,12 @@ main > .post { animation: pour 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .answers li:first-child { border-top: 0; }
 .arrived { animation: arrive 1.6s var(--settle); }
 @keyframes arrive { from { transform: translateY(-1.5rem); opacity: 0; } 30% { background: rgb(95 227 161 / 0.22); border-radius: 24px; } }
-.aloud { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
-.aloud svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.answers .aloud { min-width: 2.75rem; padding-inline: 0.75rem; }
-.aloud.waiting svg { animation: wait 0.9s ease-in-out infinite alternate; }
+.reader { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.reader svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.answers .reader { min-width: 2.75rem; padding-inline: 0.75rem; }
+.reader.waiting svg { animation: wait 0.9s ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: 0.35; } }
-.under .aloud { min-width: 9.75rem; }
+.under .reader { min-width: 9.75rem; }
 .answers li > p:first-child { transition: color 0.3s; }
 .reading > p:first-child { color: #9fd0ff; }
 .answers .credit { color: var(--quiet); }
@@ -373,6 +379,12 @@ form { display: grid; gap: 1.125rem; }
 .about { gap: 2.75rem; }
 .trailer { display: grid; gap: 0.75rem; justify-items: start; max-width: 52rem; }
 .trailer video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 24px 28px 22px 26px; }
+.kept h3 { margin: 0; font-size: 1.125rem; }
+.kept h2:focus { outline: 0; }
+.kept ul { margin-top: 0.5rem; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.foot { padding: 0 1rem 2rem; text-align: center; font-size: 0.9375rem; }
+.foot a { display: inline-block; padding: 0.625rem; color: var(--quiet); }
+.foot a:hover { color: var(--ink); }
 .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.75rem 2.25rem; }
 .points p { margin-top: 0.375rem; line-height: 1.5; max-width: 30rem; }
 .print { margin: 0; width: fit-content; font-size: clamp(2.125rem, 1.6rem + 1.7vw, 2.75rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; color: transparent; background-color: var(--a); background-clip: text; animation: flow 9s ease-in-out infinite alternate; }

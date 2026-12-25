@@ -154,7 +154,8 @@ function Trailer() {
   const [broke, setBroke] = useState(false);
   useEffect(() => {
     const el = video.current;
-    if (!el) return;
+    // Someone who turned motion off starts it themselves.
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.play().catch((error: unknown) => {
       if (!(error instanceof DOMException) || error.name !== "NotAllowedError") return;
       el.muted = true;
@@ -195,7 +196,18 @@ function Trailer() {
   );
 }
 
-export function About() {
+/** `at` is the part to open at, for links that go straight to it. */
+export function About({ at }: { at: string }) {
+  const kept = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (at !== "kept") return;
+    // After the page has gone to the top, as it does for every new page.
+    const timer = setTimeout(() => {
+      kept.current?.scrollIntoView();
+      kept.current?.querySelector("h2")?.focus({ preventScroll: true });
+    });
+    return () => clearTimeout(timer);
+  }, [at]);
   return (
     <main className="page about">
       <section>
@@ -242,6 +254,37 @@ export function About() {
           </Point>
         </div>
         <p className="quiet">Leave out anything that would point to you, since someone could still recognize a story. Answers come from strangers and aren't professional advice.</p>
+      </section>
+      <section ref={kept} className="kept">
+        <h2 tabIndex={-1}>What we keep and what we delete</h2>
+        <div className="points">
+          <div>
+            <h3>We keep</h3>
+            <ul>
+              <li>Questions and answers you post, until you delete them</li>
+              <li>The made up name you post with. It stays taken, so nobody else can post as you</li>
+              <li>Your votes and reports, so nobody counts twice</li>
+              <li>A scrambled code that shows a post is yours, so only you can change it</li>
+            </ul>
+          </div>
+          <div>
+            <h3>We delete</h3>
+            <ul>
+              <li>Anything you type and don't post, within a day</li>
+              <li>What you told yourself, within a day, or about a minute after you post</li>
+              <li>An answer that didn't pass the check, within a day</li>
+              <li>A post you delete, right away, with its answers and votes</li>
+            </ul>
+          </div>
+          <div>
+            <h3>We never save</h3>
+            <ul>
+              <li>Your real name, email or phone. We don't ask</li>
+              <li>Your internet address. We only use a scrambled code to stop spam, and it stops working the next day</li>
+              <li>The sound of your voice. It goes to AssemblyAI to be typed out and never to our server</li>
+            </ul>
+          </div>
+        </div>
       </section>
       <section>
         <h2>Why not Google, Reddit or a chat AI?</h2>

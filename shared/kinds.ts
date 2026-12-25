@@ -35,15 +35,39 @@ export const CHOICES = {
   cope: "how to handle their own feelings or habits",
   other: "anything else",
 } as const;
+/**
+ * What would fix it for the writer. The choice alone is too wide. "Say something or let it go" fits a trip you can't afford
+ * and a friend who uses up your supplies, and those need different advice.
+ */
+export const WANTS = {
+  pay_less: "pay less, or not pay for something",
+  get_back: "get back money or a thing that is theirs",
+  stop: "get someone to stop doing something that bothers the writer",
+  share: "get someone to do their part or put in as much as the writer",
+  safe: "keep someone from getting hurt",
+  out: "get out of something they said yes to or are expected to do",
+  better: "take something better, or go back to something, even if there's a catch",
+  quit: "help someone else decide to go on or stop",
+  honest: "be honest with someone, or hide what they really think",
+  own_up: "admit something they did, said or hid",
+  fair: "not take the blame, or be fair about who did what",
+  mend: "make things right with someone",
+  feel: "change their own habit or feeling",
+  other: "anything else",
+} as const;
 export type About = keyof typeof ABOUT;
 export type Choice = keyof typeof CHOICES;
+export type Want = keyof typeof WANTS;
 export const isAbout = (x: unknown): x is About => typeof x === "string" && x in ABOUT;
 export const isChoice = (x: unknown): x is Choice => typeof x === "string" && x in CHOICES;
+export const isWant = (x: unknown): x is Want => typeof x === "string" && x in WANTS;
 
-export type Kind = { about: About[]; choice: Choice; real: boolean };
+export type Kind = { about: About[]; choice: Choice; want: Want; real: boolean };
 
 /** A real post that is like theirs: the same decision, about something they have in common. "Anything else" can't promise that. */
 export const isLike = (a: Kind, b: Kind) => a.choice === b.choice && a.choice !== "other" && a.about.some((x) => b.about.includes(x));
+/** The same decision for the same reason, so the advice for one fits the other. */
+export const fits = (theirs: Kind, made: Kind) => made.choice === theirs.choice && made.want === theirs.want;
 /** Nothing in it would remind them of their own problem. */
 export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x));
 

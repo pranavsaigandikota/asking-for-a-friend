@@ -62,7 +62,7 @@ export const say = action({
     }).catch(() => null);
     const sound = response?.ok ? await response.arrayBuffer().catch(() => null) : null;
     if (sound?.byteLength) return sound;
-    await trouble(ctx, "aloud", null);
+    await trouble(ctx, "reader", null);
     return null;
   },
 });

@@ -123,7 +123,7 @@ export default defineSchema({
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
         /** The three questions to pick from. At least one is this person's own in disguise unless none was good enough, and all of them when nobody asked anything like it. */
-        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string() }))),
+        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))) }))),
         closest: v.optional(v.id("posts")),
       }),
     ),

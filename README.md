@@ -35,7 +35,7 @@ For the real thing, type something that's bugging you and press Ask. The last tw
 2. The question is checked for safety before anyone can see it
 3. You get three problems. Some can be real questions from the board that are close to yours. The rest are yours in disguise
 4. If you pick a real one, your answer goes up under that question and you get one more. That one is yours
-5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up
+5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
 If the AI can't hide yours well enough, the app says so.
@@ -45,7 +45,7 @@ If the AI can't hide yours well enough, the app says so.
 | Sponsor | What it does here | Where |
 |---|---|---|
 | Convex | The whole backend. Database, live updates, both kinds of search, daily limits, cleanup and hosting | [`convex/`](convex) |
-| AssemblyAI | Types what you say as you say it, and knows when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud in six voices | [`src/listen.ts`](src/listen.ts), [`src/aloud.tsx`](src/aloud.tsx), [`convex/voice.ts`](convex/voice.ts) |
+| AssemblyAI | Types what you say as you say it, and knows when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud in six voices | [`src/listen.ts`](src/listen.ts), [`src/ReadToMe.tsx`](src/ReadToMe.tsx), [`convex/voice.ts`](convex/voice.ts) |
 | Sentry | Tells me when something breaks on the page or the server, without anyone's words | [`src/report.ts`](src/report.ts), [`convex/report.ts`](convex/report.ts) |
 | Firecrawl | A backup. If the main AI is down or used up, its Parse tool does the safety check and the rewording | [`shared/ai.ts`](shared/ai.ts) |
 
@@ -77,23 +77,35 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Test | Result |
 |---|---|
 | New problems that ended in the reveal | 19 of 21 |
-| Disguises rated good | 13, and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly |
+| Disguises rated good | 13, and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly. [Why 6 were weak and what I changed](docs/results.md#why-six-were-weak) |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
-| Tests for the rules and the backend | 220 |
+| Trick questions, like hidden commands and nonsense | 7 of 10 went right. Two are fixed since. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
+| Tests for the rules and the backend | 228 |
+
+Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
 I also broke the parts of the page one at a time and cut the connection on my own computer. The rest kept working, your words stayed in the box, and it came back by itself. Talking was only tested with a computer voice so far.
 
-## Safety and privacy
+## What we keep and what we delete
+
+| We keep | We delete | We never save |
+|---|---|---|
+| Questions and answers you post, until you delete them | Anything you type and don't post, within a day | Your real name, email or phone |
+| The made up name you post with, so nobody else can post as you | What you told yourself, within a day or about a minute after you post | Your internet address. A scrambled code stops spam, and it stops working the next day |
+| Your votes and reports, so nobody counts twice | An answer that didn't pass the check, within a day | The sound of your voice. It goes from your browser to AssemblyAI and never to my server |
+| A scrambled code that shows a post is yours | A post you delete, right away, with its answers and votes | |
+
+The same list is at the bottom of every page in the app.
+
+## Safety
 
 * If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country
-* AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up
+* AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. The words go to Cloudflare for that, or to Firecrawl when Cloudflare is down
 * Three reports from different places hide a post. Mature posts are off until you say you're 18 or older
 * Names are cut down to one letter. Only a celebrity's full name can stay
-* Your sound goes straight from your browser to AssemblyAI. My server never gets it
-* What you tell yourself is never public, and anything you don't post is deleted within a day
+* What you tell yourself is never public
 * You can undo a post for 10 seconds, and edit or delete it any time with your private link
-* To stop spam I count how much comes from one connection. The address is never saved, only a scrambled code that stops working the next day
 
 ## What it can't do yet
 
@@ -121,6 +133,10 @@ npm run dev
 
 Run `npm run load-starters` to add the starter questions and `npm test` to run the tests. On Windows, `SET-KEYS.cmd` asks for the free AI keys and saves them on Convex. `npx convex run report:check` sends Sentry one test report.
 
-The 35 questions marked Starter are parts of real posts from Stack Exchange, with real answers. I only left some sentences out. Each one links to who wrote it and to its license, which is CC BY-SA. AI wrote the titles and summaries on them.
+## License
+
+The code is under the [MIT license](LICENSE).
+
+The 35 questions marked Starter and their answers are not. They're parts of real posts from Stack Exchange and stay under its CC BY-SA license. I only left some sentences out. Each one links to who wrote it and to its license. AI wrote the titles and summaries on them.
 
 The full story of how it was built is in [hackathon.md](hackathon.md).

@@ -12,7 +12,7 @@ import { mySecret } from "./ids";
 import { Invite } from "./Invite";
 import { Liquid } from "./Liquid";
 import type { Take } from "./listen";
-import { hush, useReading } from "./aloud";
+import { hush, useReading } from "./ReadToMe";
 import { Live } from "./Live";
 import { PlayIcon } from "./Mic";
 import { report } from "./report";
@@ -246,7 +246,7 @@ function useVoice(takes: Take[]) {
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, voice = [] }: { problem: string; disguise: string; advice: string; voice?: Take[] }) {
+export function Mirror({ problem, disguise, advice, swaps = [], voice = [] }: { problem: string; disguise: string; advice: string; swaps?: { theirs: string; became: string }[]; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
   const { heard, toggle } = useVoice(voice);
   const words = voice.flatMap((take) => take.words);
@@ -282,6 +282,24 @@ export function Mirror({ problem, disguise, advice, voice = [] }: { problem: str
           </button>
         )}
       </section>
+      {swaps.length > 0 && (
+        <details className="swaps">
+          <summary>See what AI changed</summary>
+          <dl>
+            {swaps.map(({ theirs, became }, i) => (
+              <div key={i}>
+                <dt>
+                  <span className="quiet">Yours</span> {theirs}
+                </dt>
+                <dd>
+                  <span className="quiet">Became</span> {became}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="quiet">The life is different. What you had to decide is the same.</p>
+        </details>
+      )}
     </div>
   );
 }
@@ -296,7 +314,7 @@ function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNul
         {all ? "We didn't find anyone who asked something like it, so AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} swaps={reveal.swaps} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
