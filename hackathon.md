@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T17:10:00Z
+- **Last updated:** 2026-12-25T17:45:00Z
 
 ## Partner evidence
 
@@ -25,13 +25,13 @@
 ## Log
 
 ### 2026-12-25 - before Git
-It started as a private tool where you pasted a problem. That was replaced by a public board where you help someone before you post.
+It started as a private tool where you pasted a problem. Now it's a public board where you help someone before you post.
 
 Asking checks for danger in code, then one AI call checks the question, picks a topic, finds names and suggests a title. Your own words are the default. Rewording only runs if you ask, and it's thrown away if a number or a fact changed. You get three similar problems, and one can be your own in disguise. You answer one, see what others said, pick a look and a name, and post (`convex/drafts.ts`, `shared/tasks.ts`, `shared/disguise.ts`, `src/Ask.tsx`).
 
 Settings has a switch for mature content. It was on by default at first. Posts, answers and summaries about things like sex, drugs, drinking or gambling get a Mature label from the AI and from a word list in code, and the server leaves them out for anyone who turned them off (`shared/safety.ts`, `src/mature.ts`, `convex/posts.ts`, `convex/answers.ts`).
 
-Questions can be voted up or down. Popular ones go on top, using a score that only changes when someone votes so the database can sort by it. Mature ones stay off the main page until they have 5 more upvotes than downvotes (`shared/rank.ts`, `convex/posts.ts`).
+Questions can be voted up or down. Popular ones go on top. Mature ones stay off the main page until they have 5 more upvotes than downvotes (`shared/rank.ts`, `convex/posts.ts`).
 
 Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help. Sex advice is fine (`shared/tasks.ts`, `src/Support.tsx`).
 
@@ -47,20 +47,20 @@ The new rules for what gets stopped were tried on qwen3-vl:8b-instruct with 51 q
 
 Search was measured and changed. Joining the meaning and word lists equally put the right question first in 21 of 32 practice searches. Going by meaning with a small nudge for shared words got 30 of 32, so it uses that (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
 
-Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`). 169 tests cover the rules and the backend (`tests/rules.test.ts`, `tests/app.test.ts`).
+Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`).
 
 A review of the code found 12 problems, and all are fixed now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
 
 ### 2026-12-25 - online
 The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The closest other ones only fill in when there aren't enough good disguises. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It took about 8 to 10 seconds then (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
-The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. If it takes longer than 5 seconds, a bigger model answers instead (`shared/ai.ts`).
+The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. After 5 seconds a bigger model takes over (`shared/ai.ts`).
 
 On the hosted search model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times (`shared/closeness.ts`).
 
-Vent mode was tried on the live page with a computer voice. The words came in as it talked and turned into a post in about 3 seconds. That test also found that Chrome never starts the microphone when the computer's speaker is stuck, so the app no longer asks for a speaker (`src/listen.ts`). It has not been tried with a real person's voice yet.
+Vent mode was tried on the live page with a computer voice, and it turned into a post in about 3 seconds. That test also found that Chrome never starts the microphone when the computer's speaker is stuck, so the app no longer asks for a speaker (`src/listen.ts`). It has not been tried with a real person's voice yet.
 
-Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right at first. After fixing both misses it got all 19 (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
+Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right, and all 19 after a fix (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
 
 ### 2026-12-25 - server reports
 Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too. It was at most 20 times an hour then and is 3 times an hour for each kind now. A test report from the live server was accepted (`convex/report.ts`, `convex/limits.ts`).
@@ -84,7 +84,7 @@ I opened my test reports in Sentry and found a city on them. Sentry works it out
 
 When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`). The line with the newest answer made the page too wide on phones and fits now (`src/styles.css`). If you hit a daily limit, the example is still offered (`src/Home.tsx`).
 
-`docs/sentry.md` has everything that's in a report. There are 208 tests.
+`docs/sentry.md` has everything that's in a report. There are 208 tests (`tests/`).
 
 ### 2026-12-25 - 9202dbc
 Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. I haven't timed it with the real AI yet (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
