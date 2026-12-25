@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { ask, AiError } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
 import { giveaways, hasName, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
-import { hides, isLike, setsOfLives } from "../shared/kinds";
+import { hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
@@ -247,20 +247,23 @@ const isClean = (s: string) => !hasContact(s) && !findDanger(s);
 export const work = internalAction({
   args: { id: v.id("drafts") },
   returns: v.null(),
-  handler: async (ctx, { id }) => {
+  handler: async (ctx, { id }): Promise<null> => {
     const draft = await ctx.runQuery(internal.drafts.read, { id });
     if (!draft || draft.step !== "working") return null;
+    // What kind of problem it is doesn't depend on the safety check, so both run at once and nobody waits for the second.
+    const sorting = ask(env, kindsTask([draft.text]));
+    const sorted = sorting.then(() => null, () => null);
     try {
       const checked = await sureOf(await ask(env, checkTask(draft.text)), (task) => ask(env, task));
       const { verdict, topic, names, famous } = checked;
       if (!passes(verdict)) {
         await ctx.runMutation(internal.drafts.halt, { id, stop: verdict });
-        return null;
+        return await sorted;
       }
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const found = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { three, closest, missing } = await pickThree(draft.text, text, names, found, vector !== null);
+      const { three, closest, missing } = await pickThree(draft.text, text, names, found, vector !== null, sorting);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -279,18 +282,18 @@ export const work = internalAction({
       await trouble(ctx, "question", e);
       if (!(e instanceof AiError)) throw e;
     }
-    return null;
+    return await sorted;
   },
 });
 
 type Three = ({ post: Id<"posts"> } | { mine: string })[];
 /** The three to pick from, and the closest question that already has answers. */
-async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
+async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
   const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
   let done = false;
-  const making = disguised(typed, text, names, near, made).finally(() => (done = true));
+  const making = disguised(typed, text, names, near, sorting, made).finally(() => (done = true));
   await Promise.race([making, wait(DISGUISE_MS)]);
   const until = Date.now() + LONGER_MS;
   while (!done && !made.mine.size && !made.spare.size && Date.now() < until) await Promise.race([making, wait(250)]);
@@ -323,14 +326,14 @@ type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<st
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
  */
-async function disguised(typed: string, text: string, names: string[], near: Found[], made: Made): Promise<void> {
+async function disguised(typed: string, text: string, names: string[], near: Found[], sorting: Promise<Kind[]>, made: Made): Promise<void> {
   // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
   const skip = (e: unknown) => {
     if (!(e instanceof AiError)) throw e;
     made.failed = e;
   };
   const alike = near.length ? ask(env, kindsTask(near.map((c) => c.text))).catch(skip) : undefined;
-  const [theirs] = (await ask(env, kindsTask([text])).catch(skip)) ?? [];
+  const [theirs] = (await sorting.catch(skip)) ?? [];
   if (!theirs) return;
   // From here on a real post has to be called alike before it counts.
   made.like = [];

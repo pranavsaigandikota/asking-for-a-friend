@@ -528,8 +528,9 @@ describe("safety", () => {
   test("a question is only ever stopped for danger, violence or hate", async () => {
     const t = app();
     await ask(t);
-    const { data: _, ...sent } = asked[0]!;
-    expect(sent.name).toBe("check");
+    // Sorting the problem doesn't wait for the safety check, but the disguises do.
+    expect(asked.slice(0, 2).map((a) => a.name).sort()).toEqual(["check", "kinds"]);
+    expect(asked.slice(2).map((a) => a.name)).toContain("disguise");
     expect(checkTask(ASKED).schema).toMatchObject({ properties: { verdict: { enum: ["ok", "danger", "harmful", "adult"] } } });
     for (const verdict of ["private", "spam", "off_topic"]) expect(checkTask(ASKED).read({ ...ai.check, verdict })).toBeNull();
   });
