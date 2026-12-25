@@ -194,7 +194,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
               id="ask"
               rows={3}
               maxLength={QUESTION_MAX}
-              placeholder={phone ? "Don't worry, there's no login needed." : "What's going on? Don't worry, there's no login. It's free and anonymous."}
+              placeholder={phone ? "Don't worry, there's no login needed." : "What's going on? Don't worry, there's no login."}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
