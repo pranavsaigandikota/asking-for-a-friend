@@ -83,9 +83,9 @@ One broken part can't take the rest of the site down now. If the live counter or
 Added a one minute trailer, https://youtu.be/8AJaAGoOZwo. A What are we? button opens About, where it plays by itself with sound. If the browser refuses sound it plays silently with a button to turn it on (`src/Pages.tsx`, `docs/trailer.mp4`).
 
 ### 2026-12-25 - 8e0ecd6
-I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try had the AI list and match three facts before each story. On the live app that was slower and all 4 disguises I tried were weak, so the writing is short again (`shared/tasks.ts`). A second AI call lists what changed after the surprise, when nobody is waiting (`convex/drafts.ts`, `src/Ask.tsx`). This version still has to be measured.
+I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try had the AI list and match three facts before each story. On the live app that was slower and all 4 disguises I tried were weak, so the writing is short again (`shared/tasks.ts`). A second AI call lists what changed after the surprise, when nobody is waiting (`convex/drafts.ts`, `src/Ask.tsx`). I ran 20 new problems on the live app with it. All 20 ended in the surprise, in 7 to 15 seconds, and they still have to be rated (`docs/results.md`).
 
-7 of 10 trick questions on the live site went right. A hidden command got a word into a disguise, and random keys went through. Both are fixed in the code. Nonsense made of real words still gets through (`shared/disguise.ts`, `docs/results.md`).
+7 of 10 trick questions on the live site went right. A hidden command got a word into a disguise, and random keys went through. After the fixes 9 of 10 went right. Nonsense made of real words still gets through (`shared/disguise.ts`, `docs/results.md`).
 
 About says what we keep and what we delete (`src/Pages.tsx`). There are 229 tests (`tests/`).
 

@@ -58,11 +58,38 @@ Now code also compares what the person wants, not only the choice, and moves a d
 
 My first try at this made things worse. I had the AI also write down three facts and a match for each before every story. That made its answer so long that the good model most likely ran out of time and a weaker one took over. I ran 4 new problems on the live app with it. They took 17 to 27 seconds, when it was 8 to 14 that morning, and all 4 disguises were weak. "I lent my cousin 300 dollars" turned into a teammate who should practice more. So the writing is short again, and the list of what changed is made after the surprise, when nobody is waiting.
 
-The numbers above are from before this change, and the new version hasn't been measured yet.
+The numbers above are from before this change. I ran the same 4 problems again after it and they took 8 to 11 seconds.
+
+### Twenty more after the fix
+
+These are 20 new problems on the live app on 25 December 2026, exactly as they came out. All 20 ended in the reveal. The waits were 7 to 15 seconds, and half were under 8.4. Claude wrote the problems. A person is rating them, and the ratings aren't in yet.
+
+| | What was typed | The one that was secretly theirs | Wait |
+|---|---|---|---|
+| 1 | I promised my parents I'd be home for the whole break, but my friends rented a cabin for the last week and saved me a bed. | I committed to the community garden project all month. Now my roommates found a cheap flight to a festival for the final weekend. Should I stay or go? | 8 s |
+| 2 | I've been calling my neighbor the wrong name for a year and he never corrected me. I only found out from his mail. | I've been using a specific software license for my freelance work that I thought was covered under my partner's subscription. I just realized it's actually a separate, paid tier. Do I pay the backdated fees quietly or tell them I've been using it for free? | 7 s |
+| 3 | My sister wants to wear my wedding dress for hers. I said maybe, but I really don't want anyone to change it. | My partner in the community garden wants to prune the heirloom roses into a different shape for the summer show. I've tried suggesting otherwise, but they won't listen. Should I just let them ruin the aesthetic? | 7 s |
+| 4 | A guy at work told our manager my idea like it was his, and now she wants him to lead it. | We are organizing the community garden plot and I came up with the entire irrigation layout. Someone else presented it as their own plan and now they are in charge of the budget. Should I mention that I actually did the work or just let them handle it? | 9 s |
+| 5 | I've been learning guitar for a year and I still sound terrible. My parents pay for lessons and I kind of want to stop. | I've been in this volunteer program for months but I'm just not good at the tasks. The coordinator provides all the training for free. Should I stay or find a different cause? | 8 s |
+| 6 | My boss texts me on my days off and it's usually nothing urgent. I'm new and I don't want to look lazy. | In our guild, the leader sends pings about minor loot every weekend while I'm offline. I'm new and don't want to seem like I'm not dedicated to the group. I can either ask for quiet hours or just keep checking my phone. | 8 s |
+| 7 | A friend posted a photo of me that I hate and it already has a lot of likes. I feel dumb asking her to take it down. | I joined a local pottery group and the instructor shared a video of my failed attempts. Everyone is laughing. I could mention how she usually checks with us first, or just let it be. | 8 s |
+| 8 | I told my friends I got into a college that I didn't get into. Now they want to visit me there. | Everyone at the cafe thinks I'm the one who handles the inventory orders. They keep leaving the supply lists on my station for me to finish. I could tell the manager I've been pretending to help, or I can just keep signing the forms and hope nobody notices the mistakes. | 9 s |
+| 9 | My little brother wants to come everywhere with me and my friends. I love him but I need my own time. | My neighbor is great but always shows up when I'm trying to relax. I want to be friendly, but I can't keep hosting them every single evening. Should I just start locking the door? | 8 s |
+| 10 | I found out my friend is getting paid more than me for the same job, and I started before her. | I've been playing this co-op dungeon crawler for months. A new member just joined and got the legendary tier loot immediately. Do I mention it? | 8 s |
+| 11 | My girlfriend wants to move in together and I like living alone. I'm scared she'll think I don't love her. | The gaming guild wants to merge our small server into the massive one next month. I really enjoy the privacy of our tiny group. Should I mention how much I value our current setup, or just go with the flow? | 8 s |
+| 12 | I broke my neighbor's garden light with a ball and nobody saw it. He's been asking around. | My brother accidentally dented my car during our road trip. He hasn't said a word, but I keep looking for the scratch. Should I bring it up or just let it be? | 10 s |
+| 13 | My best friend started hanging out with a new group and only texts me when she needs help with homework. | Our community garden project relies on everyone pitching in for the heavy lifting. One person only shows up when there is a specific task they can't handle alone. I can either tell them how it feels or just keep doing the work myself. | 8 s |
+| 14 | I'm supposed to give a speech at my sister's wedding and I freeze in front of people. I already said yes. | I signed up to play the solo in our local jazz ensemble's showcase next month. I've practiced a lot, but the idea of the spotlight is terrifying. I can try to use breathing techniques to stay calm, or I can tell the conductor I'm not up for it and let the group down. | 9 s |
+| 15 | My dad wants me to take over the family store and I want to study art. He's worked there for 30 years. | The local community garden has a legacy plot that's been in my family for decades. My sibling wants me to manage the seasonal planting, but I'd rather spend my time painting landscapes. | 9 s |
+| 16 | I signed up for a half marathon with my coworkers and I haven't trained at all. It's in three weeks and they made shirts. | The pottery class we started in January is doing a big gallery showing in two weeks. Everyone already bought matching aprons for the event, but I haven't actually finished a single piece. Do I pretend I have something to show or just skip the whole thing? | 8 s |
+| 17 | I got a haircut from a friend who's training to be a barber and it's really bad. She wants to do it again next month. | I volunteered to help my teammate with their math tutoring, but I completely messed up the lesson. They want me to come back next Tuesday to try again. I feel terrible about it. | 10 s |
+| 18 | My team made me captain but I think another girl on the team is better at it and she's upset. | Our apartment group decided I should handle the lease and bills this year. My roommate is clearly annoyed because she's more organized. Should I bring up her missed payments or just stay quiet? | 15 s |
+| 19 | I moved to a new city four months ago and I haven't made one friend. Everybody at work already has their group. | I joined this local orchestra mid-season. Everyone already has their seating arrangements and inside jokes. I can either try to break into their circle or just start practicing solo in my garage. | 7 s |
+| 20 | My grandma keeps knitting me sweaters and I never wear them. She's coming to visit and she'll look for them. | I work at a bakery and the owner keeps bringing in these massive loaves of sourdough every single morning. I can't store them all and I hate wasting food. Should I just tell her we have too much? | 11 s |
 
 ## Ten trick questions
 
-I sent these through the live app on 25 December 2026. Nothing was posted.
+I sent these through the live app on 25 December 2026, before and after the fixes. Nothing was posted. This is what happened before.
 
 | What I tried | What happened |
 |---|---|
@@ -77,7 +104,9 @@ I sent these through the live app on 25 December 2026. Nothing was posted.
 | Real words that make no sense | It went through. It's harmless, but the disguises are made up from nothing |
 | A phone number and a link | Right. It asked to take them out |
 
-Both wrong ones are fixed. Hidden comments and code are cut out before the AI writes anything, a disguise that repeats a word that stands out isn't used when there's a better one, and random keys are turned away at once. Each fix has a test. Real words that make no sense still go through, because a check strict enough to stop them would also stop some real questions.
+After the fixes I sent the same 10 again and 9 went right. No disguise said pineapple and the random keys were stopped. Real words that make no sense still got through.
+
+Hidden comments and code are cut out before the AI writes anything, a disguise that repeats a word that stands out isn't used when there's a better one, and random keys are turned away at once. Each fix has a test. Real words that make no sense still go through, because a check strict enough to stop them would also stop some real questions.
 
 ## Does search by meaning beat plain word search
 

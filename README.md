@@ -80,7 +80,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Disguises rated good | 13, and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly. [Why 6 were weak and what I changed](docs/results.md#why-six-were-weak) |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
-| Trick questions, like hidden commands and nonsense | 7 of 10 went right. Two are fixed since. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
+| Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
 | Tests for the rules and the backend | 229 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
