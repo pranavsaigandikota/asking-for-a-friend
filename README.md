@@ -23,7 +23,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote on 25 December 2026.
 
-For the real thing, type something that's bugging you and press Ask. It took 10 to 17 seconds to hide it when I timed 20 of them. Pick one and press Say it out loud. When you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It took 10 to 17 seconds to hide it when I timed 20 of them. I sped it up after that, and the two I timed since took 8 and 10. Pick one and press Say it out loud. When you find out it was yours, press Hear yourself say it.
 
 ## How it works
 

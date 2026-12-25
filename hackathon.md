@@ -87,7 +87,7 @@ When someone answers your question, a number shows up next to Yours and in the b
 `docs/sentry.md` has everything that's in a report.
 
 ### 2026-12-25 - 9202dbc
-Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. I haven't timed it with the real AI yet (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
+Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
 
 ### 2026-12-25 - b482d5a
 A real problem I found by running 30 searches at once on the live site. Only 11 worked. Everyone counts against the same daily limit, and Convex turned most of them away because they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
