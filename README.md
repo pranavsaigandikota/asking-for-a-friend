@@ -8,7 +8,7 @@ You help a stranger with their problem. Then you find out it was yours.
 
 [![Watch the trailer](docs/trailer.jpg)](docs/trailer.mp4)
 
-Press the picture to watch the one minute trailer. The voices in it are AI. The music is [Airport Lounge](https://incompetech.com) by Kevin MacLeod, shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Press the picture to watch the one minute trailer. The voices and the music in it are AI. I made the music with Google Gemini.
 
 Everyone gives better advice than they take. So before you can post what's bugging you, you get three problems and answer one. At least one of them is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
 
