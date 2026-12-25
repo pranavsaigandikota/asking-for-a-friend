@@ -35,7 +35,7 @@ Questions can be voted up or down. Popular ones go on top, using a score that on
 
 Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help. Sex advice is fine (`shared/tasks.ts`, `src/Support.tsx`).
 
-Every post has a private link to edit or delete it from anywhere. It's worked out from the post and its writer's code, so there's nothing extra to store. Changed words are checked before they replace the old ones (`convex/people.ts`, `convex/posts.ts`, `src/Thread.tsx`).
+Every post has a private link to edit or delete it from anywhere, worked out from the post and its writer's code. Changed words are checked before they replace the old ones (`convex/people.ts`, `convex/posts.ts`, `src/Thread.tsx`).
 
 Threads have answers, votes, reports and an AI summary that is rebuilt when an answer it used is deleted (`convex/answers.ts`, `convex/posts.ts`, `src/Thread.tsx`).
 
@@ -61,8 +61,6 @@ On the hosted search model the right question came first in 37 of 42 practice se
 Vent mode was tried on the live page with a computer voice. The words came in as it talked and turned into a post in about 3 seconds. That test also found that Chrome never starts the microphone when the computer's speaker is stuck, so the app no longer asks for a speaker (`src/listen.ts`). It has not been tried with a real person's voice yet.
 
 Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right at first. After fixing both misses it got all 19 (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
-
-The page has search and share tags, a share picture, `robots.txt` and a sitemap (`index.html`, `public/`).
 
 ### 2026-12-25 - server reports
 Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too. It was at most 20 times an hour then and is 3 times an hour for each kind now. A test report from the live server was accepted (`convex/report.ts`, `convex/limits.ts`).
@@ -90,3 +88,6 @@ When someone answers your question, a number shows up next to Yours and in the b
 
 ### 2026-12-25 - 9202dbc
 Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. I haven't timed it with the real AI yet (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
+
+### 2026-12-25 - b482d5a
+A real problem I found by running 30 searches at once on the live site. Only 11 worked. Everyone counts against the same daily limit, and Convex turned most of them away because they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
