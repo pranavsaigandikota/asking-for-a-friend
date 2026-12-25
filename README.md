@@ -15,9 +15,11 @@ Everyone gives better advice than they take. So before you can post what's buggi
 3. An answer is already filled in, so just press Send
 4. Read what you said next to whose problem it really was
 
+![The example on a phone. Someone picks a problem, presses Send, and the card turns over to show it was their own](docs/example.gif)
+
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote on 25 December 2026.
 
-For the real thing, type something that's bugging you and press Ask. It takes 10 to 17 seconds to hide it. Pick one and press Say it out loud. When you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It took 10 to 17 seconds to hide it when I timed 20 of them. Pick one and press Say it out loud. When you find out it was yours, press Hear yourself say it.
 
 ## How it works
 

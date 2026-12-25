@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T17:05:00Z
+- **Last updated:** 2026-12-25T17:10:00Z
 
 ## Partner evidence
 
@@ -45,11 +45,11 @@ Vent mode turns a ramble into a post. What was really said gets the safety check
 
 The new rules for what gets stopped were tried on qwen3-vl:8b-instruct with 51 questions I wrote and labeled, and all 51 came out right. Rewording kept every fact in 12 of 14, and the other two were thrown away (`shared/tasks.ts`).
 
-Search was measured and changed. Joining the meaning and word lists equally put the right question first in 21 of 32 practice searches. Going by meaning with a small nudge for shared words got 30 of 32, so that is what it uses. On 20 new searches run once in the app it was first 16 times and in the top three 19 times (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
+Search was measured and changed. Joining the meaning and word lists equally put the right question first in 21 of 32 practice searches. Going by meaning with a small nudge for shared words got 30 of 32, so it uses that (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
 
 Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`). 169 tests cover the rules and the backend (`tests/rules.test.ts`, `tests/app.test.ts`).
 
-A review of the code found 12 problems. 11 are fixed. The last one was measuring how close two questions have to be with the hosted model, which is done now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
+A review of the code found 12 problems, and all are fixed now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
 
 ### 2026-12-25 - online
 The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The closest other ones only fill in when there aren't enough good disguises. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It took about 8 to 10 seconds then (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
@@ -59,8 +59,6 @@ The app is on Convex with the free keys in place. The small AI model was spendin
 On the hosted search model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times (`shared/closeness.ts`).
 
 Vent mode was tried on the live page with a computer voice. The words came in as it talked and turned into a post in about 3 seconds. That test also found that Chrome never starts the microphone when the computer's speaker is stuck, so the app no longer asks for a speaker (`src/listen.ts`). It has not been tried with a real person's voice yet.
-
-Posting, undo, the edit link, delete, reports and the help pop up were all tried on the live page, and the test posts were removed.
 
 Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right at first. After fixing both misses it got all 19 (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
 
@@ -89,3 +87,6 @@ I opened my test reports in Sentry and found a city on them. Sentry works it out
 When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`). The line with the newest answer made the page too wide on phones and fits now (`src/styles.css`). If you hit a daily limit, the example is still offered (`src/Home.tsx`).
 
 `docs/sentry.md` has everything that's in a report. There are 208 tests.
+
+### 2026-12-25 - 9202dbc
+Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. I haven't timed it with the real AI yet (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
