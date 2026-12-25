@@ -5,6 +5,7 @@ import type { Id } from "../convex/_generated/dataModel";
 import { again } from "../shared/again";
 import { ANSWER_MAX, ANSWERS_IN_SUMMARY } from "../shared/limits";
 import { findDanger } from "../shared/safety";
+import { Aloud, hush, useReading, type Line } from "./aloud";
 import { Credit } from "./Card";
 import type { Take } from "./listen";
 import { Hearing, LISTENING, LISTENING_HERE, MicIcon, useEar } from "./Mic";
@@ -32,6 +33,12 @@ export function Summary({ thread }: { thread: Thread }) {
   );
 }
 
+/** Your own come first for you, so you see that it went through. */
+const inOrder = (thread: Thread) => [...thread.list.filter((a) => a.mine), ...thread.list.filter((a) => !a.mine)];
+/** What gets read out loud, in the order it's on the page. */
+const linesOf = (thread: Thread, most?: number): Line[] => inOrder(thread).slice(0, most).map((a) => ({ what: "answer", id: a.id, text: a.text }));
+export const allLines = (thread: Thread): Line[] => [{ what: "post", id: thread.id, text: [thread.title, thread.text].filter(Boolean).join(". ") }, ...linesOf(thread)];
+
 export function Answers({ thread, most }: { thread: Thread; most?: number }) {
   const vote = useMutation(api.answers.vote);
   const flag = useMutation(api.posts.report);
@@ -42,8 +49,9 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
   /** The ones that were there when they opened it. The rest came in while they watched. */
   const before = useRef<Set<string> | null>(null);
   before.current ??= new Set(thread.list.map((a) => a.id));
-  // Your own come first for you, so you see that it went through.
-  const list = [...thread.list.filter((a) => a.mine), ...thread.list.filter((a) => !a.mine)];
+  const lines = linesOf(thread, most);
+  const reading = useReading()?.id;
+  useEffect(() => hush, []);
   return (
     <ul className="answers">
       {thread.waiting.map((a) => (
@@ -61,10 +69,11 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
           )}
         </li>
       ))}
-      {list.slice(0, most).map((a) => (
-        <li key={a.id} className={before.current!.has(a.id) ? undefined : "arrived"}>
+      {inOrder(thread).slice(0, most).map((a, i) => (
+        <li key={a.id} className={[!before.current!.has(a.id) && "arrived", reading === a.id && "reading"].filter(Boolean).join(" ") || undefined}>
           <p>{a.text}</p>
           <div className="row">
+            <Aloud lines={lines.slice(i)} />
             {a.mine ? (
               <>
                 {a.mature && <span className="quiet">Mature</span>}

@@ -7,7 +7,7 @@ import { findDanger, hasContact, type Danger } from "../shared/safety";
 import { checkTask, passes, trueTask, ventTask } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
-import { action, env, internalMutation, query, type ActionCtx } from "./_generated/server";
+import { action, env, internalMutation, internalQuery, query, type ActionCtx } from "./_generated/server";
 import { take } from "./limits";
 import { ownerOf } from "./people";
 import { trouble } from "./report";
@@ -16,15 +16,56 @@ import { trouble } from "./report";
 export const ready = query({ args: {}, returns: v.boolean(), handler: async () => !!env.ASSEMBLYAI_API_KEY });
 
 export const admit = internalMutation({
-  args: { owner: v.string(), what: v.union(v.literal("voice"), v.literal("vents")) },
+  args: { owner: v.string(), what: v.union(v.literal("voice"), v.literal("vents"), v.literal("reads")) },
   handler: async (ctx, { owner, what }) => take(ctx, what, owner),
 });
 
 type Allowed = "ok" | "limit_you" | "limit_all" | "busy";
-const admitted = async (ctx: ActionCtx, secret: string, what: "voice" | "vents"): Promise<Allowed> => {
+const admitted = async (ctx: ActionCtx, secret: string, what: "voice" | "vents" | "reads"): Promise<Allowed> => {
   const owner = await ownerOf(secret);
   return await again(() => ctx.runMutation(internal.voice.admit, { owner, what }));
 };
+
+/** Every stranger gets their own voice, and it's the same one each time you listen. */
+const VOICES = ["aai-selena", "aai-peter", "aai-nancy", "aai-brayden", "aai-charlotte", "aai-arno"];
+const voiceOf = (id: string) => VOICES[[...id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) >>> 0, 7) % VOICES.length]!;
+
+/** Only what everyone can already read. */
+export const publicWords = internalQuery({
+  args: { post: v.optional(v.id("posts")), answer: v.optional(v.id("answers")) },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, args) => {
+    const answer = args.answer && (await ctx.db.get("answers", args.answer));
+    const id = args.answer ? answer?.post : args.post;
+    const post = id && (await ctx.db.get("posts", id));
+    if (post?.state !== "live" || (args.answer && answer?.state !== "live")) return null;
+    return answer ? answer.text : [post.title, post.text].filter(Boolean).join(". ");
+  },
+});
+
+/**
+ * Says a question or an answer out loud with AssemblyAI. The page sends which one, never the words, so nobody can make it
+ * say something else. The sound goes to the page and isn't kept. Null means the page should use the phone's own voice.
+ */
+export const say = action({
+  args: { secret: v.string(), post: v.optional(v.id("posts")), answer: v.optional(v.id("answers")) },
+  returns: v.union(v.bytes(), v.null()),
+  handler: async (ctx, { secret, ...which }): Promise<ArrayBuffer | null> => {
+    const key = env.ASSEMBLYAI_API_KEY;
+    const text = key && (await ctx.runQuery(internal.voice.publicWords, which));
+    if (!key || !text || (await admitted(ctx, secret, "reads")) !== "ok") return null;
+    const response = await fetch("https://tts.eu.assemblyai.com/v1/speech", {
+      method: "POST",
+      headers: { Authorization: key, "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice_id: voiceOf(which.answer ?? which.post ?? ""), encoding: "mp3", bit_rate: 48000, stream: false }),
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null);
+    const sound = response?.ok ? await response.arrayBuffer().catch(() => null) : null;
+    if (sound?.byteLength) return sound;
+    await trouble(ctx, "aloud", null);
+    return null;
+  },
+});
 
 type Pass = { token: string } | { why: "limit_you" | "limit_all" | "busy" };
 

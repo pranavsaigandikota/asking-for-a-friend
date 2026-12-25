@@ -14,6 +14,7 @@ export const VOTES_PER_BROWSER = 100;
 export const REPORTS_PER_BROWSER = 15;
 export const VOICE_PER_BROWSER = 15;
 export const VENTS_PER_BROWSER = 6;
+export const READS_PER_BROWSER = 60;
 /** One internet connection gets this many browsers' worth, because a dorm or a school can share one. */
 export const BROWSERS_PER_CONNECTION = 8;
 /**
@@ -30,6 +31,9 @@ export const SEARCHES_PER_MINUTE = 120;
 /** A free AssemblyAI account opens 5 a minute. One minute of talking costs about half a cent of its $50 credit. */
 export const VOICE_PER_MINUTE = 5;
 export const VOICE_PER_DAY = 200;
+/** Reading out loud. A free account takes 50 a minute. An answer costs about half a cent of the same credit. After these the phone's own voice does it. */
+export const READS_PER_MINUTE = 40;
+export const READS_PER_DAY = 600;
 /** Server error reports to Sentry. If the AI is down all day, this keeps it from filling the free account. */
 export const TROUBLES_PER_HOUR = 3;
 export const VOICE_SECONDS = 60;

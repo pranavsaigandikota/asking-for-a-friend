@@ -15,6 +15,7 @@ const RATES = {
   reportsEach: daily(max.REPORTS_PER_BROWSER),
   voiceEach: daily(max.VOICE_PER_BROWSER),
   ventsEach: daily(max.VENTS_PER_BROWSER),
+  readsEach: daily(max.READS_PER_BROWSER),
   questionsFrom: daily(max.QUESTIONS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   answersFrom: daily(max.ANSWERS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   searchesFrom: daily(max.SEARCHES_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
@@ -22,19 +23,24 @@ const RATES = {
   reportsFrom: daily(max.REPORTS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   voiceFrom: daily(max.VOICE_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   ventsFrom: daily(max.VENTS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
+  readsFrom: daily(max.READS_PER_BROWSER * max.BROWSERS_PER_CONNECTION),
   questions: daily(max.QUESTIONS_PER_DAY),
   answers: daily(max.ANSWERS_PER_DAY),
   searches: daily(max.SEARCHES_PER_DAY),
   voice: daily(max.VOICE_PER_DAY),
   vents: daily(max.VENTS_PER_DAY),
+  reads: daily(max.READS_PER_DAY),
   jobs: minutely(max.AI_JOBS_PER_MINUTE),
   // Searches have their own, so people typing can't stop people asking.
   lookups: minutely(max.SEARCHES_PER_MINUTE),
   talks: minutely(max.VOICE_PER_MINUTE),
+  readings: minutely(max.READS_PER_MINUTE),
   troubles: { kind: "fixed window", rate: max.TROUBLES_PER_HOUR, period: HOUR },
 } as const;
 const limits = new RateLimiter(components.rateLimiter, RATES);
-type Kind = "questions" | "answers" | "searches" | "votes" | "reports" | "voice" | "vents";
+type Kind = "questions" | "answers" | "searches" | "votes" | "reports" | "voice" | "vents" | "reads";
+/** The limit that keeps one minute from getting too busy. The rest share one, because they all use the main AI. */
+const BUSY: Partial<Record<Kind, keyof typeof RATES>> = { searches: "lookups", voice: "talks", reads: "readings" };
 type Limit = { name: keyof typeof RATES; key?: string; why: "limit_you" | "limit_all" | "busy" };
 
 /**
@@ -46,7 +52,7 @@ export async function take(ctx: MutationCtx, kind: Kind, owner: string): Promise
   const each: Limit[] = [{ name: `${kind}Each`, key: owner, why: "limit_you" }];
   if (from) each.push({ name: `${kind}From`, key: from, why: "limit_you" });
   const all: Limit[] =
-    kind === "votes" || kind === "reports" ? [] : [{ name: kind === "searches" ? "lookups" : kind === "voice" ? "talks" : "jobs", why: "busy" }, { name: kind, why: "limit_all" }];
+    kind === "votes" || kind === "reports" ? [] : [{ name: BUSY[kind] ?? "jobs", why: "busy" }, { name: kind, why: "limit_all" }];
   for (const { name, key, why } of [...each, ...all]) if (!(await limits.check(ctx, name, key ? { key } : {})).ok) return why;
   for (const { name, key } of [...each, ...all]) await limits.limit(ctx, name, { throws: true, ...(key ? { key } : {}) });
   return "ok";

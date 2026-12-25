@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import schema from "../convex/schema";
-import { BROWSERS_PER_CONNECTION, EDITS_PER_QUESTION, POPULAR_SCORE, QUESTIONS_PER_BROWSER, VENT_SECONDS, VENTS_PER_BROWSER, VOICE_PER_MINUTE, VOICE_SECONDS } from "../shared/limits";
+import { BROWSERS_PER_CONNECTION, EDITS_PER_QUESTION, POPULAR_SCORE, QUESTIONS_PER_BROWSER, READS_PER_BROWSER, VENT_SECONDS, VENTS_PER_BROWSER, VOICE_PER_MINUTE, VOICE_SECONDS } from "../shared/limits";
 import { PLAIN } from "../shared/style";
 import { ask as askAi } from "../shared/ai";
 import { checkTask } from "../shared/tasks";
@@ -759,6 +759,54 @@ describe("voice", () => {
     vi.stubEnv("ASSEMBLYAI_API_KEY", "wrong");
     vi.stubGlobal("fetch", async () => new Response("no", { status: 401 }));
     expect(await pass(t)).toEqual({ why: "busy" });
+  });
+});
+
+describe("reading out loud", () => {
+  const listen = () => {
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "very-secret");
+    const sent: { url: string; text: string; voice_id: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      sent.push({ url, ...JSON.parse(String(init.body)) });
+      return new Response(new Uint8Array([1, 2, 3]));
+    });
+    return sent;
+  };
+
+  test("says a public question and answer as they are, in a voice that stays the same", async () => {
+    const t = app();
+    const post = await posted(t);
+    await answer(t, post, BEN);
+    const { list, title, text } = await thread(t, post);
+    const sent = listen();
+    const sound = await t.action(api.voice.say, { secret: CAM, answer: list[0]!.id });
+    expect([...new Uint8Array(sound!)]).toEqual([1, 2, 3]);
+    await t.action(api.voice.say, { secret: DEE, answer: list[0]!.id });
+    await t.action(api.voice.say, { secret: CAM, post });
+    expect(sent.map((s) => s.text)).toEqual([list[0]!.text, list[0]!.text, `${title}. ${text}`]);
+    expect(sent[0]!.voice_id).toBe(sent[1]!.voice_id);
+    // AssemblyAI doesn't train on what goes to its servers in Europe.
+    for (const { url } of sent) expect(url).toContain("eu.assemblyai.com");
+  });
+
+  test("leaves it to the phone's voice when it isn't public, there's no key, it breaks or they had enough", async () => {
+    const t = app();
+    const post = await posted(t);
+    const say = (secret = CAM) => t.action(api.voice.say, { secret, post });
+    expect(await say()).toBeNull();
+    const sent = listen();
+    await t.run((ctx) => ctx.db.patch("posts", post, { state: "hidden" }));
+    expect(await say()).toBeNull();
+    expect(sent).toEqual([]);
+    await t.run((ctx) => ctx.db.patch("posts", post, { state: "live" }));
+    for (let i = 0; i < READS_PER_BROWSER; i++) {
+      expect(await say()).not.toBeNull();
+      if (i % 30 === 29) vi.advanceTimersByTime(60_000);
+    }
+    expect(await say()).toBeNull();
+    expect(sent).toHaveLength(READS_PER_BROWSER);
+    vi.stubGlobal("fetch", async () => new Response("no", { status: 500 }));
+    expect(await say(DEE)).toBeNull();
   });
 });
 

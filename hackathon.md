@@ -13,14 +13,14 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T17:59:00Z
+- **Last updated:** 2026-12-25T18:05:00Z
 
 ## Partner evidence
 
 - **Convex:** database, live queries on every page, vector and word search, scheduled checks, daily limits, cleanup and hosting (`convex/schema.ts`, `convex/drafts.ts`, `convex/live.ts`, `convex/search.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** only a backup. Its Parse tool checks and rewords posts when the main AI is off, busy or used up (`shared/ai.ts`, `convex/convex.config.ts`)
-- **Sentry:** errors from the page and the server with nothing anyone typed and no place in them. The rules are in `src/report.ts` and `convex/report.ts`. The page reports from `src/main.tsx`, `src/Home.tsx`, `src/Ask.tsx`, `src/Answers.tsx`, `src/Thread.tsx`, `src/Card.tsx`, `src/Mic.tsx`, `src/Vent.tsx`, `src/Toast.tsx`, `src/Invite.tsx` and `src/useSearch.ts`. The server reports from `convex/drafts.ts`, `convex/answers.ts`, `convex/posts.ts`, `convex/voice.ts` and `convex/numbers.ts`, and `convex/limits.ts` caps it
-- **AssemblyAI:** types what you say as you say it, in vent mode and in every answer. It also says when each word came, so the page can light up your own advice as you hear yourself say it. The server hands the browser a 15 second pass and the sound goes straight to AssemblyAI (`src/listen.ts`, `src/Mic.tsx`, `src/Answers.tsx`, `src/Ask.tsx`, `src/Vent.tsx`, `convex/voice.ts`)
+- **Sentry:** errors from the page and the server with nothing anyone typed and no place in them. The rules are in `src/report.ts` and `convex/report.ts`. The page reports from `src/main.tsx` and wherever something can fail, like `src/Ask.tsx`, `src/Mic.tsx` and `src/aloud.tsx`. The server reports from `convex/drafts.ts`, `convex/answers.ts`, `convex/posts.ts`, `convex/voice.ts` and `convex/numbers.ts`, and `convex/limits.ts` caps it
+- **AssemblyAI:** types what you say as you say it, in vent mode and in every answer. It also says when each word came, so the page can light up your own advice as you hear yourself say it. Its text to speech reads questions and answers out loud, a different voice for each stranger. The microphone sound goes straight to AssemblyAI (`src/listen.ts`, `src/aloud.tsx`, `src/Mic.tsx`, `src/Answers.tsx`, `src/Ask.tsx`, `src/Vent.tsx`, `convex/voice.ts`)
 
 ## Log
 
@@ -52,13 +52,13 @@ Added 35 starter questions with 100 real answers from Stack Exchange, each with 
 A review of the code found 12 problems, and all are fixed now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
 
 ### 2026-12-25 - online
-The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
+The three problems you pick from used to be the nearest posts plus one light rewrite of yours. They were easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text by topic and by what has to be decided, and code compares those. (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
 The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. After 5 seconds a bigger model takes over (`shared/ai.ts`).
 
 On the hosted search model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times (`shared/closeness.ts`).
 
-Vent mode was tried on the live page with a computer voice, and it turned into a post in about 3 seconds. That test also found that Chrome never starts the microphone when the computer's speaker is stuck, so the app no longer asks for a speaker (`src/listen.ts`). It has not been tried with a real person's voice yet.
+Vent mode was tried on the live page with a computer voice, and it turned into a post in about 3 seconds. It also found a case where Chrome never starts the microphone, and that's fixed (`src/listen.ts`). It has not been tried with a real person's voice yet.
 
 Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right, and all 19 after a fix (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
 
@@ -93,4 +93,7 @@ Sorting the problem used to wait for the safety check. Now both run at once. Wit
 A real problem I found by running 30 searches at once on the live site. Only 11 worked. Everyone counts against the same daily limit, and Convex turned most of them away because they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
 
 ### 2026-12-25 - 04784f8
-My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`). The box has less text on phones (`src/Home.tsx`). With the crowd fix live, 29 of 30 searches at once work on the real site. There are 210 tests (`tests/`).
+My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`). The box has less text on phones (`src/Home.tsx`). With the crowd fix live, 29 of 30 searches at once work on the real site.
+
+### 2026-12-25 - read out loud
+Every question and answer has a speaker button. It reads from there down and lights up the one it's on. The page only sends which one, so nobody can make it say something else. If AssemblyAI can't, the phone's own voice does it (`src/aloud.tsx`, `convex/voice.ts`). There are 212 tests (`tests/`).

@@ -4,7 +4,7 @@ import { env, internalAction, type ActionCtx } from "./_generated/server";
 import { mayTell } from "./limits";
 
 /** What gave up. These are our own fixed words, never anything a person typed. */
-export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "disguise" | "search" | "check";
+export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "aloud" | "disguise" | "search" | "check";
 /** "late" ran out of time, and "unfit" is when nothing the AI wrote was good enough to use. */
 const OURS = ["late", "unfit", "test"] as const;
 export type Why = AiProblem | (typeof OURS)[number] | "broke";

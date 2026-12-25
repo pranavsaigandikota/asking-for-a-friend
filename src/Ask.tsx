@@ -12,6 +12,7 @@ import { mySecret } from "./ids";
 import { Invite } from "./Invite";
 import { Liquid } from "./Liquid";
 import type { Take } from "./listen";
+import { hush, useReading } from "./aloud";
 import { Live } from "./Live";
 import { PlayIcon } from "./Mic";
 import { report } from "./report";
@@ -207,6 +208,7 @@ function Helped({ post, onPost }: { post: string; onPost: () => void }) {
 function useVoice(takes: Take[]) {
   const player = useRef<HTMLAudioElement | null>(null);
   const [heard, setHeard] = useState<number | null>(null);
+  const reading = useReading();
   const stop = () => {
     const was = player.current;
     player.current = null;
@@ -215,8 +217,12 @@ function useVoice(takes: Take[]) {
     setHeard(null);
   };
   useEffect(() => stop, []);
+  useEffect(() => {
+    if (reading) stop();
+  }, [reading]);
   function play(i = 0, before = 0) {
     stop();
+    hush();
     const take = takes[i];
     if (!take) return;
     const audio = new Audio(URL.createObjectURL(take.sound));

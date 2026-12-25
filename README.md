@@ -42,7 +42,7 @@ If the AI can't hide yours well enough, the app says so.
 | Sponsor | What it does here | Where |
 |---|---|---|
 | Convex | The database, live updates, both kinds of search, daily limits, cleanup and hosting | `convex/` |
-| AssemblyAI | Types what you say as you say it, and tells the page when each word was said so your own advice lights up as you hear it | `src/listen.ts`, `src/Mic.tsx`, `convex/voice.ts` |
+| AssemblyAI | Types what you say as you say it, and tells the page when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud, with a different voice for each stranger | `src/listen.ts`, `src/Mic.tsx`, `src/aloud.tsx`, `convex/voice.ts` |
 | Sentry | Tells me when something breaks on the page or the server, without anyone's words | `src/report.ts`, `convex/report.ts` |
 | Firecrawl | Only a backup. If the main AI is down or used up, its Parse tool does the safety check and the rewording | `shared/ai.ts` |
 
@@ -57,11 +57,11 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 * 19 of 20 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
 * On 20 new searches, going by meaning put the right question first 16 times. Plain word search did it 13 times
 * Talking was only tested with a computer voice so far
-* 209 tests cover the rules and the backend
+* 212 tests cover the rules and the backend
 
 ## What Sentry watches
 
-The page reports when asking, answering, posting, editing, deleting, voting, searching, talking or undoing fails. The server reports when it gives up on a check, a disguise, a summary, the search numbers or the pass for the microphone. Each kind of server failure can only report 3 times an hour.
+The page reports when asking, answering, posting, editing, deleting, voting, searching, talking or undoing fails. The server reports when it gives up on a check, a disguise, a summary, the search numbers, reading out loud or the pass for the microphone. Each kind of server failure can only report 3 times an hour.
 
 Private text never gets in. A page report is rebuilt from nothing and only gets the kind of error, one of my own fixed words like `ask_failed`, and the place in the code. The error message is dropped because it could hold something you typed. A server report is a fixed word and a time. [Here is everything in one of each](docs/sentry.md)
 
@@ -84,6 +84,7 @@ Posts about things like sex, drugs, drinking or gambling are marked Mature. They
 
 * Names are cut down to one letter. Only a celebrity's full name can stay
 * Your sound goes straight from your browser to AssemblyAI. My server never gets it. When you answer out loud, only that tab keeps a copy so you can hear it, and it's gone when you leave the page
+* When you press the speaker, AssemblyAI reads that question or answer. It only gets words that are already public, and the sound isn't kept
 * What you tell yourself is never public
 * Anything you don't post is deleted within a day
 * You can undo a post for 10 seconds, and edit or delete it any time with your private link

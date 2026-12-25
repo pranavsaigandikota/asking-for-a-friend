@@ -218,6 +218,7 @@ export function About() {
           <ul>
             <li>AI reads what you type to check that it's safe and find similar questions. Your words stay as they are unless you ask it to reword them.</li>
             <li>If you talk instead of typing, the sound goes from your browser to AssemblyAI to be turned into text. It never reaches our server. When you answer one of the three out loud, this tab also keeps the sound so you can hear yourself after. It's gone when you leave the page.</li>
+            <li>If you press the speaker, AssemblyAI reads that question or answer out loud. It only gets words that are already public, and we don't keep the sound.</li>
             <li>You can ask about almost anything. We only stop violence, hate and rage, and when someone sounds like they're in danger we point them to people who can help.</li>
             <li>
               Things like sex, drugs, drinking or gambling are marked Mature. They're off unless you say you're 18 or older and turn them on in <a href="#/settings">Settings</a>. Even then they only reach the main page when enough people upvote them.

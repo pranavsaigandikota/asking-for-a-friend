@@ -5,7 +5,8 @@ import type { Id } from "../convex/_generated/dataModel";
 import type { Card as Post } from "../convex/posts";
 import { again } from "../shared/again";
 import { POPULAR_SCORE } from "../shared/limits";
-import { AnswerBox, Answers, Summary, useThread } from "./Answers";
+import { Aloud } from "./aloud";
+import { allLines, AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { AnswerCount, Cards, Credit, lookClass, Vote } from "./Card";
 import { Dress } from "./Dress";
 import { mySecret, postKeyFor, postLink } from "./ids";
@@ -201,6 +202,7 @@ export function Thread({ id }: { id: string }) {
       </article>
 
       <div className="row under">
+        <Aloud lines={allLines(thread)} label="Read out loud" />
         {thread.hidden ? (
           <span className="quiet">Hidden after several reports. Only you can see it.</span>
         ) : thread.held ? (

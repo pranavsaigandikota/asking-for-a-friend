@@ -2,6 +2,7 @@ import { useAction, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../convex/_generated/api";
 import { VENT_SECONDS, VOICE_SECONDS } from "../shared/limits";
+import { hush } from "./aloud";
 import { mySecret } from "./ids";
 import type { Take } from "./listen";
 import { Liquid } from "./Liquid";
@@ -30,6 +31,8 @@ export function useEar({ most, vent = false, setText, onProblem, onTake }: Ear) 
   /** Adds to `already`, the words that are there now. */
   async function start(already: string) {
     const before = already.trim();
+    // Otherwise it would hear the page reading.
+    hush();
     setOn(true);
     onProblem(null);
     try {
