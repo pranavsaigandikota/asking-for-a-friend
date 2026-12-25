@@ -146,7 +146,8 @@ if (known("VITE_SENTRY_DSN")) say("   Already filled in, nothing to do.");
 const dsn = known("VITE_SENTRY_DSN") ? "" : await ask("   DSN: ", false);
 if (/^https:\/\/[0-9a-f]+@[\w.-]+\/\d+$/i.test(dsn)) {
   writeFileSync(LOCAL, [...local(), `VITE_SENTRY_DSN=${dsn}`, ""].join("\n"));
-  say("   Saved.");
+  // The server sends its own reports to the same place.
+  if (save("SENTRY_DSN", dsn)) say("   Saved.");
 } else if (dsn) say("   A DSN looks like https://letters@something.sentry.io/numbers. Skipped.");
 
 say("\n4. AssemblyAI. A Build Break partner. It lets people say their question instead of typing it.");

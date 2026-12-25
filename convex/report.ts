@@ -1,0 +1,66 @@
+import { v } from "convex/values";
+import { AiError, type AiProblem } from "../shared/ai";
+import { env, internalAction, type ActionCtx } from "./_generated/server";
+import { mayTell } from "./limits";
+
+/** What gave up. These are our own fixed words, never anything a person typed. */
+export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "check";
+export type Why = AiProblem | "broke" | "test";
+
+/**
+ * Builds what goes to Sentry when the server gives up on something: what failed, a one word reason and the time.
+ * No question, answer, name or address can be in it, because none of them are ever passed in.
+ */
+export function envelope(dsn: string, where: Where, why: Why, id: string, now: number): { url: string; key: string; body: string } | null {
+  let to: URL;
+  try {
+    to = new URL(dsn);
+  } catch {
+    return null;
+  }
+  const project = to.pathname.replace(/\//g, "");
+  if (to.protocol !== "https:" || !to.username || !/^\d+$/.test(project)) return null;
+  const event = {
+    event_id: id,
+    timestamp: now / 1000,
+    platform: "node",
+    level: "error",
+    logger: "convex",
+    tags: { code: `${where}_${why}`, side: "server" },
+    // One issue for each thing that can fail, however often it does.
+    fingerprint: ["server", where, why],
+    exception: { values: [{ type: "ServerGaveUp", value: `${where} ${why}` }] },
+  };
+  return {
+    url: `https://${to.host}/api/${project}/envelope/`,
+    key: to.username,
+    body: [{ event_id: id, sent_at: new Date(now).toISOString() }, { type: "event" }, event].map((line) => JSON.stringify(line)).join("\n"),
+  };
+}
+
+/**
+ * Tells Sentry the server gave up, so the AI being down or used up doesn't go unnoticed. It never throws and never
+ * waits long, so a report can't break or slow down what someone is doing. Returns whether Sentry took it.
+ */
+export async function trouble(ctx: ActionCtx, where: Where, error: unknown): Promise<boolean> {
+  const dsn = env.SENTRY_DSN;
+  if (!dsn) return false;
+  try {
+    if (!(await mayTell(ctx))) return false;
+    const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const out = envelope(dsn, where, error instanceof AiError ? error.code : error === "test" ? "test" : "broke", id, Date.now());
+    if (!out) return false;
+    const response = await fetch(out.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${out.key}, sentry_client=asking-for-a-friend/1` },
+      body: out.body,
+      signal: AbortSignal.timeout(3000),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** `npx convex run report:check` sends one test report and says whether Sentry took it. */
+export const check = internalAction({ args: {}, returns: v.boolean(), handler: (ctx) => trouble(ctx, "check", "test") });

@@ -13,16 +13,19 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T05:35:44Z
+- **Last updated:** 2026-12-25T15:48:27Z
 
 ## Partner evidence
 
 - **Convex:** database, live queries, vector and word search, scheduled checks, daily limits, cleanup and hosting (`convex/schema.ts`, `convex/drafts.ts`, `convex/search.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** backup AI that checks and rewords posts through Parse when the main one is off, busy or used up (`shared/ai.ts`, `convex/convex.config.ts`)
 - **AssemblyAI:** vent mode types what you say live for up to two minutes, then you post it as is or AI turns it into a post. You can also talk to answer someone. The server hands the browser a 15 second pass and the sound goes straight to AssemblyAI. (`convex/voice.ts`, `src/listen.ts`, `src/Vent.tsx`, `src/Mic.tsx`)
-- **Sentry:** error reports from the page with everything people typed removed (`src/report.ts`, `src/main.tsx`)
+- **Sentry:** error reports from the page with everything people typed removed, and reports from Convex when the AI or the microphone pass gives up, with a fixed word for what failed and why (`convex/report.ts`, `convex/drafts.ts`, `convex/answers.ts`, `convex/voice.ts`, `src/report.ts`)
 
 ## Log
+
+### 2026-12-25 - server reports
+Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too, at most 20 times an hour. A test report from the live server was accepted (`convex/report.ts`, `convex/limits.ts`).
 
 ### 2026-12-25 - online
 The three problems you pick from used to be the nearest posts plus one light rewrite of yours. Asking about a gift for a girl who is 8 gave a gift for a niece turning 7 next to two posts about something else, so it was easy to spot. Now a real post only shows up if it has the same decision in it and shares a topic with yours. The rest are your problem in other lives, like picking new tools or a big dinner for a garden club. If nobody asked anything like it, all three are yours, and the page says so after you answer. The AI sorts each text by topic and by what has to be decided, and code compares those, because asking the AI "would they notice?" got a yes for almost everything. It takes about 8 to 10 seconds (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).

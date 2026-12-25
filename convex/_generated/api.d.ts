@@ -14,6 +14,7 @@ import type * as drafts from "../drafts.js";
 import type * as limits from "../limits.js";
 import type * as people from "../people.js";
 import type * as posts from "../posts.js";
+import type * as report from "../report.js";
 import type * as search from "../search.js";
 import type * as starters from "../starters.js";
 import type * as voice from "../voice.js";
@@ -31,6 +32,7 @@ declare const fullApi: ApiFromModules<{
   limits: typeof limits;
   people: typeof people;
   posts: typeof posts;
+  report: typeof report;
   search: typeof search;
   starters: typeof starters;
   voice: typeof voice;

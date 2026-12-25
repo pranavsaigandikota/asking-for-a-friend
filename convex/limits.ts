@@ -1,8 +1,8 @@
-import { DAY, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
+import { DAY, HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { v } from "convex/values";
 import * as max from "../shared/limits";
 import { components } from "./_generated/api";
-import { internalMutation, type MutationCtx } from "./_generated/server";
+import { internalMutation, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { connectionOf } from "./people";
 
 const daily = (rate: number) => ({ kind: "fixed window", rate, period: DAY }) as const;
@@ -31,7 +31,8 @@ const RATES = {
   // Searches have their own, so people typing can't stop people asking.
   lookups: minutely(max.SEARCHES_PER_MINUTE),
   talks: minutely(max.VOICE_PER_MINUTE),
-};
+  troubles: { kind: "fixed window", rate: max.TROUBLES_PER_HOUR, period: HOUR },
+} as const;
 const limits = new RateLimiter(components.rateLimiter, RATES);
 type Kind = "questions" | "answers" | "searches" | "votes" | "reports" | "voice" | "vents";
 type Limit = { name: keyof typeof RATES; key?: string; why: "limit_you" | "limit_all" | "busy" };
@@ -50,6 +51,9 @@ export async function take(ctx: MutationCtx, kind: Kind, owner: string): Promise
   for (const { name, key } of [...each, ...all]) await limits.limit(ctx, name, { throws: true, ...(key ? { key } : {}) });
   return "ok";
 }
+
+/** Whether one more error report may go out this hour. */
+export const mayTell = async (ctx: ActionCtx): Promise<boolean> => (await limits.limit(ctx, "troubles")).ok;
 
 export const takeSearch = internalMutation({
   args: { owner: v.string() },

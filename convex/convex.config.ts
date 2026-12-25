@@ -14,6 +14,8 @@ const app = defineApp({
     AI_EMBEDDER: text,
     FIRECRAWL_API_KEY: text,
     ASSEMBLYAI_API_KEY: text,
+    // Where the server sends its own error reports. Not a secret, the page has the same address.
+    SENTRY_DSN: text,
   },
 });
 app.use(rateLimiter);

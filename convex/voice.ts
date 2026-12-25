@@ -9,6 +9,7 @@ import { internal } from "./_generated/api";
 import { action, env, internalMutation, query } from "./_generated/server";
 import { take } from "./limits";
 import { ownerOf } from "./people";
+import { trouble } from "./report";
 
 /** The page only shows the microphone when there's something to listen. */
 export const ready = query({ args: {}, returns: v.boolean(), handler: async () => !!env.ASSEMBLYAI_API_KEY });
@@ -44,7 +45,9 @@ export const pass = action({
       signal: AbortSignal.timeout(8000),
     }).catch(() => null);
     const token = response?.ok ? ((await response.json().catch(() => null)) as { token?: unknown } | null)?.token : null;
-    return typeof token === "string" ? { token } : { why: "busy" };
+    if (typeof token === "string") return { token };
+    await trouble(ctx, "voice", null);
+    return { why: "busy" };
   },
 });
 
@@ -72,6 +75,7 @@ export const shape = action({
         if (fits && (await ask(env, trueTask(vent, post)))) return { post };
       }
     } catch (e) {
+      await trouble(ctx, "vent", e);
       if (!(e instanceof AiError)) throw e;
     }
     return { why: "unshaped" };

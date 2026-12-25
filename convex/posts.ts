@@ -13,6 +13,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { take } from "./limits";
 import { connectionOf, ownerOf, postKey } from "./people";
+import { trouble } from "./report";
 import { look, stop, topic } from "./schema";
 
 /** What a browser may see. Owner codes, embeddings and report counts stay on the server. */
@@ -317,6 +318,7 @@ export const checkChange = internalAction({
       await ctx.runMutation(internal.posts.settleChange, { id, passed: { title, text, topic, mature, ...(vector ? { embedding: vector } : {}) } });
     } catch (e) {
       await ctx.runMutation(internal.posts.settleChange, { id, stop: "unchecked" });
+      await trouble(ctx, "edit", e);
       if (!(e instanceof AiError)) throw e;
     }
     return null;

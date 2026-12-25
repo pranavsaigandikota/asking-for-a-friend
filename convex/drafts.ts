@@ -16,6 +16,7 @@ import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
 import { checkSecret, ownerOf, today } from "./people";
 import { oneLine, saveVector, titleFor, unfit, type Unfit } from "./posts";
+import { trouble } from "./report";
 import { look, stop, topic } from "./schema";
 import { find, type Found } from "./search";
 
@@ -257,6 +258,7 @@ export const work = internalAction({
       });
     } catch (e) {
       await ctx.runMutation(internal.drafts.halt, { id, stop: "unchecked" });
+      await trouble(ctx, "question", e);
       if (!(e instanceof AiError)) throw e;
     }
     return null;
@@ -360,6 +362,7 @@ export const rewordNow = internalAction({
         if (await ask(env, keptTask(draft.ready, said))) good = said;
       }
     } catch (e) {
+      await trouble(ctx, "reword", e);
       if (!(e instanceof AiError)) throw e;
     } finally {
       await ctx.runMutation(internal.drafts.reworded, { id, ...(good ? { text: good } : {}) });
@@ -432,6 +435,7 @@ export const checkEdit = internalAction({
       }
     } catch (e) {
       await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "unchecked" });
+      await trouble(ctx, "edit", e);
       if (!(e instanceof AiError)) throw e;
     }
     return null;

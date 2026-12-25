@@ -12,6 +12,7 @@ import { env, internalAction, internalMutation, internalQuery, mutation, type Mu
 import { take } from "./limits";
 import { ownerOf } from "./people";
 import { countAnswers, lostAnswer } from "./posts";
+import { trouble } from "./report";
 import { stop } from "./schema";
 
 export type Refused = "short" | "long" | "danger" | "private" | "gone" | "limit_you" | "limit_all" | "busy";
@@ -102,6 +103,7 @@ export const check = internalAction({
         ...(!passes(verdict) ? { stop: verdict } : answers ? {} : { stop: "off_topic" as const }),
       });
     } catch (e) {
+      await trouble(ctx, "answer", e);
       if (!(e instanceof AiError)) throw e;
       await ctx.runMutation(internal.answers.settle, { id, stop: "unchecked" });
     }
@@ -169,6 +171,7 @@ export const summarise = internalAction({
       if (passes(verdict)) await ctx.runMutation(internal.answers.saveSummary, { post, text, mature: verdict === "adult" || isMature(text), used: found.answers.map((a) => a.id) });
     } catch (e) {
       // The old summary stays, and the next answer tries again.
+      await trouble(ctx, "summary", e);
       if (!(e instanceof AiError)) throw e;
     }
     return null;

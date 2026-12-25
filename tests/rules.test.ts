@@ -7,6 +7,7 @@ import { hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
+import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
 
 describe("safety phrases", () => {
@@ -260,4 +261,16 @@ describe("turning a vent into a post", () => {
   test("it comes back with capital letters and no dashes", () => {
     expect(ventTask("x").read({ post: "my sister took it \u2014 again. i'm so done. what would you do?" })).toBe("My sister took it, again. I'm so done. What would you do?");
   });
+});
+
+test("a server report is a fixed word and a time, sent to the project in the address", () => {
+  const out = envelope("https://abc123@o1.ingest.example.io/42", "question", "used_up", "f".repeat(32), Date.UTC(2026, 11, 25));
+  expect(out).toMatchObject({ url: "https://o1.ingest.example.io/api/42/envelope/", key: "abc123" });
+  const [head, kind, event] = out!.body.split("\n").map((line) => JSON.parse(line));
+  expect(head).toEqual({ event_id: "f".repeat(32), sent_at: "2026-12-25T00:00:00.000Z" });
+  expect(kind).toEqual({ type: "event" });
+  expect(Object.keys(event).sort()).toEqual(["event_id", "exception", "fingerprint", "level", "logger", "platform", "tags", "timestamp"]);
+  expect(event.tags).toEqual({ code: "question_used_up", side: "server" });
+  for (const bad of ["", "not an address", "http://abc@o1.ingest.example.io/42", "https://o1.ingest.example.io/42", "https://abc@o1.ingest.example.io/name"])
+    expect(envelope(bad, "answer", "busy", "1", 0)).toBeNull();
 });

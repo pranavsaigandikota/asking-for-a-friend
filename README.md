@@ -57,7 +57,7 @@ Firecrawl is the backup AI. If the first one is busy or used up for the day, Fir
 
 AssemblyAI runs vent mode. You press Vent and talk for up to two minutes while it types what you say. Then you can post it as is, or let AI turn it into a post. You read it and can change it before it goes anywhere. A post with a new number or a sentence you never said is thrown out. You can also talk instead of typing when you answer someone. The sound goes straight from your browser to AssemblyAI, and my server never gets it. Until its key is set, you can still open Vent and type.
 
-Sentry tells me when something breaks. Everything people typed is removed before a report is sent.
+Sentry tells me when something breaks, on the page or on the server. If the AI is down or used up for the day, Convex tells Sentry which part gave up and why in one or two words. Everything people typed is removed before a page report is sent, and a server report never has any of it to begin with.
 
 The main AI can be any server that speaks the OpenAI format. It's set up for the free models on Cloudflare.
 
