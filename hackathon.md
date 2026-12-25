@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T20:53:35Z
+- **Last updated:** 2026-12-25T22:00:44Z
 
 ## Partner evidence
 
@@ -89,6 +89,9 @@ I looked into the 6 weak disguises. Code only compared one wide label, and when 
 
 About says what we keep and what we delete (`src/Pages.tsx`).
 
-There are 20 categories now instead of 8. The home page shows the 9 trending ones, going by their hottest three questions, and the rest are under Misc. They're picked once a week by a cron (`convex/crons.ts`, `convex/posts.ts`, `shared/topics.ts`). There are 233 tests (`tests/`).
-
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. No real person has tried the microphone or rated the disguises yet.
+
+### 2026-12-25 - f0846b5
+Every question gets a tag when it's posted, and the tag decides its category. The AI picks it in the safety check it already does, so there's no extra call, and you can change it before you post (`shared/tasks.ts`, `convex/drafts.ts`, `src/Dress.tsx`). Misc is new, for what fits nowhere else (`shared/topics.ts`). I tried 20 categories first and went back, because it was too many.
+
+About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`). There are 231 tests (`tests/`).
