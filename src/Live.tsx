@@ -1,6 +1,6 @@
-import { useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
+import { useExtra } from "./Safe";
 
 /** A number that jumps when it changes while you're looking at it. */
 export function Count({ n }: { n: number }) {
@@ -24,7 +24,7 @@ const ago = (ms: number) => {
 const NEWS_MS = 9000;
 /** An answer that came in while this page was open. Never an old one, and nothing when nothing happened. */
 function useNews() {
-  const latest = useQuery(api.live.latest, {});
+  const latest = useExtra(api.live.latest, {});
   const [news, setNews] = useState<typeof latest>(null);
   /** The newest one that was already there. */
   const seen = useRef<number | null>(null);
@@ -49,7 +49,7 @@ function useNews() {
  */
 export function Live() {
   const news = useNews();
-  const now = useQuery(api.live.reveals, {});
+  const now = useExtra(api.live.reveals, {});
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
     setClock(Date.now());

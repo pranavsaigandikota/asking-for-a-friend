@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T18:05:00Z
+- **Last updated:** 2026-12-25T19:13:00Z
 
 ## Partner evidence
 
@@ -29,7 +29,7 @@ It started as a private tool where you pasted a problem. Now it's a public board
 
 Asking checks for danger in code, then one AI call checks the question, picks a topic, finds names and suggests a title. Your own words are the default. Rewording only runs if you ask, and it's thrown away if a number or a fact changed. You get three similar problems, and one can be your own in disguise. You answer one, see what others said, pick a look and a name, and post (`convex/drafts.ts`, `shared/tasks.ts`, `shared/disguise.ts`, `src/Ask.tsx`).
 
-Settings has a switch for mature content. It was on by default at first. Posts, answers and summaries about things like sex, drugs, drinking or gambling get a Mature label from the AI and from a word list in code, and the server leaves them out for anyone who turned them off (`shared/safety.ts`, `src/mature.ts`, `convex/posts.ts`, `convex/answers.ts`).
+Settings has a switch for mature content. Posts, answers and summaries about things like sex, drugs, drinking or gambling get a Mature label from the AI and from a word list in code, and the server leaves them out for anyone who turned them off (`shared/safety.ts`, `src/mature.ts`, `convex/posts.ts`, `convex/answers.ts`).
 
 Questions can be voted up or down. Popular ones go on top. Mature ones stay off the main page until they have 5 more upvotes than downvotes (`shared/rank.ts`, `convex/posts.ts`).
 
@@ -39,13 +39,13 @@ Every post has a private link to edit or delete it from anywhere, worked out fro
 
 Threads have answers, votes, reports and an AI summary that is rebuilt when an answer it used is deleted (`convex/answers.ts`, `convex/posts.ts`, `src/Thread.tsx`).
 
-A new post waits 12 seconds before anyone else can see it, so it can be undone, and undoing opens the draft again as it was. Reports can be taken back too. AI writes a new title when the story changed, in the same call as the safety check (`convex/drafts.ts`, `convex/posts.ts`, `src/Toast.tsx`).
+A new post waits 12 seconds before anyone else can see it, so it can be undone, and undoing opens the draft again as it was. AI writes a new title when the story changed, in the same call as the safety check (`convex/drafts.ts`, `convex/posts.ts`, `src/Toast.tsx`).
 
-Vent mode turns a ramble into a post. What was really said gets the safety check, so tidying it can't hide that someone needs help. While trying it on a small local model, it once made up a sentence and the AI fact check missed it, so code now throws out sentences built from words the person never said. (`convex/voice.ts`, `shared/disguise.ts`, `src/Vent.tsx`).
+Vent mode turns a ramble into a post. What was really said gets the safety check, so tidying it can't hide that someone needs help. On a small local model it once made up a sentence, so code now throws out sentences built from words you never said (`convex/voice.ts`, `shared/disguise.ts`, `src/Vent.tsx`).
 
 The new rules for what gets stopped were tried on qwen3-vl:8b-instruct with 51 questions I wrote and labeled, and all 51 came out right. Rewording kept every fact in 12 of 14, and the other two were thrown away (`shared/tasks.ts`).
 
-Search was measured and changed. Joining the meaning and word lists equally put the right question first in 21 of 32 practice searches. Going by meaning with a small nudge for shared words got 30 of 32, so it uses that (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
+Search goes by meaning with a small nudge for shared words. That put the right question first in 30 of 32 practice searches. Counting both the same only got 21 (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
 
 Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`).
 
@@ -54,7 +54,7 @@ A review of the code found 12 problems, and all are fixed now. Names people make
 ### 2026-12-25 - online
 The three problems you pick from used to be the nearest posts plus one light rewrite of yours. They were easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text by topic and by what has to be decided, and code compares those. (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
-The app is on Convex with the free keys in place. The small AI model was spending its whole limit on thinking before it answered, so that is turned off. After 5 seconds a bigger model takes over (`shared/ai.ts`).
+The small AI model spent its whole limit on thinking before it answered, so that is turned off. After 5 seconds a bigger model takes over (`shared/ai.ts`).
 
 On the hosted search model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times (`shared/closeness.ts`).
 
@@ -73,7 +73,7 @@ There's an example that runs in the page with no AI and no server, using three d
 I ran 21 new problems through the live app. 19 ended in the surprise. The AI was too slow or too strict on the other two, so now it waits longer when it has nothing and uses the best one it has. All of them are in `docs/results.md`, next to a test of search by meaning against plain word search.
 
 ### 2026-12-25 - f4eb686
-Talking is now the big button when you answer. Words land as you say them and the liquid moves with your voice. After the surprise you can hear yourself, and each word lights up when you get to it. The times come from AssemblyAI and the sound never leaves the tab (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`). Trying it with a computer voice showed that the first two seconds were lost while the line opened. Now they're kept and sent.
+Talking is now the big button when you answer. Words land as you say them and the liquid moves with your voice. After the surprise you can hear yourself, and each word lights up when you get to it. The times come from AssemblyAI and the sound never leaves the tab (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`). The first two seconds used to get lost while the line opened. Now they're kept and sent.
 
 When someone answers, every open home page says so, the number on the card jumps and new questions drop in (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
 
@@ -82,7 +82,7 @@ I opened my test reports in Sentry and found a city on them. Sentry works it out
 ### 2026-12-25 - 428186e
 "My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped. The other saying was stopped to be safe (`shared/safety.ts`, `shared/tasks.ts`).
 
-When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`). The line with the newest answer made the page too wide on phones and fits now (`src/styles.css`). If you hit a daily limit, the example is still offered (`src/Home.tsx`).
+When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`).
 
 `docs/sentry.md` has everything that's in a report.
 
@@ -90,10 +90,13 @@ When someone answers your question, a number shows up next to Yours and in the b
 Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
 
 ### 2026-12-25 - b482d5a
-A real problem I found by running 30 searches at once on the live site. Only 11 worked. Everyone counts against the same daily limit, and Convex turned most of them away because they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
+I ran 30 searches at once on the live site and only 11 worked. Everyone counts against the same daily limit, and they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
 
 ### 2026-12-25 - 04784f8
-My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`). The box has less text on phones (`src/Home.tsx`). With the crowd fix live, 29 of 30 searches at once work on the real site.
+My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`). With the crowd fix live, 29 of 30 searches at once work on the real site.
 
 ### 2026-12-25 - read out loud
-Every question and answer has a speaker button. It reads from there down and lights up the one it's on. The page only sends which one, so nobody can make it say something else. If AssemblyAI can't, the phone's own voice does it (`src/aloud.tsx`, `convex/voice.ts`). There are 212 tests (`tests/`).
+Every question and answer has a speaker button. It reads from there down and lights up the one it's on. The page only sends which one, so nobody can make it say something else. If AssemblyAI can't, the phone's own voice does it (`src/aloud.tsx`, `convex/voice.ts`).
+
+### 2026-12-25 - when something breaks
+One broken part can't take the rest of the site down now. If the live counter or the list fails, you can still ask, and it tries again by itself. With no connection it says so and keeps your words (`src/Safe.tsx`). Every check has a timer on the server, so nobody waits on one that died (`convex/late.ts`). If search by meaning is down it goes by words. Sentry gets its reports on the side (`convex/search.ts`, `convex/report.ts`). I broke the parts one at a time on my own computer to see it. Convex is still the one thing everything needs. There are 220 tests (`tests/`).

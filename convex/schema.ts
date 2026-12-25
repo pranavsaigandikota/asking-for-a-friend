@@ -4,7 +4,7 @@ import { EMBEDDING_SIZE } from "../shared/limits";
 import { COLORS, FLOWS, FONTS } from "../shared/style";
 import { TOPICS } from "../shared/topics";
 
-const oneOf = <T extends string>(names: readonly T[]) => v.union(...names.map((n) => v.literal(n)));
+export const oneOf = <T extends string>(names: readonly T[]) => v.union(...names.map((n) => v.literal(n)));
 export const topic = oneOf(TOPICS);
 export const look = v.object({ color: oneOf(COLORS), flow: oneOf(FLOWS), font: oneOf(FONTS) });
 /** Where a starter question or answer came from. The license asks for all of this. */
@@ -55,7 +55,7 @@ export default defineSchema({
     vector: v.optional(v.id("vectors")),
     edited: v.optional(v.boolean()),
     /** New words waiting for the check. The old ones stay up until then. */
-    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look })),
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, at: v.optional(v.number()) })),
     /** Why the last change didn't go through. */
     stop: v.optional(stop),
   })

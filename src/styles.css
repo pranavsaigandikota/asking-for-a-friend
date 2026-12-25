@@ -37,6 +37,7 @@ button { cursor: pointer; border: 0; }
 .top nav a:hover { color: var(--ink); }
 @media (max-width: 359px) { .top { gap: 0.5rem; padding-inline: 0.75rem; font-size: 0.9375rem; } .top nav { gap: 0.75rem; font-size: 0.875rem; } }
 .mark { font-weight: 600; white-space: nowrap; }
+.offline { margin: 0 auto; padding: 0.625rem clamp(1rem, 4vw, 2.5rem); max-width: 76rem; color: var(--quiet); font-size: 0.9375rem; }
 .page { padding: 1rem clamp(1rem, 4vw, 2.5rem) 5rem; max-width: 76rem; margin: auto; display: grid; gap: 1.5rem; align-content: start; overflow-x: clip; }
 .page > section { display: grid; gap: 1rem; }
 /* Without this, one long line that can't break makes the whole page wider than a phone. */

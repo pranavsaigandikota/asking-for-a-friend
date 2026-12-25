@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { find } from "../convex/search";
 import schema from "../convex/schema";
 import { BROWSERS_PER_CONNECTION, EDITS_PER_QUESTION, POPULAR_SCORE, QUESTIONS_PER_BROWSER, READS_PER_BROWSER, VENT_SECONDS, VENTS_PER_BROWSER, VOICE_PER_MINUTE, VOICE_SECONDS } from "../shared/limits";
 import { PLAIN } from "../shared/style";
@@ -80,6 +81,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 function app() {
@@ -88,7 +90,34 @@ function app() {
   return t;
 }
 type App = ReturnType<typeof app>;
-const settle = (t: App) => t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(1000));
+/** A second at a time while the AI could still be busy, then in big steps to the watch that runs two minutes later. */
+const settle = (t: App) => {
+  let left = ai.slow ? 60 : 20;
+  return t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(left-- > 0 ? 1000 : 60_000));
+};
+/** The same as Convex losing a check halfway: it was started, and nothing comes back. Returns how many there were. */
+const dies = (t: App, name: string) =>
+  t.run(async (ctx) => {
+    const jobs = (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.state.kind === "pending" && job.name.startsWith(name));
+    for (const job of jobs) await ctx.scheduler.cancel(job._id);
+    return jobs.length;
+  });
+/** Long enough for whatever was watching it. */
+async function later(t: App) {
+  vi.advanceTimersByTime(121_000);
+  await t.finishInProgressScheduledFunctions();
+}
+/** What Sentry is told from here on. */
+function listenIn(): string[] {
+  vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
+  const [pretend, told]: [typeof fetch, string[]] = [globalThis.fetch, []];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (!url.includes("sentry.test")) return pretend(url, init);
+    told.push(JSON.parse(String(init.body).split("\n")[2]!).tags.code);
+    return new Response("{}");
+  });
+  return told;
+}
 
 const starter = (n: number) => ({
   title: `Title ${n}`,
@@ -243,6 +272,7 @@ describe("asking", () => {
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (url.includes("sentry.test") ? (told.push(JSON.parse(String(init.body).split("\n")[2]!).tags.code), new Response("{}")) : new Response("no", { status: 500 })));
     const t = app();
     for (let i = 0; i < 6; i++) expect(await t.action(api.search.meaning, { text: `friend owes me money ${i}`, secret: ANA, mature: false })).toBeNull();
+    await settle(t);
     expect(told).toEqual(["search_broke", "search_broke", "search_broke"]);
     await ask(t);
     expect((await draft(t))!.stop).toBe("unchecked");
@@ -645,6 +675,125 @@ const seedOne = async (t: App) => {
   await seed(t, 1);
   return await t.run(async (ctx) => (await ctx.db.query("posts").withIndex("by_source_url", (q) => q.gt("source.url", "")).first())?._id);
 };
+
+describe("when one part dies, the rest goes on", () => {
+  const OTHER = "Something else entirely that I typed by hand here";
+
+  test("a question whose check died is handed back, and asking again works", async () => {
+    const t = app();
+    const told = listenIn();
+    await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
+    expect(await dies(t, "drafts:work")).toBe(1);
+    expect((await draft(t))!.step).toBe("working");
+    await later(t);
+    expect(await draft(t)).toMatchObject({ step: "stopped", stop: "unchecked" });
+    expect(await t.run(async (ctx) => (await ctx.db.query("drafts").first())!.text)).toBe("");
+    await settle(t);
+    expect(told).toEqual(["question_late"]);
+    await ask(t, ASKED, ANA, secretOf("again"));
+    expect((await draft(t, secretOf("again")))!.step).toBe("ready");
+  });
+
+  test("changed words whose check died can be posted again, and an old watch leaves the new try alone", async () => {
+    const t = app();
+    await ask(t);
+    expect(await publish(t, { text: OTHER })).toBe("checking");
+    await dies(t, "drafts:checkEdit");
+    await later(t);
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "unchecked", text: PUBLIC });
+    expect(await publish(t, { text: OTHER })).toBe("checking");
+    const id = (await t.run((ctx) => ctx.db.query("drafts").first()))!._id;
+    await t.mutation(internal.late.free, { about: { draft: id, edits: 1 } });
+    expect((await draft(t))!.step).toBe("posting");
+    await settle(t);
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ text: OTHER });
+  });
+
+  test("rewording that died can be tried again", async () => {
+    const t = app();
+    await ask(t);
+    const reword = () => t.mutation(api.drafts.reword, { slug: SLUG, secret: ANA });
+    await reword();
+    await dies(t, "drafts:rewordNow");
+    await later(t);
+    expect((await draft(t))!.reword!.step).toBe("failed");
+    await reword();
+    await settle(t);
+    expect((await draft(t))!.reword).toEqual({ step: "done", text: REWORDED });
+  });
+
+  test("an answer whose check died gets a second try by itself, and after that it's handed back and deleted", async () => {
+    const t = app();
+    const post = await posted(t);
+    const add = () => t.mutation(api.answers.add, { post, secret: BEN, text: "I would just tell them how it feels" });
+    await add();
+    await dies(t, "answers:check");
+    await later(t);
+    await settle(t);
+    expect(await thread(t, post)).toMatchObject({ answers: 1, waiting: [] });
+
+    await add();
+    for (let i = 0; i < 2; i++) {
+      expect((await thread(t, post)).waiting).toMatchObject([{ stop: null }]);
+      expect(await dies(t, "answers:check")).toBe(1);
+      await later(t);
+    }
+    expect((await thread(t, post)).waiting).toMatchObject([{ stop: "unchecked" }]);
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    await t.finishInProgressScheduledFunctions();
+    expect(await thread(t, post)).toMatchObject({ answers: 1, waiting: [] });
+  });
+
+  test("a change to a post whose check died leaves the old words up, and can be made again", async () => {
+    const t = app();
+    const id = await posted(t);
+    const change = () => t.mutation(api.posts.edit, { id, secret: ANA, title: TITLE, text: OTHER, look: PLAIN });
+    expect(await change()).toBe("checking");
+    await dies(t, "posts:checkChange");
+    expect(await change()).toBe("busy");
+    await later(t);
+    expect(await thread(t, id, ANA)).toMatchObject({ text: PUBLIC, checking: false, stop: "unchecked" });
+    expect(await change()).toBe("checking");
+    await settle(t);
+    expect(await thread(t, id, ANA)).toMatchObject({ text: OTHER, stop: null });
+  });
+
+  test("when the numbers behind search hang, asking goes on by words alone", async () => {
+    const t = app();
+    await seed(t);
+    const told = listenIn();
+    const pretend = globalThis.fetch;
+    // Only gives up when it's told to, like a server that never answers.
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+      url.endsWith("/embeddings") ? new Promise((_, no) => init.signal!.addEventListener("abort", () => no(new Error("late")))) : pretend(url as never, init));
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(), ms);
+      return stop.signal;
+    });
+    await ask(t);
+    expect((await draft(t))!.step).toBe("ready");
+    expect((await draft(t))!.three).toHaveLength(3);
+    expect(told).toContain("search_broke");
+  });
+
+  test("when searching by meaning is down, asking and searching go on by words alone", async () => {
+    const load = vi.fn(async () => [{ vector: null, card: { id: "a", text: "my friend borrows my car", answers: 1, at: 0 } }]);
+    const broken = { vectorSearch: () => Promise.reject(new Error("down")), runQuery: load, scheduler: { runAfter: vi.fn() } };
+    const { found, byMeaning } = await find(broken as never, "someone borrows my car", [1, 0], true);
+    expect([found.length, byMeaning]).toEqual([1, false]);
+  });
+
+  test("Sentry being down changes nothing for the person asking", async () => {
+    vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
+    const pretend = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => (url.includes("sentry.test") || url.endsWith("/embeddings") ? Promise.reject(new Error("down")) : pretend(url, init)));
+    const t = app();
+    await seed(t);
+    await ask(t);
+    expect((await draft(t))!.step).toBe("ready");
+  });
+});
 
 describe("undo", () => {
   test("a new post waits, and undoing brings the whole draft back", async () => {
@@ -1312,4 +1461,5 @@ test("each browser gets a few questions a day, and others aren't affected", asyn
   for (let i = 0; i < QUESTIONS_PER_BROWSER; i++) expect(await ask(t, ASKED, ANA, secretOf(`s${i}`))).toEqual({ ok: true });
   expect(await ask(t, ASKED, ANA, secretOf("more"))).toEqual({ ok: false, why: "limit_you" });
   expect(await ask(t, ASKED, BEN, secretOf("ben1"))).toEqual({ ok: true });
-});
+  // It asks more than twenty times.
+}, 20_000);

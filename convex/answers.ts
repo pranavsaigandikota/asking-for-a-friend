@@ -9,6 +9,7 @@ import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
+import { watch } from "./late";
 import { take } from "./limits";
 import { ownerOf } from "./people";
 import { countAnswers, lostAnswer } from "./posts";
@@ -33,6 +34,7 @@ export async function addAnswer(ctx: MutationCtx, post: Id<"posts">, owner: stri
   const id = await ctx.db.insert("answers", { post, text, owner, state: "checking", mature: false, helpful: 0, notHelpful: 0, reports: 0 });
   // Only the id is passed on. The scheduler keeps its arguments for days, so text must not go in them.
   await ctx.scheduler.runAfter(0, internal.answers.check, { id });
+  await watch(ctx, { answer: id, again: true });
   return null;
 }
 
@@ -103,9 +105,9 @@ export const check = internalAction({
         ...(!passes(verdict) ? { stop: verdict } : answers ? {} : { stop: "off_topic" as const }),
       });
     } catch (e) {
+      await ctx.runMutation(internal.answers.settle, { id, stop: unchecked(e) });
       await trouble(ctx, "answer", e);
       if (!(e instanceof AiError)) throw e;
-      await ctx.runMutation(internal.answers.settle, { id, stop: unchecked(e) });
     }
     return null;
   },

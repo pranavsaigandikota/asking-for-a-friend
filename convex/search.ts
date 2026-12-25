@@ -8,14 +8,15 @@ import { action, env, query, type ActionCtx } from "./_generated/server";
 import { numbersFor } from "./numbers";
 import { ownerOf } from "./people";
 import { card, wordMatches, type Card } from "./posts";
+import { trouble } from "./report";
 
 export type Found = Card & { score: number };
 
-/** Top 24 by meaning and top 16 by words, closest first. Works on words alone when there's no embedding. */
-export async function find(ctx: ActionCtx, text: string, vector: number[] | null, mature: boolean, notBy?: string): Promise<Found[]> {
-  const byMeaning = vector
-    ? await ctx.vectorSearch("vectors", "meaning", { vector, limit: 24, filter: (q) => q.eq("embedder", env.AI_EMBEDDER ?? "") })
-    : [];
+/** Top 24 by meaning and top 16 by words, closest first. Works on words alone when there's no embedding, or when searching by meaning is down. */
+export async function find(ctx: ActionCtx, text: string, vector: number[] | null, mature: boolean, notBy?: string): Promise<{ found: Found[]; byMeaning: boolean }> {
+  const nearest = vector && (await ctx.vectorSearch("vectors", "meaning", { vector, limit: 24, filter: (q) => q.eq("embedder", env.AI_EMBEDDER ?? "") }).catch(() => null));
+  if (vector && !nearest) await trouble(ctx, "search", null);
+  const byMeaning = nearest ?? [];
   const near = new Map<string | null, number>(byMeaning.map((m) => [m._id, m._score]));
   // A word match that isn't among the nearest can't be nearer than the last of them.
   const last = byMeaning.at(-1)?._score ?? 0;
@@ -25,10 +26,11 @@ export async function find(ctx: ActionCtx, text: string, vector: number[] | null
     mature,
     ...(notBy ? { notBy } : {}),
   });
-  return found.map(({ vector, card }) => ({ ...card, score: closeness(near.get(vector) ?? last, text, card.text) })).sort((a, b) => b.score - a.score);
+  const scored = found.map(({ vector, card }) => ({ ...card, score: closeness(near.get(vector) ?? last, text, card.text) })).sort((a, b) => b.score - a.score);
+  return { found: scored, byMeaning: nearest !== null };
 }
 const bare = ({ score: _, ...card }: Found): Card => card;
-const close = (found: Found[], vector: number[] | null) => closeOnes(found, vector ? (env.AI_EMBEDDER ?? null) : null);
+const close = (found: Found[], byMeaning: boolean) => closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null);
 
 /** `close` is false when nobody has asked this yet, and then the posts are only the nearest there are. */
 export type Results = { close: boolean; posts: Card[] };
@@ -51,8 +53,10 @@ export const meaning = action({
     if (!text || !(await again(() => ctx.runMutation(internal.limits.takeSearch, { owner })))) return null;
     const vector = await numbersFor(ctx, text);
     if (!vector) return null;
-    const found = await find(ctx, text, vector, args.mature);
-    const same = close(found, vector);
+    const { found, byMeaning } = await find(ctx, text, vector, args.mature);
+    // The page has the word matches already.
+    if (!byMeaning) return null;
+    const same = close(found, byMeaning);
     return { close: same.length > 0, posts: (same.length ? same.slice(0, 9) : found.slice(0, 3)).map(bare) };
   },
 });
@@ -63,7 +67,7 @@ export const like = action({
   handler: async (ctx, { id, mature }): Promise<Card[]> => {
     const post = await ctx.runQuery(internal.posts.vectorOf, { id });
     if (!post || (post.mature && !mature)) return [];
-    const found = await find(ctx, post.text, post.embedding, mature);
-    return close(found.filter((f) => f.id !== id), post.embedding).slice(0, 4).map(bare);
+    const { found, byMeaning } = await find(ctx, post.text, post.embedding, mature);
+    return close(found.filter((f) => f.id !== id), byMeaning).slice(0, 4).map(bare);
   },
 });

@@ -11,6 +11,7 @@ import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { watch } from "./late";
 import { take } from "./limits";
 import { numbersFor } from "./numbers";
 import { connectionOf, ownerOf, postKey } from "./people";
@@ -288,8 +289,9 @@ export const edit = mutation({
     // It costs the same AI as asking, so it counts as one.
     const limit = await take(ctx, "questions", post.owner!);
     if (limit !== "ok") return limit;
-    await ctx.db.patch("posts", post._id, { stop: undefined, pending: { ...(title ? { title } : {}), text, look: args.look } });
+    await ctx.db.patch("posts", post._id, { stop: undefined, pending: { ...(title ? { title } : {}), text, look: args.look, at: Date.now() } });
     await ctx.scheduler.runAfter(0, internal.posts.checkChange, { id: post._id });
+    await watch(ctx, { post: post._id, at: Date.now() });
     return "checking";
   },
 });

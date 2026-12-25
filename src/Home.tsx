@@ -15,6 +15,7 @@ import { mySecret, newId } from "./ids";
 import { MicIcon } from "./Mic";
 import { useMature } from "./mature";
 import { report } from "./report";
+import { Safe } from "./Safe";
 import { saveTyped, SAY, typedBefore } from "./say";
 import { Support, type Help } from "./Support";
 import { useSearch } from "./useSearch";
@@ -224,20 +225,24 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
             <a className="small" href="#/example">
               Just looking? Try an example
             </a>
-            <Live />
+            <Safe part="live">
+              <Live />
+            </Safe>
           </div>
         )}
       </section>
 
       {typing ? (
         <section aria-live="polite">
-          <h2>{found.close ? "People asked something like this" : found.posts.length ? "Nobody has asked this yet. These come closest." : "Nobody has asked this yet"}</h2>
+          <h2>{found.looking ? "Looking for something like this" : found.close ? "People asked something like this" : found.posts.length ? "Nobody has asked this yet. These come closest." : "Nobody has asked this yet"}</h2>
           <Cards posts={found.posts} />
         </section>
       ) : (
         <section>
           <Topics topic={topic} />
-          <Feed key={topic ?? "all"} topic={topic} />
+          <Safe part="feed" at={topic ?? "all"} instead={<p className="quiet">The questions didn't load, so we're trying again. You can still ask yours.</p>}>
+            <Feed key={topic ?? "all"} topic={topic} />
+          </Safe>
         </section>
       )}
     </main>

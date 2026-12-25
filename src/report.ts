@@ -62,13 +62,17 @@ const load = () =>
       beforeSend: scrub,
     });
     return Sentry;
+  }).catch((error: unknown) => {
+    // The next report tries to fetch it again.
+    sentry = null;
+    throw error;
   }));
 
 export function startReports() {
-  if (dsn) addEventListener("load", () => setTimeout(() => void load(), 1500), { once: true });
+  if (dsn) addEventListener("load", () => setTimeout(() => void load().catch(() => {}), 1500), { once: true });
 }
 
 /** `code` is one of our own fixed words, never something a person typed. */
 export function report(code: string, error?: unknown) {
-  if (dsn) void load().then((Sentry) => Sentry.captureException(error ?? new Error(code), { tags: { code } }));
+  if (dsn) load().then((Sentry) => Sentry.captureException(error ?? new Error(code), { tags: { code } }), () => {});
 }

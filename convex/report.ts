@@ -1,13 +1,17 @@
 import { v } from "convex/values";
-import { AiError, type AiProblem } from "../shared/ai";
-import { env, internalAction, type ActionCtx } from "./_generated/server";
+import { AiError } from "../shared/ai";
+import { internal } from "./_generated/api";
+import { env, internalAction, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { mayTell } from "./limits";
+import { oneOf } from "./schema";
 
 /** What gave up. These are our own fixed words, never anything a person typed. */
-export type Where = "question" | "answer" | "summary" | "reword" | "edit" | "vent" | "voice" | "aloud" | "disguise" | "search" | "check";
+const WHERE = ["question", "answer", "summary", "reword", "edit", "vent", "voice", "aloud", "disguise", "search", "check"] as const;
+export type Where = (typeof WHERE)[number];
 /** "late" ran out of time, and "unfit" is when nothing the AI wrote was good enough to use. */
 const OURS = ["late", "unfit", "test"] as const;
-export type Why = AiProblem | (typeof OURS)[number] | "broke";
+const WHY = ["off", "used_up", "busy", "unreadable", "broke", ...OURS] as const;
+export type Why = (typeof WHY)[number];
 const whyOf = (error: unknown): Why => (error instanceof AiError ? error.code : (OURS.find((why) => why === error) ?? "broke"));
 
 /**
@@ -48,28 +52,33 @@ export function envelope(dsn: string, where: Where, why: Why, id: string, now: n
 const isLocal = (address: string) => /\/\/(127\.0\.0\.1|localhost)\b/.test(address);
 
 /**
- * Tells Sentry the server gave up, so the AI being down or used up doesn't go unnoticed. It never throws and never
- * waits long, so a report can't break or slow down what someone is doing. Returns whether Sentry took it.
+ * Tells Sentry the server gave up, so the AI being down or used up doesn't go unnoticed. It's sent on its own, so Sentry
+ * being slow or down can't hold up or break what someone is doing.
  */
-export async function trouble(ctx: ActionCtx, where: Where, error: unknown): Promise<boolean> {
-  const dsn = env.SENTRY_DSN;
-  if (!dsn) return false;
-  try {
-    if (!(await mayTell(ctx, where))) return false;
+export const tell = async (ctx: Pick<ActionCtx | MutationCtx, "scheduler">, where: Where, why: Why): Promise<void> => {
+  if (env.SENTRY_DSN) await ctx.scheduler.runAfter(0, internal.report.send, { where, why });
+};
+/** The same from an action, where a report that can't be sent is dropped. */
+export const trouble = (ctx: ActionCtx, where: Where, error: unknown): Promise<void> => tell(ctx, where, whyOf(error)).catch(() => {});
+
+/** Returns whether Sentry took it. */
+export const send = internalAction({
+  args: { where: oneOf(WHERE), why: oneOf(WHY) },
+  returns: v.boolean(),
+  handler: async (ctx, { where, why }) => {
+    if (!env.SENTRY_DSN || !(await mayTell(ctx, where))) return false;
     const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const out = envelope(dsn, where, whyOf(error), id, Date.now(), where === "check" || isLocal(env.CONVEX_CLOUD_URL) ? "test" : "production");
+    const out = envelope(env.SENTRY_DSN, where, why, id, Date.now(), where === "check" || isLocal(env.CONVEX_CLOUD_URL) ? "test" : "production");
     if (!out) return false;
     const response = await fetch(out.url, {
       method: "POST",
       headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${out.key}, sentry_client=asking-for-a-friend/1` },
       body: out.body,
       signal: AbortSignal.timeout(3000),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
+    }).catch(() => null);
+    return response?.ok ?? false;
+  },
+});
 
 /** `npx convex run report:check` sends one test report and says whether Sentry took it. */
-export const check = internalAction({ args: {}, returns: v.boolean(), handler: (ctx) => trouble(ctx, "check", "test") });
+export const check = internalAction({ args: {}, returns: v.boolean(), handler: (ctx): Promise<boolean> => ctx.runAction(internal.report.send, { where: "check", why: "test" }) });

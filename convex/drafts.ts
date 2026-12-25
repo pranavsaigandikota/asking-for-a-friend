@@ -14,6 +14,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
+import { watch } from "./late";
 import { countReveal } from "./live";
 import { numbersFor } from "./numbers";
 import { checkSecret, ownerOf, today } from "./people";
@@ -44,6 +45,7 @@ export const start = mutation({
     if (limit !== "ok") return { ok: false, why: limit };
     const id = await ctx.db.insert("drafts", { slug: args.slug, owner, text, step: "working", deleteAt: Date.now() + KEEP_DRAFT_MS, ...(args.mature ? {} : { hideMature: true }) });
     await ctx.scheduler.runAfter(0, internal.drafts.work, { id });
+    await watch(ctx, { draft: id });
     return { ok: true };
   },
 });
@@ -153,6 +155,7 @@ export const publish = mutation({
     if (edits > EDITS_PER_QUESTION) return "limit_edits";
     await ctx.db.patch("drafts", draft._id, { step: "posting", stop: undefined, edits, pending: { ...said, name, look: args.look, newName } });
     await ctx.scheduler.runAfter(0, internal.drafts.checkEdit, { id: draft._id });
+    await watch(ctx, { draft: draft._id, edits });
     return "checking";
   },
 });
@@ -262,8 +265,8 @@ export const work = internalAction({
       }
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
-      const found = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { three, closest, missing } = await pickThree(draft.text, text, names, found, vector !== null, sorting);
+      const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
+      const { three, closest, missing } = await pickThree(draft.text, text, names, found, byMeaning, sorting);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -275,7 +278,7 @@ export const work = internalAction({
         ...(vector ? { embedding: vector } : {}),
         ...(closest ? { closest } : {}),
       });
-      // They can still go on, but without the surprise. After saving, so telling Sentry never holds anyone up.
+      // They can still go on, but without the surprise.
       if (missing) await trouble(ctx, "disguise", missing);
     } catch (e) {
       await ctx.runMutation(internal.drafts.halt, { id, stop: unchecked(e) });
@@ -377,6 +380,7 @@ export const reword = mutation({
     if ((draft.reword && draft.reword.step !== "failed") || tries >= REWORDS_PER_QUESTION) return null;
     await ctx.db.patch("drafts", draft._id, { reword: { step: "working", tries: tries + 1 } });
     await ctx.scheduler.runAfter(0, internal.drafts.rewordNow, { id: draft._id });
+    await watch(ctx, { draft: draft._id, rewords: tries + 1 });
     return null;
   },
 });
@@ -442,7 +446,7 @@ export const halt = internalMutation({
   args: { id: v.id("drafts"), stop },
   returns: v.null(),
   handler: async (ctx, { id, stop }) => {
-    if (await ctx.db.get("drafts", id)) await ctx.db.patch("drafts", id, { step: "stopped", stop, text: "" });
+    if ((await ctx.db.get("drafts", id))?.step === "working") await ctx.db.patch("drafts", id, { step: "stopped", stop, text: "" });
     return null;
   },
 });

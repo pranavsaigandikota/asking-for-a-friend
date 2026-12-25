@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Card as Post } from "../convex/posts";
@@ -8,6 +8,7 @@ import { TOPIC_NAMES } from "../shared/topics";
 import { mySecret } from "./ids";
 import { Count } from "./Live";
 import { report } from "./report";
+import { useExtra } from "./Safe";
 import { unread, type useSeen } from "./unread";
 
 export const lookClass = (look: Look) => `pool c-${look.color} f-${look.flow} t-${look.font}`;
@@ -26,7 +27,7 @@ const worth = (vote: boolean | null) => (vote === null ? 0 : vote ? 1 : -1);
 /** Shows your vote at once, before the server has answered. */
 export function Vote({ post }: { post: Pick<Post, "id" | "votes"> }) {
   const secret = mySecret();
-  const touched = useQuery(api.posts.touched, { secret });
+  const touched = useExtra(api.posts.touched, { secret });
   const send = useMutation(api.posts.vote);
   const [want, setWant] = useState<{ up: boolean | null } | null>(null);
   /** The arrow that was just pressed throws a few drops. */

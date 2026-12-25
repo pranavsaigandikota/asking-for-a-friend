@@ -1,4 +1,3 @@
-import { useQuery } from "convex/react";
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../convex/_generated/api";
 import { isTopic } from "../shared/topics";
@@ -8,6 +7,7 @@ import { Home } from "./Home";
 import { mySecret } from "./ids";
 import { Count } from "./Live";
 import { About, Key, Mine, Person, Settings, Yours } from "./Pages";
+import { Offline, Safe, useExtra } from "./Safe";
 import { Thread } from "./Thread";
 import { Toasts } from "./Toast";
 import { unread, useSeen } from "./unread";
@@ -47,7 +47,7 @@ function Page({ hash }: { hash: string }) {
 const TITLE = document.title;
 /** Answers you haven't read yet, on every page and in the tab. Convex sends them as they come in, so there's no login or email. */
 function YoursLink() {
-  const posts = useQuery(api.posts.mine, { secret: mySecret() });
+  const posts = useExtra(api.posts.mine, { secret: mySecret() });
   const seen = useSeen();
   const news = posts?.reduce((sum, p) => sum + (p.hidden ? 0 : unread(p, seen)), 0) ?? 0;
   useEffect(() => {
@@ -76,13 +76,32 @@ export function App() {
           Asking for a friend
         </a>
         <nav>
-          <YoursLink />
+          <Safe part="yours" instead={<a href="#/yours">Yours</a>}>
+            <YoursLink />
+          </Safe>
           <a href="#/settings">Settings</a>
           <a href="#/about">About</a>
         </nav>
       </header>
-      <Page hash={hash} />
-      <Toasts />
+      <Offline />
+      <Safe
+        part="page"
+        at={hash}
+        instead={
+          <main className="page narrow">
+            <h1>This page didn't load.</h1>
+            <p>It tries again by itself in a moment. The rest still works.</p>
+            <p>
+              <a href="#/">Go to the questions</a>
+            </p>
+          </main>
+        }
+      >
+        <Page hash={hash} />
+      </Safe>
+      <Safe part="toasts">
+        <Toasts />
+      </Safe>
     </>
   );
 }

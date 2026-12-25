@@ -1,4 +1,4 @@
-import { useAction, useQuery } from "convex/react";
+import { useAction } from "convex/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { api } from "../convex/_generated/api";
 import { VENT_SECONDS, VOICE_SECONDS } from "../shared/limits";
@@ -8,12 +8,14 @@ import type { Take } from "./listen";
 import { Liquid } from "./Liquid";
 import { report } from "./report";
 import { SAY } from "./say";
+import { useExtra } from "./Safe";
 
 type Ear = { most: number; vent?: boolean; setText: (s: string) => void; onProblem: (s: string | null) => void; onTake?: ((take: Take) => void) | undefined };
 
 /** Listens and types what it hears. `ready` is undefined while we find out, and false when there's nothing to listen with. */
 export function useEar({ most, vent = false, setText, onProblem, onTake }: Ear) {
-  const set = useQuery(api.voice.ready, {});
+  // They can always type.
+  const set = useExtra(api.voice.ready, {}, false);
   const pass = useAction(api.voice.pass);
   const [on, setOn] = useState(false);
   /** What moves with their voice. */
