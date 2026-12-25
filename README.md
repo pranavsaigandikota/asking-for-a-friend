@@ -45,7 +45,7 @@ The version with names in it is deleted once it's checked. Anything you don't po
 
 To stop spam I count how much comes from one internet connection in a day. The address is never saved. I only keep a scrambled code that stops working the next day.
 
-Some questions and answers mention things like sex, drugs, drinking or gambling. Those say Mature on them, and you can turn them off in Settings. They also stay off the main page until they have 5 more upvotes than downvotes. You can still find them by topic or search. Anything about sex with someone under 18 in it never goes up.
+Some questions and answers mention things like sex, drugs, drinking or gambling. Those say Mature on them, and you can turn them off in Settings. They also stay off the main page until they have 5 more upvotes than downvotes. You can still find them by topic or search.
 
 ## What it's built with
 

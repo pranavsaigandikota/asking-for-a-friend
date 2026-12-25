@@ -44,7 +44,7 @@ It started as a private tool where you pasted a problem. That was replaced by a 
 
 Asking checks for danger in code, then one AI call checks the question, picks a topic, finds names and suggests a title. Your own words are the default. Rewording only runs if you ask, and it's thrown away if a number or a fact changed. You get three similar problems, and one can be your own in disguise. You answer one, see what others said, pick a look and a name, and post (`convex/drafts.ts`, `shared/tasks.ts`, `shared/disguise.ts`, `src/Ask.tsx`).
 
-Settings has a switch for mature content, on by default. Posts, answers and summaries about things like sex, drugs, drinking or gambling get a Mature label from the AI and from a word list in code, and the server leaves them out for anyone who turned them off. Anything about sex with someone under 18 in it is stopped in code, also when the question and the answer only add up to that together (`shared/safety.ts`, `src/mature.ts`, `convex/posts.ts`, `convex/answers.ts`).
+Settings has a switch for mature content, on by default. Posts, answers and summaries about things like sex, drugs, drinking or gambling get a Mature label from the AI and from a word list in code, and the server leaves them out for anyone who turned them off (`shared/safety.ts`, `src/mature.ts`, `convex/posts.ts`, `convex/answers.ts`).
 
 Questions can be voted up or down. Popular ones go on top, using a score that only changes when someone votes so the database can sort by it. Mature ones stay off the main page until they have 5 more upvotes than downvotes (`shared/rank.ts`, `convex/posts.ts`).
 
