@@ -377,7 +377,7 @@ form { display: grid; gap: 1.125rem; }
 .name input { flex: 1; min-width: 0; background: var(--glass); border: 1px solid transparent; border-radius: 99px; padding: 0.6rem 1.1rem; }
 
 .about { gap: 2.75rem; }
-.trailer { display: grid; gap: 0.75rem; justify-items: start; max-width: 52rem; }
+.trailer { display: grid; gap: 0.75rem; justify-items: center; max-width: 52rem; margin-inline: auto; }
 .trailer video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 24px 28px 22px 26px; }
 .kept h3 { margin: 0; font-size: 1.125rem; }
 .kept h2:focus { outline: 0; }
