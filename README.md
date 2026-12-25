@@ -53,7 +53,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 * 19 of 20 new problems ended in the reveal. 13 of the disguises were good and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly
 * On 20 new searches, going by meaning put the right question first 16 times. Plain word search did it 13 times
 * Talking was only tested with a computer voice so far
-* 208 tests cover the rules and the backend
+* 209 tests cover the rules and the backend
 
 ## What Sentry watches
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
+import { again } from "../shared/again";
 import { ANSWER_MAX, ANSWERS_IN_SUMMARY } from "../shared/limits";
 import { findDanger } from "../shared/safety";
 import { Credit } from "./Card";
@@ -137,7 +138,7 @@ export function AnswerBox({ post, onSend, filled }: Box) {
     setSending(true);
     setProblem(null);
     try {
-      const refused = onSend ? await onSend(text, voice.current) : post ? await add({ post, text, secret: mySecret() }) : null;
+      const refused = onSend ? await onSend(text, voice.current) : post ? await again(() => add({ post, text, secret: mySecret() })) : null;
       if (refused) setProblem(SAY[refused]);
       else setText("");
     } catch (error) {

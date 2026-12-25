@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Card as Post } from "../convex/posts";
+import { again } from "../shared/again";
 import type { Look } from "../shared/style";
 import { TOPIC_NAMES } from "../shared/topics";
 import { mySecret } from "./ids";
@@ -49,7 +50,7 @@ export function Vote({ post }: { post: Pick<Post, "id" | "votes"> }) {
         const next = now === up ? null : up;
         setWant({ up: next });
         setSplash(next === null ? null : up);
-        void send({ id: post.id, secret, up: next }).catch((error) => report("vote_failed", error)).finally(() => setWant(null));
+        void again(() => send({ id: post.id, secret, up: next })).catch((error) => report("vote_failed", error)).finally(() => setWant(null));
       }}
     >
       <svg viewBox="0 0 20 20" aria-hidden="true">

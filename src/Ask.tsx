@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { api } from "../convex/_generated/api";
+import { again } from "../shared/again";
 import { suggestName } from "../shared/names";
 import { surprise, type Look } from "../shared/style";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
@@ -77,7 +78,7 @@ export function Ask({ slug }: { slug: string }) {
   const onPost = () => setPosting(true);
   if (draft.reveal) return <Reveal draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
   const send = async (index: number, text: string, voice: Take[]) => {
-    const refused = await answer({ slug, secret: mySecret(), index, text });
+    const refused = await again(() => answer({ slug, secret: mySecret(), index, text }));
     if (!refused) setVoice(voice);
     return refused;
   };

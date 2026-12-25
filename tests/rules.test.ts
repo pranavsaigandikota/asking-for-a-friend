@@ -1,3 +1,4 @@
+import { again } from "../shared/again";
 import { disguiseTask, ventTask } from "../shared/tasks";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
@@ -345,4 +346,13 @@ test("a server report is a fixed word and a time, sent to the project in the add
   expect(event.tags).toEqual({ code: "question_used_up", side: "server" });
   for (const bad of ["", "not an address", "http://abc@o1.ingest.example.io/42", "https://o1.ingest.example.io/42", "https://abc@o1.ingest.example.io/name"])
     expect(envelope(bad, "answer", "busy", "1", 0, "test")).toBeNull();
+});
+
+test("a crowded counter gets two more tries, and then it says so", async () => {
+  let calls = 0;
+  const busyFor = (n: number) => async () => (++calls <= n ? Promise.reject(new Error("changed")) : "ok");
+  expect(await again(busyFor(2))).toBe("ok");
+  calls = 0;
+  await expect(again(busyFor(3))).rejects.toThrow("changed");
+  expect(calls).toBe(3);
 });

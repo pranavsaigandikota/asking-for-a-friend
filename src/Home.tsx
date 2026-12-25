@@ -1,6 +1,7 @@
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
+import { again } from "../shared/again";
 import { QUESTION_MAX, QUESTION_MIN_WORDS } from "../shared/limits";
 import { cleanName, isName } from "../shared/names";
 import { steady } from "../shared/rank";
@@ -121,7 +122,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
     setProblem(null);
     const slug = newId();
     try {
-      const result = await start({ slug, secret: mySecret(), text, mature });
+      const result = await again(() => start({ slug, secret: mySecret(), text, mature }));
       if (result.ok) {
         location.hash = `#/ask/${slug}`;
       } else if (result.why === "danger") getHelp(result.kind);

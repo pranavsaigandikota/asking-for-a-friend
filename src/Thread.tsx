@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
 import type { Card as Post } from "../convex/posts";
+import { again } from "../shared/again";
 import { POPULAR_SCORE } from "../shared/limits";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
 import { AnswerCount, Cards, Credit, lookClass, Vote } from "./Card";
@@ -76,7 +77,7 @@ function Edit({ thread, onDone }: { thread: Open; onDone: (note: string | null) 
     setStep("sending");
     setProblem(null);
     try {
-      const result = await change({ id: thread.id, secret: mySecret(), ...postKeyFor(thread.id), title, text, look });
+      const result = await again(() => change({ id: thread.id, secret: mySecret(), ...postKeyFor(thread.id), title, text, look }));
       if (result === "saved") return onDone("Saved.");
       if (result === "checking") return setStep("checking");
       if (needsHelp(result)) setHelp(result);

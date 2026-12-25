@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { again } from "../shared/again";
 import { closeness, closeOnes } from "../shared/closeness";
 import { tidy } from "../shared/words";
 import { internal } from "./_generated/api";
@@ -47,7 +48,7 @@ export const meaning = action({
   handler: async (ctx, args): Promise<Results | null> => {
     const text = tidy(args.text).slice(0, 300);
     const owner = await ownerOf(args.secret);
-    if (!text || !(await ctx.runMutation(internal.limits.takeSearch, { owner }))) return null;
+    if (!text || !(await again(() => ctx.runMutation(internal.limits.takeSearch, { owner })))) return null;
     const vector = await numbersFor(ctx, text);
     if (!vector) return null;
     const found = await find(ctx, text, vector, args.mature);

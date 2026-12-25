@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { again } from "../shared/again";
 import { AiError, ask } from "../shared/ai";
 import { madeUp, noNewNumbers } from "../shared/disguise";
 import { QUESTION_MAX, QUESTION_MIN_WORDS, VENT_SECONDS, VOICE_SECONDS } from "../shared/limits";
@@ -6,7 +7,7 @@ import { findDanger, hasContact, type Danger } from "../shared/safety";
 import { checkTask, passes, trueTask, ventTask } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
-import { action, env, internalMutation, query } from "./_generated/server";
+import { action, env, internalMutation, query, type ActionCtx } from "./_generated/server";
 import { take } from "./limits";
 import { ownerOf } from "./people";
 import { trouble } from "./report";
@@ -19,6 +20,12 @@ export const admit = internalMutation({
   handler: async (ctx, { owner, what }) => take(ctx, what, owner),
 });
 
+type Allowed = "ok" | "limit_you" | "limit_all" | "busy";
+const admitted = async (ctx: ActionCtx, secret: string, what: "voice" | "vents"): Promise<Allowed> => {
+  const owner = await ownerOf(secret);
+  return await again(() => ctx.runMutation(internal.voice.admit, { owner, what }));
+};
+
 type Pass = { token: string } | { why: "limit_you" | "limit_all" | "busy" };
 
 /**
@@ -30,7 +37,7 @@ export const pass = action({
   handler: async (ctx, { secret, vent }): Promise<Pass> => {
     const key = env.ASSEMBLYAI_API_KEY;
     if (!key) return { why: "busy" };
-    const allowed: "ok" | "limit_you" | "limit_all" | "busy" = await ctx.runMutation(internal.voice.admit, { owner: await ownerOf(secret), what: "voice" });
+    const allowed = await admitted(ctx, secret, "voice");
     if (allowed !== "ok") return { why: allowed };
     const response = await fetch("https://token.eu.assemblyai.com/v1/token", {
       method: "POST",
@@ -63,7 +70,7 @@ export const shape = action({
     if (words(vent).length < QUESTION_MIN_WORDS) return { why: "short" };
     if (vent.length > QUESTION_MAX) return { why: "long" };
     if (hasContact(vent)) return { why: "private" };
-    const allowed: "ok" | "limit_you" | "limit_all" | "busy" = await ctx.runMutation(internal.voice.admit, { owner: await ownerOf(args.secret), what: "vents" });
+    const allowed = await admitted(ctx, args.secret, "vents");
     if (allowed !== "ok") return { why: allowed };
     try {
       // What they really said is judged too, so tidying it up can't hide that someone needs help.
