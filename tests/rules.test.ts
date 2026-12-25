@@ -11,6 +11,7 @@ import { findDanger, hasContact, isMature } from "../shared/safety";
 import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
 import { FLOWS, surprise } from "../shared/style";
+import { TOPICS, trending, TRENDING } from "../shared/topics";
 
 test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
   const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
@@ -32,6 +33,15 @@ test("the list of what AI changed leaves out empty, long and unchanged parts", (
   expect(read({ pairs: [one, two] })).toEqual([one, two]);
   expect(read({ pairs: [one, { theirs: "", became: "x" }, two, { theirs: "a".repeat(121), became: "b" }, { theirs: "The wedding.", became: "the wedding" }] })).toEqual([one, two]);
   for (const pairs of [undefined, [], [one]]) expect(read({ pairs })).toBeNull();
+});
+
+test("the hottest topics get a place, never an empty one and never other", () => {
+  expect(trending({})).toEqual([]);
+  // One very hot post doesn't beat three that are nearly as hot.
+  expect(trending({ pets: [12], money: [10, 9, 9], other: [99, 99, 99], kids: [] })).toEqual(["money", "pets"]);
+  const all = trending(Object.fromEntries(TOPICS.map((t, i) => [t, [i + 1]])));
+  expect(all).toHaveLength(TRENDING);
+  expect(all[0]).toBe("faith");
 });
 
 describe("mature posts", () => {

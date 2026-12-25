@@ -6,7 +6,7 @@ import { QUESTION_MAX, QUESTION_MIN_WORDS } from "../shared/limits";
 import { cleanName, isName } from "../shared/names";
 import { steady } from "../shared/rank";
 import { findDanger } from "../shared/safety";
-import { TOPIC_NAMES, TOPICS, type Topic } from "../shared/topics";
+import { MISC, TOPIC_NAMES, TOPICS, TRENDING, type Topic } from "../shared/topics";
 import { words } from "../shared/words";
 import { Cards } from "./Card";
 import { Liquid } from "./Liquid";
@@ -15,7 +15,7 @@ import { mySecret, newId } from "./ids";
 import { MicIcon } from "./Mic";
 import { useMature } from "./mature";
 import { report } from "./report";
-import { Safe } from "./Safe";
+import { Safe, useExtra } from "./Safe";
 import { saveTyped, SAY, typedBefore } from "./say";
 import { Support, type Help } from "./Support";
 import { useSearch } from "./useSearch";
@@ -31,8 +31,9 @@ const usePhone = () =>
     () => narrow.matches,
   );
 
+type Tab = Topic | typeof MISC;
 /** Popular ones on top. Votes can come in while you read, so the order only changes when you come back. */
-function Feed({ topic }: { topic: Topic | null }) {
+function Feed({ topic }: { topic: Tab | null }) {
   const { results, status, loadMore } = usePaginatedQuery(api.posts.feed, { mature: useMature(), ...(topic ? { topic } : {}) }, { initialNumItems: 12 });
   const order = useRef<string[]>([]);
   /** Posted while this page was open. */
@@ -56,8 +57,16 @@ function Feed({ topic }: { topic: Topic | null }) {
   );
 }
 
+/** Which topics are trending can change while you read, so the row only changes when the page is opened again. */
+let row: Topic[] | undefined;
+const USUAL = TOPICS.slice(0, TRENDING);
+
 /** The drop under the topic you're on. Its front edge moves before its back edge, so it stretches like liquid. */
-function Topics({ topic }: { topic: Topic | null }) {
+function Topics({ topic }: { topic: Tab | null }) {
+  const latest = useExtra(api.posts.topics, {}, USUAL);
+  const top = (row ??= latest);
+  // One that isn't in the row is under Misc.
+  const on = topic && top && !top.includes(topic as Topic) ? MISC : topic;
   const nav = useRef<HTMLElement>(null);
   const [at, setAt] = useState<{ left: number; right: number; way: string } | null>(null);
   useLayoutEffect(() => {
@@ -74,24 +83,29 @@ function Topics({ topic }: { topic: Topic | null }) {
     follow.observe(nav.current!);
     void document.fonts.ready.then(() => place(true));
     return () => follow.disconnect();
-  }, [topic]);
+  }, [on, top]);
   return (
     <nav className="topics" aria-label="Topics" ref={nav}>
       {at && <i className={`under ${at.way}`} aria-hidden="true" style={{ "--l": `${at.left}px`, "--r": `${at.right}px` } as CSSProperties} />}
-      <a href="#/" aria-current={topic ? undefined : "page"}>
+      <a href="#/" aria-current={on ? undefined : "page"}>
         All
       </a>
-      {TOPICS.map((t) => (
-        <a key={t} href={`#/t/${t}`} aria-current={topic === t ? "page" : undefined}>
+      {top?.map((t) => (
+        <a key={t} href={`#/t/${t}`} aria-current={on === t ? "page" : undefined}>
           {TOPIC_NAMES[t]}
         </a>
       ))}
+      {top && (
+        <a href={`#/t/${MISC}`} aria-current={on === MISC ? "page" : undefined}>
+          Misc
+        </a>
+      )}
     </nav>
   );
 }
 
 /** `stopped` opens the pop up right away, for when the AI's check turned a question down. */
-export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?: Help; onSeen?: () => void }) {
+export function Home({ topic, stopped, onSeen }: { topic: Tab | null; stopped?: Help; onSeen?: () => void }) {
   // Their words stay so they can change them, unless they were in danger. Then nothing is kept, not even in this tab.
   const wipe = stopped !== undefined && stopped !== "harmful";
   const [text, setText] = useState(() => (wipe ? "" : typedBefore()));

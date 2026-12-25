@@ -287,8 +287,11 @@ export function About({ at }: { at: string }) {
         </div>
       </section>
       <section>
-        <h2>Why not Google, Reddit or a chat AI?</h2>
+        <h2>Why not a friend, Google, Reddit or a chat AI?</h2>
         <div className="points">
+          <Point look="c-rose p-waves" words="No sides">
+            You can't tell a friend everything, and a friend might agree with you just because it's you. Sometimes you need an honest opinion from someone who doesn't know you.
+          </Point>
           <Point look="c-sky p-ripple" words="Real people">
             Google finds pages written for everybody. Here people answer the thing you're stuck on.
           </Point>

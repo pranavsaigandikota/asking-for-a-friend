@@ -1341,6 +1341,45 @@ describe("mature content", () => {
   });
 });
 
+describe("topics", () => {
+  const feed = async (t: App, topic: "misc" | "pets" | "faith", mature = false) => (await t.query(api.posts.feed, { mature, topic, paginationOpts: { numItems: 24, cursor: null } })).page.map((p) => p.topic);
+  test("nine trending ones have a place, and the rest are under misc", async () => {
+    const t = app();
+    const busy = ["love", "friends", "family", "work", "school", "home", "money", "stress", "pets"] as const;
+    const starters = [...busy, ...busy, "faith" as const, "other" as const].map((topic, i) => ({ ...starter(i + 1), topic }));
+    await t.action(internal.starters.add, { starters });
+    const top = await t.query(api.posts.topics, {});
+    expect([...top].sort()).toEqual([...busy].sort());
+    expect((await feed(t, "misc")).sort()).toEqual(["faith", "other"]);
+    expect(await feed(t, "faith")).toEqual(["faith"]);
+
+    // Two more questions about faith and it's busier than the others, so one of those moves to misc.
+    await t.action(internal.starters.add, { starters: [40, 41].map((n) => ({ ...starter(n), topic: "faith" as const })) });
+    const now = await t.query(api.posts.topics, {});
+    expect(now).toHaveLength(9);
+    expect(now[0]).toBe("faith");
+    const out = busy.filter((b) => !now.includes(b));
+    expect(out).toHaveLength(1);
+    expect([...new Set(await feed(t, "misc"))].sort()).toEqual([...out, "other"].sort());
+  });
+
+  test("mature posts don't make a topic trend, and misc leaves them out for whoever turned them off", async () => {
+    const t = app();
+    await t.action(internal.starters.add, { starters: [{ ...starter(1), topic: "habits" }] });
+    await t.run(async (ctx) => ctx.db.patch("posts", (await ctx.db.query("posts").first())!._id, { mature: true }));
+    expect(await t.query(api.posts.topics, {})).toEqual([]);
+    expect(await feed(t, "misc")).toEqual([]);
+    expect(await feed(t, "misc", true)).toEqual(["habits"]);
+  });
+
+  test("loading the starters again moves one whose topic changed", async () => {
+    const t = app();
+    await t.action(internal.starters.add, { starters: [starter(1)] });
+    expect(await t.action(internal.starters.add, { starters: [{ ...starter(1), topic: "travel" }] })).toBe(0);
+    expect(await t.query(api.posts.topics, {})).toEqual(["travel"]);
+  });
+});
+
 describe("popular ones on top", () => {
   const top = async (t: App) => (await t.query(api.posts.feed, { mature: true, paginationOpts: { numItems: 10, cursor: null } })).page.map((p) => [p.id, p.votes]);
   const vote = (t: App, id: Id<"posts">, secret: string, up: boolean | null) => t.mutation(api.posts.vote, { id, secret, up });

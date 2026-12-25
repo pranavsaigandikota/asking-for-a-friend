@@ -7,6 +7,7 @@ import { hotness, rankAnswers } from "../shared/rank";
 import { findDanger, hasContact, isMature } from "../shared/safety";
 import { isMash, noNewNumbers, shortenNames } from "../shared/disguise";
 import { checkTask, passes, sureOf } from "../shared/tasks";
+import { MISC, TOPICS, trending, type Topic } from "../shared/topics";
 import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -37,16 +38,35 @@ export const card = (p: Doc<"posts">) => ({
 });
 export type Card = ReturnType<typeof card>;
 
+/** The hottest three of each topic decide, so one lucky post doesn't put a topic ahead of a busy one. */
+const topTopics = async (ctx: QueryCtx) =>
+  trending(
+    Object.fromEntries(
+      await Promise.all(
+        TOPICS.map(async (t): Promise<[Topic, number[]]> => {
+          const posts = ctx.db.query("posts").withIndex("by_state_and_topic_and_hot", (q) => q.eq("state", "live").eq("topic", t));
+          return [t, (await posts.order("desc").filter((q) => q.eq(q.field("mature"), false)).take(3)).map((p) => p.hot)];
+        }),
+      ),
+    ),
+  );
+export const topics = query({ args: {}, returns: v.array(topic), handler: topTopics });
+
 /**
  * Popular ones on top. It's the same for everyone, so Convex reads it once and shares it.
  * The main page only has a mature post once plenty of people liked it. Its topic and search always have it.
  */
 export const feed = query({
-  args: { topic: v.optional(topic), mature: v.boolean(), paginationOpts: paginationOptsValidator },
+  args: { topic: v.optional(v.union(topic, v.literal(MISC))), mature: v.boolean(), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { topic, mature, paginationOpts }) => {
-    const posts = topic
+    const all = () => ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live"));
+    const top = topic === MISC ? await topTopics(ctx) : [];
+    const rest = TOPICS.filter((t) => !top.includes(t));
+    const posts = topic === MISC
+      ? all().filter((q) => q.or(...rest.map((t) => q.eq(q.field("topic"), t))))
+      : topic
       ? ctx.db.query("posts").withIndex("by_state_and_topic_and_hot", (q) => q.eq("state", "live").eq("topic", topic))
-      : ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live"));
+      : all();
     const shown = mature && topic ? posts : posts.filter((q) => q.or(q.eq(q.field("mature"), false), mature && q.eq(q.field("popular"), true)));
     const page = await shown.order("desc").paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, 24) });
     return { ...page, page: page.page.map(card) };
