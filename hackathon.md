@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-25T19:13:00Z
+- **Last updated:** 2026-12-25T20:02:00Z
 
 ## Partner evidence
 
@@ -84,8 +84,6 @@ I opened my test reports in Sentry and found a city on them. Sentry works it out
 
 When someone answers your question, a number shows up next to Yours and in the browser tab, on whatever page you're on. What you've read is only remembered in your browser (`src/App.tsx`, `src/unread.ts`).
 
-`docs/sentry.md` has everything that's in a report.
-
 ### 2026-12-25 - 9202dbc
 Sorting the problem used to wait for the safety check. Now both run at once. With a pretend AI that takes 1.5 seconds each time, the wait went from 6.2 to 4.7 seconds. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`). The ending has a Try it on a friend button that sends the link without giving the ending away (`src/Invite.tsx`).
 
@@ -93,10 +91,13 @@ Sorting the problem used to wait for the safety check. Now both run at once. Wit
 I ran 30 searches at once on the live site and only 11 worked. Everyone counts against the same daily limit, and they all wanted to change that number in the same moment. Now it waits a moment and tries twice more. On my own computer 45 out of 45 questions at once go through (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`, `src/Home.tsx`).
 
 ### 2026-12-25 - 04784f8
-My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`). With the crowd fix live, 29 of 30 searches at once work on the real site.
+My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. It takes up to 300 questions a day instead of 100, and if the free AI runs out before that, it says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`).
 
 ### 2026-12-25 - read out loud
 Every question and answer has a speaker button. It reads from there down and lights up the one it's on. The page only sends which one, so nobody can make it say something else. If AssemblyAI can't, the phone's own voice does it (`src/aloud.tsx`, `convex/voice.ts`).
 
 ### 2026-12-25 - when something breaks
 One broken part can't take the rest of the site down now. If the live counter or the list fails, you can still ask, and it tries again by itself. With no connection it says so and keeps your words (`src/Safe.tsx`). Every check has a timer on the server, so nobody waits on one that died (`convex/late.ts`). If search by meaning is down it goes by words. Sentry gets its reports on the side (`convex/search.ts`, `convex/report.ts`). I broke the parts one at a time on my own computer to see it. Convex is still the one thing everything needs. There are 220 tests (`tests/`).
+
+### 2026-12-25 - what are we
+A What are we? button on the home page opens About, where the trailer plays by itself (`src/Pages.tsx`).

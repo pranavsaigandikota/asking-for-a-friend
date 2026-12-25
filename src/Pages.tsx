@@ -1,9 +1,10 @@
 import { useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { Cards } from "./Card";
 import { keepPostKey, mySecret, privateLink, useKey as keepKey } from "./ids";
 import { showMature, useMature } from "./mature";
+import { Safe } from "./Safe";
 import { useSeen } from "./unread";
 
 export function Person({ name }: { name: string }) {
@@ -143,11 +144,69 @@ function Point({ look, words, children }: { look: string; words: string; childre
   );
 }
 
+/**
+ * Plays by itself, with sound when the browser allows it. Many only allow that after a tap, so then it plays silently
+ * and offers the sound. It comes from our own site, so no video service sees who watches.
+ */
+function Trailer() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [silent, setSilent] = useState(false);
+  const [broke, setBroke] = useState(false);
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    el.play().catch((error: unknown) => {
+      if (!(error instanceof DOMException) || error.name !== "NotAllowedError") return;
+      el.muted = true;
+      setSilent(true);
+      // Some phones on low battery refuse this too. The play button is still there.
+      el.play().catch(() => {});
+    });
+    return () => el.pause();
+  }, []);
+  if (broke) return null;
+  return (
+    <div className="trailer">
+      <video
+        ref={video}
+        src="/trailer.mp4"
+        poster="/trailer.jpg"
+        controls
+        playsInline
+        aria-label="One minute trailer for Asking for a Friend"
+        onVolumeChange={(e) => !e.currentTarget.muted && setSilent(false)}
+        onError={() => setBroke(true)}
+      />
+      {silent && (
+        <button
+          className="main"
+          onClick={() => {
+            const el = video.current;
+            if (!el) return;
+            el.muted = false;
+            el.currentTime = 0;
+            el.play().catch(() => {});
+          }}
+        >
+          Turn on sound
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function About() {
   return (
     <main className="page about">
       <section>
-        <h1>Inspired by research</h1>
+        <h1>What are we?</h1>
+        <p>A place to ask what you can't ask out loud. No login and no real name.</p>
+        <Safe part="trailer">
+          <Trailer />
+        </Safe>
+      </section>
+      <section>
+        <h2>Inspired by research</h2>
         <div className="points">
           <Point look="c-honey p-ripple" words="Solomon's paradox">
             In studies, people reasoned more wisely about other people's problems than their own.

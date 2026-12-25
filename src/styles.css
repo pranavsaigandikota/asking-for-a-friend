@@ -371,6 +371,8 @@ form { display: grid; gap: 1.125rem; }
 .name input { flex: 1; min-width: 0; background: var(--glass); border: 1px solid transparent; border-radius: 99px; padding: 0.6rem 1.1rem; }
 
 .about { gap: 2.75rem; }
+.trailer { display: grid; gap: 0.75rem; justify-items: start; max-width: 52rem; }
+.trailer video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 24px 28px 22px 26px; }
 .points { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.75rem 2.25rem; }
 .points p { margin-top: 0.375rem; line-height: 1.5; max-width: 30rem; }
 .print { margin: 0; width: fit-content; font-size: clamp(2.125rem, 1.6rem + 1.7vw, 2.75rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.025em; color: transparent; background-color: var(--a); background-clip: text; animation: flow 9s ease-in-out infinite alternate; }
@@ -405,7 +407,7 @@ form { display: grid; gap: 1.125rem; }
 /* On a phone the box has one short line in it and the buttons. The same width as usePhone. */
 @media (max-width: 40rem) {
   .hero .ask textarea { min-height: 3.75rem; }
-  .hero .ask-row .quiet, .hero .when { display: none; }
+  .hero .ask-row .quiet, .hero .when, .wide-only { display: none; }
 }
 @media (max-width: 26rem) {
   .choice legend, .name span { width: 100%; float: none; }

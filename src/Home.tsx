@@ -223,7 +223,10 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         {(!typing || problem) && (
           <div className="below">
             <a className="small" href="#/example">
-              Just looking? Try an example
+              <span className="wide-only">Just looking? </span>Try an example
+            </a>
+            <a className="small" href="#/about">
+              What are we?
             </a>
             <Safe part="live">
               <Live />
