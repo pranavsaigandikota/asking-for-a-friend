@@ -6,6 +6,10 @@ You help a stranger with their problem. Then you find out it was yours.
 
 ![The home page, with a box to type what's going on and colorful cards with questions](public/share.png)
 
+[![Watch the trailer](docs/trailer.jpg)](docs/trailer.mp4)
+
+Press the picture to watch the one minute trailer. The voices in it are AI. The music is [Airport Lounge](https://incompetech.com) by Kevin MacLeod, shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 Everyone gives better advice than they take. So before you can post what's bugging you, you get three problems and answer one. At least one of them is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
 
 ## See it in 30 seconds
