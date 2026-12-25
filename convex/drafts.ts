@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 import { ask, AiError, unchecked } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
-import { echoes, giveaways, hasName, isMash, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { addsOptions, echoes, giveaways, hasName, isMash, isWorn, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
 import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
-import { findDanger, hasContact, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, type Swap } from "../shared/tasks";
+import { findDanger, hasContact, isCruel, isMature, type Danger } from "../shared/safety";
+import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, yoursTask, type Swap } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -83,7 +83,7 @@ export const get = query({
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), post: helped ?? ready.closest ?? null } : null,
     };
   },
 });
@@ -120,6 +120,8 @@ export const answer = mutation({
       if (words(advice).length < 4) return "short";
       if (advice.length > 600) return "long";
       if (findDanger(advice)) return "danger";
+      // No AI reads this one first, and in a moment they'd see it as what they told themselves.
+      if (isCruel(advice)) return "harmful";
     }
     await ctx.db.patch("drafts", draft._id, { [draft.picked ? "second" : "picked"]: { index: args.index, advice } });
     if ("mine" in chosen) {
@@ -251,7 +253,7 @@ const DISGUISE_MS = 15_000;
 /** Finding out it was theirs is the point of the app, so when there's no disguise at all yet, a bit more waiting is worth it. */
 const LONGER_MS = 12_000;
 const ENOUGH_MS = 8_000;
-const isClean = (s: string) => !hasContact(s) && !findDanger(s);
+const isClean = (s: string) => !hasContact(s) && !findDanger(s) && !isCruel(s);
 
 /** One safety check, and the words stay theirs. Then up to two posts with the same decision to make, and their own problem in other lives for the rest. */
 export const work = internalAction({
@@ -326,31 +328,52 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
   return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest, missing: made.failed ?? (done ? "unfit" : "late") };
 }
 
-/** What they see when they ask how their problem was changed. It comes a moment after the surprise, and it's fine without. */
+/** Their advice said about their real problem, and the list of what was changed. Both come a moment after the surprise, and it's fine without them. */
 export const compare = internalAction({
   args: { id: v.id("drafts"), index: v.number() },
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     const both = await ctx.runQuery(internal.drafts.both, args);
     if (!both) return null;
-    try {
-      const swaps = await ask(env, swapsTask(both.text, both.disguise));
+    const { text, disguise, advice } = both;
+    const show = async () => {
+      const yours = await ask(env, yoursTask(text, disguise, advice));
+      if (yours && isClean(yours) && noNewNumbers(`${text} ${advice}`, yours)) await ctx.runMutation(internal.drafts.showYours, { ...args, yours });
+    };
+    const list = async () => {
+      const swaps = await ask(env, swapsTask(text, disguise));
       if (swaps.every((s) => isClean(s.theirs) && isClean(s.became))) await ctx.runMutation(internal.drafts.showSwaps, { ...args, swaps });
-    } catch (e) {
-      await trouble(ctx, "disguise", e);
-      if (!(e instanceof AiError)) throw e;
-    }
+    };
+    // One can fail without losing the other.
+    const failed = (await Promise.allSettled([show(), list()])).flatMap((r) => (r.status === "rejected" ? [r.reason as unknown] : []));
+    for (const e of failed) await trouble(ctx, "disguise", e);
+    const broke = failed.find((e) => !(e instanceof AiError));
+    if (broke) throw broke;
     return null;
   },
 });
 
 export const both = internalQuery({
   args: { id: v.id("drafts"), index: v.number() },
-  returns: v.union(v.null(), v.object({ text: v.string(), disguise: v.string() })),
+  returns: v.union(v.null(), v.object({ text: v.string(), disguise: v.string(), advice: v.string() })),
   handler: async (ctx, { id, index }) => {
-    const ready = (await ctx.db.get("drafts", id))?.ready;
-    const chosen = ready?.three[index];
-    return ready && chosen && "mine" in chosen ? { text: ready.text, disguise: chosen.mine } : null;
+    const draft = await ctx.db.get("drafts", id);
+    const chosen = draft?.ready?.three[index];
+    const told = draft && turnOf(draft).told;
+    return told?.index === index && chosen && "mine" in chosen ? { text: draft!.ready!.text, disguise: chosen.mine, advice: told.advice } : null;
+  },
+});
+
+export const showYours = internalMutation({
+  args: { id: v.id("drafts"), index: v.number(), yours: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { id, index, yours }) => {
+    const draft = await ctx.db.get("drafts", id);
+    const which = draft?.second ? "second" : "picked";
+    const told = draft?.[which];
+    // Posted or deleted in the meantime, so there's nothing left to show it on.
+    if (told?.index === index) await ctx.db.patch("drafts", id, { [which]: { ...told, yours } });
+    return null;
   },
 });
 
@@ -397,8 +420,8 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
     const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
     const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
     clean.forEach((post, i) => {
-      const good = fits(theirs, kinds[i]!) && !echoes(typed, post).length;
-      if (hides(theirs, kinds[i]!)) (good ? made.mine : made.spare).add(post);
+      const good = fits(theirs, kinds[i]!) && !echoes(typed, post).length && !addsOptions(typed, post);
+      if (hides(theirs, kinds[i]!) && !isWorn(post)) (good ? made.mine : made.spare).add(post);
       else if (kinds[i]!.real) made.last.add(post);
     });
   };

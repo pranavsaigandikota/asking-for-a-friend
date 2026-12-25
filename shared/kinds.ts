@@ -55,23 +55,32 @@ export const WANTS = {
   feel: "change their own habit or feeling",
   other: "anything else",
 } as const;
+/** Who did what to whom. Someone who broke a thing needs other advice than the person whose thing it was. */
+export const SIDES = {
+  me: "the writer did, said, broke, hid or forgot something, or isn't ready for something they said yes to",
+  them: "someone treats the writer badly, uses them, or did something wrong to them",
+  kind: "someone means well or loves the writer, and that is what makes it hard",
+  nobody: "nobody did anything wrong",
+} as const;
 export type About = keyof typeof ABOUT;
 export type Choice = keyof typeof CHOICES;
 export type Want = keyof typeof WANTS;
+export type Side = keyof typeof SIDES;
 export const isAbout = (x: unknown): x is About => typeof x === "string" && x in ABOUT;
 export const isChoice = (x: unknown): x is Choice => typeof x === "string" && x in CHOICES;
 export const isWant = (x: unknown): x is Want => typeof x === "string" && x in WANTS;
+export const isSide = (x: unknown): x is Side => typeof x === "string" && x in SIDES;
 
-export type Kind = { about: About[]; choice: Choice; want: Want; real: boolean };
+export type Kind = { about: About[]; choice: Choice; want: Want; side: Side; real: boolean };
 
 /** A real post that is like theirs: the same decision, about something they have in common. "Anything else" can't promise that. */
 export const isLike = (a: Kind, b: Kind) => a.choice === b.choice && a.choice !== "other" && a.about.some((x) => b.about.includes(x));
-/** The same decision for the same reason, so the advice for one fits the other. */
-export const fits = (theirs: Kind, made: Kind) => made.choice === theirs.choice && made.want === theirs.want;
+/** The same decision for the same reason, from the same side, so the advice for one fits the other. */
+export const fits = (theirs: Kind, made: Kind) => made.choice === theirs.choice && made.want === theirs.want && made.side === theirs.side;
 /** Nothing in it would remind them of their own problem. */
 export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x));
 
-const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a class", "volunteering", "relatives", "a group trip", "an online game", "a hobby club", "roommates"];
+const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a group project at school", "a school club or play", "relatives", "a trip with friends", "a game night with friends", "a group chat", "roommates"];
 /** Parts of life to set disguises in, in two sets that share none. Mixed every time, so the made up ones don't start to look alike. */
 export function setsOfLives(): string[][] {
   const left = [...LIVES];

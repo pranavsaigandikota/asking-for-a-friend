@@ -1,5 +1,5 @@
 import type { Task } from "./ai";
-import { ABOUT, CHOICES, isAbout, isChoice, isWant, WANTS, type Kind } from "./kinds";
+import { ABOUT, CHOICES, isAbout, isChoice, isSide, isWant, SIDES, WANTS, type Kind } from "./kinds";
 import { words } from "./words";
 import { isTopic, TOPICS, type Topic } from "./topics";
 
@@ -86,15 +86,17 @@ export const disguiseTask = (question: string, theirs: Kind, lives: string[]): T
   name: "disguise",
   rules: `Someone will read posts from strangers and give advice on one. Secretly each post is their own problem in another life. They must not notice, and yet the advice they'd give there must be the advice they need. You get their problem and write the posts.
 
-core: what is really going on, in one or two sentences about "the writer" and "the other person", without the people, things or event from their problem. Keep whatever changes the advice: what the writer wants, who did what, who knows, what was already tried, what could be lost, a deadline, and the two options.
-posts: three posts, each with the same core in a different part of life and about a different thing. The writer is on the same side and wants the same, the other person did the same kind of thing, and the options match one to one. Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
+core: what is really going on, in at most 35 words about "the writer" and "the other person", without the people, things or event from their problem. Say who did it and who it happened to. Keep whatever changes the advice: what the writer wants, if the other person means well, who knows, what was already promised, paid or tried, how big a deal it is, and a deadline.
+posts: three posts, each with the same core in a different part of life and about a different thing, in situations most people have been in. The writer stays on the same side: if the writer did it, "I" did it, and if it happened to the writer, it happens to "I". What makes it hard stays too: something made with love is still made with love, something paid for is still paid for, and a small awkward thing stays small. The usual advice for their problem has to work in every post.
+Never make it about anything else. No new fault, secret or reason that isn't in the core. If their problem names two options, the post has two that match. If it doesn't, the post has none and just says what happened, or ends with "What would you do?" or "How do I handle this?".
+Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
 decision says what every writer has to decide.
 
 For "My cousin borrowed my drill in May and still has it. I hate asking." one post could be: "${EXAMPLES[0]}"
 For "should i get my dad a watch or concert tickets" one could be: "${EXAMPLES[1]}"
 
 Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 30 words, one has 30 to 45, one has 45 to 60. They start in different ways, and only one or two of them end with a question.
-Never add advice, hints or a lesson. No names, no greeting, no dashes.`,
+Never add advice, hints or a lesson. No names, no greeting, no dashes. No community gardens and no pottery.`,
   data: { problem: question, decision: CHOICES[theirs.choice], never_about: theirs.about.map((x) => ABOUT[x]), parts_of_life: lives },
   schema: form({ core: string, posts: { type: "array", items: string } }),
   read: (r) => {
@@ -124,6 +126,29 @@ pairs: three pairs, the ones that matter most. theirs is one part of the problem
   maxTokens: 220,
 });
 
+/**
+ * What they told themselves, said about their real problem. "Ask the captain for quiet hours" becomes "ask your boss". Empty
+ * when it can't be done without making something up. Only they see it, next to their own words.
+ */
+export const yoursTask = (problem: string, disguise: string, advice: string): Task<string> => ({
+  name: "yours",
+  rules: `Someone gave advice on a post. The post was secretly their own problem, moved into another life. Say their advice again, for their real problem.
+
+yours: the same advice in one or two short sentences, to "you". Put the people and things from the problem where the ones from the post were. Keep their own words wherever they still fit, and keep it just as blunt or as soft. Never add a step, a reason, a tip or a feeling they didn't give. No dashes.
+fits: false if the advice says nothing that can be done about the problem.
+
+For the problem "My cousin borrowed my drill in May and still has it", the post "He was supposed to drive every second week and it's always me" and the advice "just tell him it's his turn to drive", yours is "Just tell your cousin it's time to give the drill back."`,
+  data: { problem, post: disguise, advice },
+  schema: form({ yours: string, fits: boolean }),
+  read: (r) => {
+    if (typeof r.fits !== "boolean") return null;
+    const yours = dashless(text(r.yours));
+    return r.fits && yours.length <= 400 && !same(yours, advice) ? yours : "";
+  },
+  judge: true,
+  maxTokens: 160,
+});
+
 const lines = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join("\n");
 /** Puts texts into the kinds from kinds.ts. Code compares those. Asked outright "would they notice?", the AI said yes to everything. */
 export const kindsTask = (texts: string[]): Task<Kind[]> => ({
@@ -139,17 +164,20 @@ ${lines(CHOICES)}
 want: what would fix it for the writer. Pick the closest.
 ${lines(WANTS)}
 
+side: who did what.
+${lines(SIDES)}
+
 real: false only if the text makes no sense, has no problem in it, or already says what the writer should do. Ending with a question is fine.`,
   data: { texts },
-  schema: form({ kinds: { type: "array", items: form({ about: { type: "array", items: { type: "string", enum: Object.keys(ABOUT) } }, choice: { type: "string", enum: Object.keys(CHOICES) }, want: { type: "string", enum: Object.keys(WANTS) }, real: boolean }) } }),
+  schema: form({ kinds: { type: "array", items: form({ about: { type: "array", items: { type: "string", enum: Object.keys(ABOUT) } }, choice: { type: "string", enum: Object.keys(CHOICES) }, want: { type: "string", enum: Object.keys(WANTS) }, side: { type: "string", enum: Object.keys(SIDES) }, real: boolean }) } }),
   read: (r) => {
     const kinds = Array.isArray(r.kinds) ? (r.kinds as Record<string, unknown>[]) : [];
-    return kinds.length === texts.length && kinds.every((k) => isChoice(k.choice) && isWant(k.want) && Array.isArray(k.about) && typeof k.real === "boolean")
-      ? kinds.map((k) => ({ about: list(k.about).filter(isAbout), choice: k.choice as Kind["choice"], want: k.want as Kind["want"], real: k.real as boolean }))
+    return kinds.length === texts.length && kinds.every((k) => isChoice(k.choice) && isWant(k.want) && isSide(k.side) && Array.isArray(k.about) && typeof k.real === "boolean")
+      ? kinds.map((k) => ({ about: list(k.about).filter(isAbout), choice: k.choice as Kind["choice"], want: k.want as Kind["want"], side: k.side as Kind["side"], real: k.real as boolean }))
       : null;
   },
   judge: true,
-  maxTokens: 60 + texts.length * 70,
+  maxTokens: 60 + texts.length * 80,
 });
 
 /** Only runs when someone asks for it. */

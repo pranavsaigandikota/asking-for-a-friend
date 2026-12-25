@@ -6,6 +6,8 @@ import { TOPICS } from "../shared/topics";
 
 export const oneOf = <T extends string>(names: readonly T[]) => v.union(...names.map((n) => v.literal(n)));
 export const topic = oneOf(TOPICS);
+/** `yours` is the same advice said about their real problem. It comes a moment after the surprise. */
+const told = v.object({ index: v.number(), advice: v.string(), yours: v.optional(v.string()) });
 export const look = v.object({ color: oneOf(COLORS), flow: oneOf(FLOWS), font: oneOf(FONTS) });
 /** Where a starter question or answer came from. The license asks for all of this. */
 export const source = v.object({
@@ -130,9 +132,9 @@ export default defineSchema({
     /** Set when the writer has mature posts turned off, so none are offered. */
     hideMature: v.optional(v.boolean()),
     /** The one they chose to answer, and what they said. */
-    picked: v.optional(v.object({ index: v.number(), advice: v.string() })),
+    picked: v.optional(told),
     /** When that was a real person's problem, their answer to one of their own disguises after it. */
-    second: v.optional(v.object({ index: v.number(), advice: v.string() })),
+    second: v.optional(told),
     /** The words and look waiting for one more check, when the writer edited them. */
     pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean() })),
     edits: v.optional(v.number()),

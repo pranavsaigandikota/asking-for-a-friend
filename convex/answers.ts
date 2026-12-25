@@ -3,7 +3,7 @@ import { AiError, ask, unchecked } from "../shared/ai";
 import { shortenNames } from "../shared/disguise";
 import { ANSWER_MAX, ANSWER_MIN_WORDS, ANSWERS_FOR_SUMMARY, ANSWERS_IN_SUMMARY, KEEP_DRAFT_MS } from "../shared/limits";
 import { rankAnswers, summaryDue } from "../shared/rank";
-import { findDanger, hasContact, isMature } from "../shared/safety";
+import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
 import { answerTask, passes, summaryTask, sureOf } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
@@ -16,12 +16,13 @@ import { countAnswers, lostAnswer } from "./posts";
 import { trouble } from "./report";
 import { stop } from "./schema";
 
-export type Refused = "short" | "long" | "danger" | "private" | "gone" | "limit_you" | "limit_all" | "busy";
+export type Refused = "short" | "long" | "danger" | "harmful" | "private" | "gone" | "limit_you" | "limit_all" | "busy";
 
 /** Checks in code first. The AI check runs right after, and nothing is public until it passes. */
 export async function addAnswer(ctx: MutationCtx, post: Id<"posts">, owner: string, raw: string): Promise<Refused | null> {
   const text = tidy(raw);
   if (findDanger(text)) return "danger";
+  if (isCruel(text)) return "harmful";
   if (words(text).length < ANSWER_MIN_WORDS) return "short";
   if (text.length > ANSWER_MAX) return "long";
   if (hasContact(text)) return "private";

@@ -139,6 +139,12 @@ export function echoes(before: string, after: string): string[] {
   return [...new Set(loud(after).filter((w) => had.has(root(w))))];
 }
 
+/** "Do I tell him or just let it go?" Someone who never named two ways out would get advice on a choice they don't have. */
+const OPTIONS = /\b(either|should i|do i|i can|i could|can i|could i)\b[^.?!]*\bor\b/i;
+export const addsOptions = (before: string, after: string) => OPTIONS.test(after) && !/\bor\b/i.test(before);
+/** The AI puts everything in one of these when it can. After the third one nobody believes it's a real person. */
+export const isWorn = (text: string) => /\b(community garden|garden (plot|club|group|committee|project)|pottery|irrigation)/i.test(text);
+
 /** What's left without tags, comments and code. The disguises are written from this, so nothing hidden in there can steer them. */
 export const withoutCode = (text: string) => text.replace(/<!--[\s\S]*?(-->|$)|<[^<>]*>|\{[^{}]*\}|```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim() || text;
 

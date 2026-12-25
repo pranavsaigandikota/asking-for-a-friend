@@ -3,23 +3,23 @@ import { disguiseTask, swapsTask, ventTask } from "../shared/tasks";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
-import { echoes, isMash, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { addsOptions, echoes, isMash, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
 import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
-import { findDanger, hasContact, isMature } from "../shared/safety";
+import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
 import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
 import { FLOWS, surprise } from "../shared/style";
 
 test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
-  const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
+  const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true }, []);
   const posts = [", our drummer is late", "- We split the driving", "\u201cFine\u201d is all he says \u2014 every time", ""];
   expect(read({ posts })).toEqual(["our drummer is late", "We split the driving", "\u201cFine\u201d is all he says, every time"]);
 });
 
 test("the examples from the instructions are no disguise", () => {
-  const { read, rules } = disguiseTask("x", { about: [], choice: "confront", want: "stop", real: true }, []);
+  const { read, rules } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true }, []);
   const copied = [...rules.matchAll(/one (?:post )?could be: "(.+)"/g)].map((m) => m[1]!);
   expect(copied).toHaveLength(2);
   expect(read({ core: "x", posts: copied })).toBeNull();
@@ -150,8 +150,13 @@ describe("closeness", () => {
   });
 });
 
+test("telling somebody to hurt themselves is stopped by the words alone, and a saying isn't", () => {
+  for (const mean of ["just kill yourself", "Go die, nobody likes you", "kys lol", "you should hurt yourself"]) expect(isCruel(mean)).toBe(true);
+  for (const fine of ["Don't kill yourself over one exam", "You're not going to hurt yourself by asking", "Just diet for a week", "Be kind to yourself"]) expect(isCruel(fine)).toBe(false);
+});
+
 describe("hiding a problem in another life", () => {
-  const gift: Kind = { about: ["gift", "child"], choice: "pick", want: "other", real: true };
+  const gift: Kind = { about: ["gift", "child"], choice: "pick", want: "other", side: "them", real: true };
   test("the same decision about something else hides it", () => expect(hides(gift, { ...gift, about: ["money"] })).toBe(true));
   test("a birthday for another child gives it away", () => expect(hides(gift, { ...gift, about: ["child", "gift"] })).toBe(false));
   test("nonsense is never used", () => expect(hides(gift, { ...gift, about: [], real: false })).toBe(false));
@@ -161,10 +166,26 @@ describe("hiding a problem in another life", () => {
     expect(isLike({ ...gift, choice: "other" }, { ...gift, choice: "other" })).toBe(false);
   });
   test("the same choice for another reason doesn't fit, because the advice would be different", () => {
-    const trip: Kind = { about: ["money"], choice: "confront", want: "pay_less", real: true };
+    const trip: Kind = { about: ["money"], choice: "confront", want: "pay_less", side: "them", real: true };
     expect(fits(trip, { ...trip, about: [] })).toBe(true);
     expect(fits(trip, { ...trip, about: [], want: "stop" })).toBe(false);
     expect(fits(trip, { ...trip, about: [], choice: "truth" })).toBe(false);
+  });
+  test("whoever did it stays whoever did it", () => {
+    const broke: Kind = { about: ["neighbor"], choice: "truth", want: "own_up", side: "me", real: true };
+    expect(fits(broke, { ...broke, about: [] })).toBe(true);
+    expect(fits(broke, { ...broke, about: [], side: "them" })).toBe(false);
+  });
+  test("two choices are only fine when they named two themselves", () => {
+    const alone = "I moved here four months ago and I haven't made one friend.";
+    expect(addsOptions(alone, "I can either try to break into their circle or just practice solo.")).toBe(true);
+    expect(addsOptions(alone, "Should I bring it up or let it go?")).toBe(true);
+    expect(addsOptions(alone, "I joined two or three weeks ago. How do I get to know them?")).toBe(false);
+    expect(addsOptions("Do I stay home or go with my friends?", "Do I finish the shift or leave early?")).toBe(false);
+  });
+  test("one more community garden isn't used when there's something better", () => {
+    expect(isWorn("I run the community garden plot with a friend")).toBe(true);
+    expect(isWorn("My neighbor sits in his garden all day")).toBe(false);
   });
   test("the parts of life never repeat", () => expect(new Set(setsOfLives().flat()).size).toBe(12));
 });

@@ -247,7 +247,7 @@ function useVoice(takes: Take[]) {
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, swaps = [], voice = [] }: { problem: string; disguise: string; advice: string; swaps?: { theirs: string; became: string }[]; voice?: Take[] }) {
+export function Mirror({ problem, disguise, advice, yours, note, swaps = [], voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
   const { heard, toggle } = useVoice(voice);
   const words = voice.flatMap((take) => take.words);
@@ -276,6 +276,13 @@ export function Mirror({ problem, disguise, advice, swaps = [], voice = [] }: { 
                 </span>
               ))}
         </blockquote>
+        {yours && own && (
+          <div className="yours">
+            <h3>For yours, that means</h3>
+            <p>{yours}</p>
+            {note && <p className="quiet">{note}</p>}
+          </div>
+        )}
         {voice.length > 0 && (
           <button type="button" className="main speak" onClick={toggle}>
             {heard === null && <PlayIcon />}
@@ -315,7 +322,7 @@ function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNul
         {all ? "We didn't find anyone who asked something like it, so AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} swaps={reveal.swaps} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours

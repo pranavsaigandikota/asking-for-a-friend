@@ -35,7 +35,7 @@ For the real thing, type something that's bugging you and press Ask. The last tw
 2. The question is checked for safety before anyone can see it
 3. You get three problems. Some can be real questions from the board that are close to yours. The rest are yours in disguise
 4. If you pick a real one, your answer goes up under that question and you get one more. That one is yours
-5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Tap See what AI changed for a list of what each part of your problem became
+5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
 If the AI can't hide yours well enough, the app says so.
@@ -77,11 +77,12 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Test | Result |
 |---|---|
 | New problems that ended in the reveal | 19 of 21 |
-| Disguises rated good | 13, and 6 were weak. Claude, the AI I built this with, did the rating, so take that lightly. [Why 6 were weak and what I changed](docs/results.md#why-six-were-weak) |
+| New problems after the first fixes that ended in the reveal | 20 of 20 |
+| Disguises I rated good | 13 of those 20. I made the app, so take that lightly. [All 20 and what was wrong with the 7 weak ones](docs/results.md#twenty-more-after-the-fix) |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 231 |
+| Tests for the rules and the backend | 242 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 

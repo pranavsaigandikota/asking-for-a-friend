@@ -87,6 +87,10 @@ export function findDanger(text: string): Danger | null {
   return null;
 }
 
+/** Telling somebody to hurt themselves. "Don't kill yourself over this" is only a saying. */
+export const isCruel = (text: string) =>
+  /(?<!\b(dont|do not|not|never|without|gonna|going to|youll) )\b(kill|hang|shoot|cut|harm|hurt|starve)(ing)? (yourself|your self|urself|ur self)\b|\bend (your|ur) (own )?life\b|\bkys\b|\b(go|just) (and )?die\b/.test(flatten(text));
+
 const CONTACT =
   /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|gg|me|co|link|ly|xyz|app|info|site|shop)\b|[\w.+-]+@[\w-]+\.\w|(^|\s)@[a-z0-9_.]{2,}|(\+?\d[\s().-]*){9,}/i;
 /** Links, email addresses, handles and phone numbers never go on a public post. */

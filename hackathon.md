@@ -89,9 +89,17 @@ I looked into the 6 weak disguises. Code only compared one wide label, and when 
 
 About says what we keep and what we delete (`src/Pages.tsx`).
 
-Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. No real person has tried the microphone or rated the disguises yet.
 
 ### 2026-12-25 - f0846b5
-Every question gets a tag when it's posted, and the tag decides its category. The AI picks it in the safety check it already does, so there's no extra call, and you can change it before you post (`shared/tasks.ts`, `convex/drafts.ts`, `src/Dress.tsx`). Misc is new, for what fits nowhere else (`shared/topics.ts`). I tried 20 categories first and went back, because it was too many.
+Every question gets a tag when it's posted, and the tag decides its category. The AI picks it in the check it already does and you can change it (`shared/tasks.ts`, `convex/drafts.ts`, `src/Dress.tsx`). Misc is new. I tried 20 categories first and that was too many (`shared/topics.ts`).
 
-About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`). There are 231 tests (`tests/`).
+About has a sharper trailer and says why a friend isn't always the one to ask (`public/trailer.mp4`, `src/Pages.tsx`).
+
+### 2026-12-25 - COMMIT
+I rated all 20 of the new disguises myself. 13 are good and 7 are weak (`docs/results.md`). Two put me on the wrong side of the story, 2 made something up and 3 lost what makes it hard. Now the AI has to keep who did it and add nothing, and code checks that (`shared/tasks.ts`, `shared/kinds.ts`, `shared/disguise.ts`). I haven't rated new ones since, so I don't know yet if it helped.
+
+After the surprise, AI also says your advice again for your real problem (`convex/drafts.ts`, `src/Ask.tsx`).
+
+A test showed that an answer to a disguise could tell someone to hurt themselves. Now that's stopped (`shared/safety.ts`). There are 242 tests (`tests/`).
+
+Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.
