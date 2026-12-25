@@ -33,6 +33,10 @@ Vent mode was tried on the live page with a computer voice. The words came in as
 
 Posting, undo, the edit link, delete, reports and the help pop up were all tried on the live page, and the test posts were removed.
 
+Names are cut down to one letter in answers now, not only in questions. A celebrity's full name can stay, but only when two separate AI checks agree. On 19 texts I wrote it got 17 right at first. After fixing both misses it got all 19 (`shared/disguise.ts`, `shared/tasks.ts`, `convex/answers.ts`).
+
+The page has search and share tags, a share picture, `robots.txt` and a sitemap (`index.html`, `public/`).
+
 ### 2026-12-25 - before Git
 It started as a private tool where you pasted a problem. That was replaced by a public board where you help someone before you post.
 
@@ -56,6 +60,6 @@ The new rules for what gets stopped were tried on qwen3-vl:8b-instruct with 51 q
 
 Search was measured and changed. Joining the meaning and word lists equally put the right question first in 21 of 32 practice searches. Going by meaning with a small nudge for shared words got 30 of 32, so that is what it uses. On 20 new searches run once in the app it was first 16 times and in the top three 19 times (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`).
 
-Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`). 162 tests cover the rules and the backend (`tests/rules.test.ts`, `tests/app.test.ts`).
+Added 35 starter questions with 100 real answers from Stack Exchange, each with its credit and license (`tools/starters.ts`, `starters/starters.json`). 169 tests cover the rules and the backend (`tests/rules.test.ts`, `tests/app.test.ts`).
 
 A review of the code found 12 problems. 11 are fixed. The last one was measuring how close two questions have to be with the hosted model, which is done now. Names people make up and text the AI writes are now checked before they go public. Limits also count by internet connection, using a code that can't be traced after a day. The numbers for search moved to their own table, so loading the first 12 posts went from about 90 KB to about 9 KB (`convex/limits.ts`, `convex/people.ts`, `convex/schema.ts`).
