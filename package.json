@@ -1,0 +1,37 @@
+{
+  "name": "asking-for-a-friend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ask strangers what they would do. No login.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && tsc --noEmit -p convex && vite build",
+    "test": "vitest run",
+    "starters": "esbuild tools/starters.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/starters.mjs --log-level=error && node node_modules/.cache/starters.mjs",
+    "try-matching": "node tools/try-matching.mjs",
+    "load-starters": "node tools/load-starters.mjs",
+    "deploy": "npx @convex-dev/static-hosting deploy"
+  },
+  "dependencies": {
+    "@convex-dev/rate-limiter": "^0.5.0",
+    "@convex-dev/static-hosting": "^0.2.2",
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@sentry/react": "^11.29.0",
+    "convex": "^1.52.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "convex-test": "^0.0.76",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

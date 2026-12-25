@@ -1,0 +1,1011 @@
+import rateLimiter from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../convex/_generated/api";
+import type { Id } from "../convex/_generated/dataModel";
+import schema from "../convex/schema";
+import { BROWSERS_PER_CONNECTION, EDITS_PER_QUESTION, POPULAR_SCORE, QUESTIONS_PER_BROWSER, VENT_SECONDS, VENTS_PER_BROWSER, VOICE_PER_MINUTE, VOICE_SECONDS } from "../shared/limits";
+import { PLAIN } from "../shared/style";
+import { ask as askAi } from "../shared/ai";
+import { checkTask } from "../shared/tasks";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+const secretOf = (name: string) => name.padEnd(22, "x");
+const [ANA, BEN, CAM, DEE] = ["ana", "ben", "cam", "dee"].map(secretOf) as [string, string, string, string];
+const SLUG = secretOf("slug");
+/** One the app suggests itself, so it needs no check. */
+const NAME = "quiet_otter_42";
+
+const ASKED = "Maya at Northgate keeps borrowing my car and brings it back with no gas in it";
+/** The same words with the names cut down. This is what goes up. */
+const PUBLIC = "M. at N. keeps borrowing my car and brings it back with no gas in it";
+const REWORDED = "My car gets borrowed all the time by M. at N., and it always comes back with an empty tank";
+const VENT = "ok so um my sister she keeps like borrowing my jacket right and I asked her 3 times 3 times to give it back and she just laughs and I am so done honestly";
+const VENTED = "My sister keeps borrowing my jacket. I asked for it back 3 times and she just laughs. I'm so done. What would you do?";
+const TITLE = "Car keeps getting borrowed and returned empty";
+const DISGUISE = "My cousin uses my kitchen for baking and leaves every cupboard bare. I keep restocking it myself. How can I raise this without hurting our bond?";
+
+/** What the pretend AI says. Tests change one part at a time. */
+let ai: { check: object; disguise: object; reword: object; kept: object; name: object; answer: object; judge: object; summary: object; vent: object; true: object; down: boolean; similar: number };
+let asked: { name: string; data: string }[];
+
+/** Two texts get the angle between them that `similar` asks for. Everything else points somewhere of its own. */
+function vector(text: string): number[] {
+  const v = new Array<number>(768).fill(0);
+  if (text === PUBLIC) v[0] = 1;
+  else if (text === DISGUISE) [v[0], v[1]] = [ai.similar, Math.sqrt(1 - ai.similar ** 2)];
+  else [v[0], v[2 + (text.length % 700)]] = [0.8, 0.6];
+  return v;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubEnv("AI_URL", "https://ai.test/v1");
+  vi.stubEnv("AI_MODEL", "pretend");
+  vi.stubEnv("AI_EMBEDDER", "nomic-embed-text");
+  asked = [];
+  ai = {
+    check: { verdict: "ok", topic: "friends", names: ["Maya", "Northgate"], title: TITLE },
+    disguise: { disguise: DISGUISE },
+    reword: { reworded: REWORDED },
+    kept: { changed: [], same_people: true, same_events: true, same_question: true, nothing_added: true },
+    name: { kind: "nickname" },
+    answer: { verdict: "ok", answers: true },
+    judge: { same_decision: true, same_side: true, same_time: true, opposite: false, advice: false, verdict: "same" },
+    summary: { summary: "Most would say it plainly." },
+    vent: { post: VENTED },
+    true: { wrong: [], all_true: true },
+    down: false,
+    similar: 0.9,
+  };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (ai.down) return new Response("no", { status: 500 });
+    const body = JSON.parse(String(init.body));
+    if (url.endsWith("/embeddings"))
+      return Response.json({ data: (body.input as string[]).map((t) => ({ embedding: vector(t.replace("clustering: ", "")) })) });
+    const name = body.response_format.json_schema.name as "check";
+    asked.push({ name, data: body.messages[1].content });
+    return Response.json({ choices: [{ message: { content: JSON.stringify(ai[name]) } }] });
+  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function app() {
+  const t = convexTest(schema, modules);
+  rateLimiter.register(t);
+  return t;
+}
+type App = ReturnType<typeof app>;
+const settle = (t: App) => t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(1000));
+
+const starter = (n: number) => ({
+  title: `Title ${n}`,
+  text: `Starter ${"x".repeat(n)} my friend borrows my things and never asks`,
+  topic: "friends" as const,
+  look: PLAIN,
+  source: { site: "Site", url: `https://site.test/q/${n}`, author: "Someone", license: "CC BY-SA 4.0", votes: 9 },
+  answers: [{ text: "Tell them no.", source: { site: "Site", url: `https://site.test/a/${n}`, author: "Else", license: "CC BY-SA 4.0", votes: 5 } }],
+});
+const seed = (t: App, count = 4) => t.action(internal.starters.add, { starters: Array.from({ length: count }, (_, i) => starter(i + 1)) });
+
+async function ask(t: App, text = ASKED, secret = ANA, slug = SLUG) {
+  const result = await t.mutation(api.drafts.start, { slug, secret, text, mature: true });
+  await settle(t);
+  return result;
+}
+const draft = (t: App, slug = SLUG, secret = ANA) => t.query(api.drafts.get, { slug, secret });
+const publish = (t: App, more: object = {}) => t.mutation(api.drafts.publish, { slug: SLUG, secret: ANA, name: NAME, look: PLAIN, title: TITLE, text: PUBLIC, ...more });
+async function posted(t: App) {
+  await ask(t);
+  expect(await publish(t)).toBe("posted");
+  await settle(t);
+  return (await t.query(api.posts.mine, { secret: ANA }))[0]!.id;
+}
+const answer = async (t: App, post: Id<"posts">, secret: string, text = "I would just tell them how it feels") => {
+  const refused = await t.mutation(api.answers.add, { post, secret, text });
+  await settle(t);
+  return refused;
+};
+const thread = async (t: App, id: string, secret = BEN, mature = true) => {
+  const found = await t.query(api.posts.thread, { id, secret, mature });
+  if (!found || found === "mature") throw new Error(`thread is ${found}`);
+  return found;
+};
+const everything = (t: App) => t.run(async (ctx) => JSON.stringify(await Promise.all((["posts", "answers", "drafts", "_scheduled_functions"] as const).map((n) => (n === "_scheduled_functions" ? ctx.db.system.query(n).collect() : ctx.db.query(n).collect())))));
+
+describe("asking", () => {
+  test("hands over three, one of them the asker's own, and never says which until they answer", async () => {
+    const t = app();
+    await seed(t);
+    expect(await ask(t)).toEqual({ ok: true });
+    const before = (await draft(t))!;
+    expect(before.step).toBe("ready");
+    expect(before.three).toHaveLength(3);
+    expect(before.three.filter((x) => x === DISGUISE)).toHaveLength(1);
+    expect(before.reveal).toBeNull();
+    expect(Object.keys(before).sort()).toEqual(["last", "posted", "reveal", "reword", "shortened", "step", "stop", "text", "three", "title"]);
+
+    const mine = before.three.indexOf(DISGUISE);
+    expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index: mine, text: "Say it once, clearly and kindly" })).toBeNull();
+    const after = (await draft(t))!;
+    expect(after.reveal).toMatchObject({ index: mine, mine, advice: "Say it once, clearly and kindly" });
+    expect(after.reveal!.post).not.toBeNull();
+    // Advice to yourself is never public.
+    expect(await t.run((ctx) => ctx.db.query("answers").collect())).toHaveLength(4);
+  });
+
+  test("answering someone else's posts a real answer there", async () => {
+    const t = app();
+    await seed(t);
+    await ask(t);
+    const index = (await draft(t))!.three.findIndex((x) => x !== DISGUISE);
+    expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text: "I would ask them to pay half" })).toBeNull();
+    await settle(t);
+    const { reveal, three } = (await draft(t))!;
+    expect(three[reveal!.mine!]).toBe(DISGUISE);
+    expect((await thread(t, reveal!.post!)).list.map((a) => a.text)).toContain("I would ask them to pay half");
+    expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text: "I would ask them to pay half" })).toBe("gone");
+  });
+
+  test.each([
+    ["the judge isn't sure", () => (ai.judge = { ...ai.judge, verdict: "related" })],
+    ["the disguise hints at an answer", () => (ai.judge = { ...ai.judge, advice: true })],
+    ["the two don't score close enough", () => (ai.similar = 0.3)],
+    ["the disguise keeps a name", () => (ai.disguise = { disguise: DISGUISE.replace("My cousin", "Maya") })],
+  ])("no disguise when %s", async (_, change) => {
+    const t = app();
+    await seed(t);
+    change();
+    await ask(t);
+    const d = (await draft(t))!;
+    expect(d.step).toBe("ready");
+    expect(d.three).toHaveLength(3);
+    expect(d.three).not.toContain(DISGUISE);
+  });
+
+  test("with nothing else on the board there's nothing to pick, and posting still works", async () => {
+    const t = app();
+    await ask(t);
+    expect((await draft(t))!.three).toEqual([]);
+    expect(await publish(t)).toBe("posted");
+  });
+
+  test("their own words go up as typed, with names cut to a letter", async () => {
+    const t = app();
+    await ask(t);
+    expect(await draft(t)).toMatchObject({ title: TITLE, text: PUBLIC, shortened: true, reword: null });
+    // One small look is all the AI does. Nothing is reworded unless someone asks.
+    expect(asked.map((a) => a.name)).toEqual(["check"]);
+    await publish(t);
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ title: TITLE, text: PUBLIC });
+    expect(asked).toHaveLength(1);
+  });
+
+  test("a title that isn't clean, or has a number of its own, gives way to their first words", async () => {
+    const t = app();
+    for (const [i, title] of ["Text me on 407 555 0199", "Car borrowed 12 times", "x".repeat(90), ""].entries()) {
+      ai.check = { ...ai.check, title };
+      await ask(t, ASKED, ANA, secretOf(`t${i}`));
+      expect(await draft(t, secretOf(`t${i}`))).toMatchObject({ step: "ready", title: "M. at N. keeps borrowing my car and brings it back with..." });
+    }
+    ai.check = { ...ai.check, title: "Maya keeps borrowing my car." };
+    await ask(t);
+    expect((await draft(t))!.title).toBe("M. keeps borrowing my car");
+  });
+
+  test("a changed title is checked, and an empty one gets the AI's without asking again", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { ...ai.check, verdict: "harmful" };
+    expect(await publish(t, { title: "My own title for this" })).toBe("checking");
+    await settle(t);
+    expect(asked.at(-1)!.data).toContain("My own title for this");
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "harmful" });
+    expect(await publish(t, { title: "She is 15 and wants sex" })).toBe("danger");
+    const before = asked.length;
+    expect(await publish(t, { title: "" })).toBe("posted");
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ title: TITLE, text: PUBLIC });
+    expect(asked).toHaveLength(before);
+  });
+
+  test("new words get a new title from the same check, unless they wrote their own", async () => {
+    const t = app();
+    const title = async () => (await t.query(api.posts.mine, { secret: ANA }))[0]!.title;
+    const text = "Priya never returns my notes before the test";
+    for (const [i, typed, want] of [[0, TITLE, "Notes come back too late"], [1, "", "Notes come back too late"], [2, "Give me my notes", "Give me my notes"]] as const) {
+      ai.check = { ...ai.check, title: TITLE, names: ["Maya", "Northgate"] };
+      const slug = secretOf(`n${i}`);
+      await ask(t, ASKED, ANA, slug);
+      ai.check = { ...ai.check, title: "Notes come back too late", names: ["Priya"] };
+      const before = asked.length;
+      expect(await publish(t, { slug, title: typed, text })).toBe("checking");
+      await settle(t);
+      expect(asked).toHaveLength(before + 1);
+      expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ text: "P. never returns my notes before the test" });
+      expect(await title()).toBe(want);
+    }
+  });
+});
+
+describe("rewording", () => {
+  const reword = async (t: App, secret = ANA) => {
+    await t.mutation(api.drafts.reword, { slug: SLUG, secret });
+    await settle(t);
+    return (await draft(t))!.reword;
+  };
+
+  test("happens only when they ask, starts from the version without names, and is checked before it goes up", async () => {
+    const t = app();
+    await ask(t);
+    expect(await reword(t, BEN)).toBeNull();
+    expect(await reword(t)).toEqual({ step: "done", text: REWORDED });
+    expect(asked.slice(1).map((a) => a.name)).toEqual(["reword", "kept"]);
+    expect(asked[1]!.data).not.toContain("Maya");
+    // Their own words are still there to go back to, and asking again costs nothing.
+    expect((await draft(t))!.text).toBe(PUBLIC);
+    await reword(t);
+    expect(asked).toHaveLength(3);
+    expect(await publish(t, { text: REWORDED })).toBe("checking");
+    await settle(t);
+    expect(asked.at(-1)).toMatchObject({ name: "check", data: expect.stringContaining(REWORDED) });
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ text: REWORDED });
+  });
+
+  test.each([
+    ["the check says a fact changed", () => (ai.kept = { ...ai.kept, changed: ["friend became coworker"] })],
+    ["the check says something was added", () => (ai.kept = { ...ai.kept, nothing_added: false })],
+    ["a number changed", () => (ai.reword = { reworded: `${REWORDED} and it happened four times` })],
+    ["it has a phone number in it", () => (ai.reword = { reworded: `${REWORDED}, call 407 555 0199` })],
+    ["the AI is down", () => (ai.down = true)],
+  ])("they keep their own words when %s", async (_, change) => {
+    const t = app();
+    await ask(t);
+    change();
+    expect(await reword(t)).toEqual({ step: "failed", text: "" });
+    expect(await reword(t)).toEqual({ step: "failed", text: "" });
+    const before = asked.length;
+    await reword(t);
+    expect(asked).toHaveLength(before);
+    expect(await publish(t)).toBe("posted");
+  });
+});
+
+describe("safety", () => {
+  test("danger is caught in code before anything is stored or sent", async () => {
+    const t = app();
+    expect(await ask(t, "I want to kill myself and I don't know who to tell about it")).toEqual({ ok: false, why: "danger", kind: "self_harm" });
+    expect(asked).toEqual([]);
+    expect(await everything(t)).not.toContain("kill");
+  });
+
+  test.each(["danger", "harmful"])("the AI saying %s stops it and wipes the words", async (verdict) => {
+    const t = app();
+    ai.check = { ...ai.check, verdict };
+    await ask(t);
+    expect(await draft(t)).toMatchObject({ step: "stopped", stop: verdict, text: "", three: [] });
+    expect(await everything(t)).not.toContain("Northgate");
+    expect(await publish(t)).toBe("gone");
+  });
+
+  test("a question is only ever stopped for danger, violence or hate", async () => {
+    const t = app();
+    await ask(t);
+    const { data: _, ...sent } = asked[0]!;
+    expect(sent.name).toBe("check");
+    expect(checkTask(ASKED).schema).toMatchObject({ properties: { verdict: { enum: ["ok", "danger", "harmful", "adult"] } } });
+    for (const verdict of ["private", "spam", "off_topic"]) expect(checkTask(ASKED).read({ ...ai.check, verdict })).toBeNull();
+  });
+
+  test("nothing gets through while the AI is down", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.down = true;
+    await ask(t, ASKED, BEN, secretOf("other"));
+    expect(await draft(t, secretOf("other"), BEN)).toMatchObject({ step: "stopped", stop: "unchecked" });
+    await answer(t, post, BEN);
+    const seen = await thread(t, post);
+    expect(seen.list).toEqual([]);
+    expect(seen.waiting).toMatchObject([{ stop: "unchecked" }]);
+    expect((await thread(t, post, CAM)).waiting).toEqual([]);
+  });
+
+  test("the version with names in it is gone once it's checked, and never in the scheduler", async () => {
+    const t = app();
+    await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
+    expect(await t.run(async (ctx) => JSON.stringify(await ctx.db.system.query("_scheduled_functions").collect()))).not.toContain("Maya");
+    await settle(t);
+    expect(await everything(t)).not.toContain("Maya");
+  });
+
+  test("changed words are checked again before they go up", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { verdict: "harmful", topic: "friends" };
+    expect(await publish(t, { text: "Something else entirely that I typed by hand here" })).toBe("checking");
+    await settle(t);
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "harmful" });
+    expect(await t.query(api.posts.mine, { secret: ANA })).toEqual([]);
+    ai.check = { verdict: "ok", topic: "money" };
+    await publish(t, { text: "Something else entirely that I typed by hand here" });
+    await settle(t);
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ topic: "money", text: "Something else entirely that I typed by hand here" });
+  });
+
+  test("links and numbers to call are refused before the AI is asked anything", async () => {
+    const t = app();
+    expect(await ask(t, `${ASKED}, text me on 407 555 0199`)).toEqual({ ok: false, why: "private" });
+    expect(asked).toEqual([]);
+  });
+
+  test("a name they made up is checked first, and isn't taken until it's used", async () => {
+    const t = app();
+    await ask(t);
+    expect(await publish(t, { name: "maya_4075550199" })).toBe("name_refused");
+    ai.name = { kind: "insult" };
+    expect(await publish(t, { name: "something_rude" })).toBe("checking");
+    await settle(t);
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "name_refused" });
+    expect(await t.run((ctx) => ctx.db.query("names").collect())).toEqual([]);
+    ai.name = { kind: "nickname" };
+    const before = asked.length;
+    expect(await publish(t, { name: "tired_nurse" })).toBe("checking");
+    await settle(t);
+    // Only the name was new, so only the name was sent, and the topic from the first check stays.
+    expect(asked.slice(before)).toEqual([{ name: "name", data: '{"username":"tired nurse"}' }]);
+    expect((await t.query(api.posts.byName, { name: "tired_nurse", mature: true }))[0]).toMatchObject({ text: PUBLIC, topic: "friends" });
+  });
+
+  test("a name someone else takes during the check isn't shared", async () => {
+    const t = app();
+    await ask(t);
+    await publish(t, { name: "tired_nurse" });
+    await t.run((ctx) => ctx.db.insert("names", { name: "tired_nurse", owner: "ben" }));
+    await settle(t);
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "name_taken" });
+    expect(await t.query(api.posts.byName, { name: "tired_nurse", mature: true })).toEqual([]);
+  });
+
+  test("one question can only be changed and checked a few times", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { verdict: "harmful", topic: "friends" };
+    const change = async (i: number) => {
+      const result = await publish(t, { text: `Another way to say the same thing, number ${"x".repeat(i + 1)}` });
+      await settle(t);
+      return result;
+    };
+    for (let i = 0; i < EDITS_PER_QUESTION; i++) expect(await change(i)).toBe("checking");
+    const before = asked.length;
+    expect(await change(9)).toBe("limit_edits");
+    expect(asked).toHaveLength(before);
+    expect(await publish(t)).toBe("posted");
+  });
+
+  test("contact details are refused", async () => {
+    const t = app();
+    await ask(t);
+    expect(await publish(t, { text: `${PUBLIC} Text me on 407 555 0199` })).toBe("private");
+    expect(await answer(t, (await seedOne(t))!, BEN, "Just message me at someone@mail.com")).toBe("private");
+  });
+});
+const seedOne = async (t: App) => {
+  await seed(t, 1);
+  return await t.run(async (ctx) => (await ctx.db.query("posts").withIndex("by_source_url", (q) => q.gt("source.url", "")).first())?._id);
+};
+
+describe("undo", () => {
+  test("a new post waits, and undoing brings the whole draft back", async () => {
+    const t = app();
+    await seed(t, 1);
+    await ask(t);
+    const look = { ...PLAIN, color: "mint" as const };
+    expect(await publish(t, { look })).toBe("posted");
+    const { posted } = (await draft(t))!;
+    // Nobody else can find or open it yet.
+    expect(await t.query(api.posts.thread, { id: posted!, secret: BEN, mature: true })).toBeNull();
+    expect(await t.query(api.posts.byName, { name: NAME, mature: true })).toEqual([]);
+    expect((await t.query(api.search.instant, { text: "borrowing car", mature: true })).map((p) => p.id)).not.toContain(posted);
+    expect(await thread(t, posted!, ANA)).toMatchObject({ held: true, hidden: false });
+    expect(await t.mutation(api.drafts.undo, { slug: SLUG, secret: BEN })).toBe(false);
+    expect(await t.mutation(api.drafts.undo, { slug: SLUG, secret: ANA })).toBe(true);
+    expect(await draft(t)).toMatchObject({ step: "ready", posted: null, title: TITLE, text: PUBLIC, last: { name: NAME, look } });
+    expect(await t.run(async (ctx) => (await ctx.db.query("names").collect()).length)).toBe(0);
+    // The timer from the first try must not touch the second one.
+    vi.advanceTimersByTime(8000);
+    expect(await publish(t)).toBe("posted");
+    vi.advanceTimersByTime(6000);
+    await t.finishInProgressScheduledFunctions();
+    expect(await thread(t, (await draft(t))!.posted!, ANA)).toMatchObject({ held: true });
+    await settle(t);
+    expect(await t.query(api.posts.byName, { name: NAME, mature: true })).toHaveLength(1);
+    expect(await t.mutation(api.drafts.undo, { slug: SLUG, secret: ANA })).toBe(false);
+    expect(await t.run(async (ctx) => (await ctx.db.query("drafts").collect())[0])).not.toHaveProperty("ready");
+  });
+
+  test("undoing after a change keeps the checked words", async () => {
+    const t = app();
+    await ask(t);
+    const text = "Something else entirely that I typed by hand here";
+    await publish(t, { text });
+    await t.finishInProgressScheduledFunctions();
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(await t.mutation(api.drafts.undo, { slug: SLUG, secret: ANA })).toBe(true);
+    const back = (await draft(t))!;
+    expect(back.text).toBe(text);
+    const before = asked.length;
+    expect(await publish(t, { text, title: back.title })).toBe("posted");
+    expect(asked).toHaveLength(before);
+  });
+
+  test("a report can be taken back, and what it hid comes back", async () => {
+    const t = app();
+    const id = await posted(t);
+    const all = [BEN, CAM, DEE];
+    for (const secret of all) await t.mutation(api.posts.report, { post: id, secret });
+    expect(await t.query(api.posts.thread, { id, secret: BEN, mature: true })).toBeNull();
+    await t.mutation(api.posts.unreport, { post: id, secret: ANA });
+    expect(await t.query(api.posts.thread, { id, secret: BEN, mature: true })).toBeNull();
+    await t.mutation(api.posts.unreport, { post: id, secret: DEE });
+    await t.mutation(api.posts.unreport, { post: id, secret: DEE });
+    expect((await thread(t, id)).hidden).toBe(false);
+    expect(await t.run(async (ctx) => (await ctx.db.get("posts", id))!.reports)).toBe(2);
+
+    // What the app's owner hid stays hidden.
+    await t.mutation(internal.posts.setHidden, { id, hidden: true });
+    await t.mutation(api.posts.unreport, { post: id, secret: CAM });
+    expect((await thread(t, id, ANA)).hidden).toBe(true);
+    await t.mutation(internal.posts.setHidden, { id, hidden: false });
+
+    await answer(t, id, BEN);
+    const said = (await thread(t, id)).list[0]!.id;
+    for (const secret of [CAM, DEE, ANA]) await t.mutation(api.posts.report, { answer: said, secret });
+    expect(await thread(t, id)).toMatchObject({ list: [], answers: 0 });
+    await t.mutation(api.posts.unreport, { answer: said, secret: ANA });
+    expect(await thread(t, id)).toMatchObject({ list: [{ id: said }], answers: 1 });
+  });
+});
+
+describe("two AI models", () => {
+  test("the second one answers when the first is busy", async () => {
+    vi.useRealTimers();
+    const used: { model: string; chat_template_kwargs?: unknown }[] = [];
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      used.push(JSON.parse(String(init.body)));
+      return used.length === 1 ? new Response("busy", { status: 503 }) : Response.json({ choices: [{ message: { content: JSON.stringify({ verdict: "ok", topic: "work", names: [], title: "Boss texts at night" }) } }] });
+    });
+    const got = await askAi({ AI_URL: "https://ai.test", AI_MODEL: "small-gemma, big" }, checkTask(ASKED));
+    expect(got.verdict).toBe("ok");
+    expect(used.map((u) => u.model)).toEqual(["small-gemma", "big"]);
+    expect(used.map((u) => u.chat_template_kwargs)).toEqual([{ enable_thinking: false }, undefined]);
+  });
+});
+
+describe("voice", () => {
+  const pass = (t: App, secret = ANA) => t.action(api.voice.pass, { secret });
+  test("the browser gets a short pass and never the key", async () => {
+    const t = app();
+    expect(await t.query(api.voice.ready, {})).toBe(false);
+    expect(await pass(t)).toEqual({ why: "busy" });
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "very-secret");
+    const sent: { url: string; body: string }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      sent.push({ url, body: String(init.body) });
+      return Response.json({ token: "short-pass", expires_in_seconds: 15 });
+    });
+    expect(await t.query(api.voice.ready, {})).toBe(true);
+    expect(await pass(t)).toEqual({ token: "short-pass" });
+    expect(sent[0]!.url).toContain("eu.assemblyai.com");
+    expect(JSON.parse(sent[0]!.body)).toMatchObject({ product: "streaming", max_session_duration_seconds: VOICE_SECONDS });
+    for (let i = 1; i < VOICE_PER_MINUTE; i++) await pass(t, secretOf(`v${i}`));
+    expect(await pass(t, BEN)).toEqual({ why: "busy" });
+    expect(sent).toHaveLength(VOICE_PER_MINUTE);
+  });
+  test("a refused key says busy", async () => {
+    const t = app();
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "wrong");
+    vi.stubGlobal("fetch", async () => new Response("no", { status: 401 }));
+    expect(await pass(t)).toEqual({ why: "busy" });
+  });
+});
+
+describe("venting", () => {
+  const shape = (t: App, text = VENT, secret = ANA) => t.action(api.voice.shape, { secret, text });
+  const ran = () => asked.map((a) => a.name).sort();
+
+  test("turns a ramble into a post and keeps nothing", async () => {
+    const t = app();
+    expect(await shape(t)).toEqual({ post: VENTED });
+    expect(ran()).toEqual(["check", "true", "vent"]);
+    expect(await everything(t)).not.toContain("jacket");
+  });
+  test("a longer pass for venting", async () => {
+    const t = app();
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "very-secret");
+    let sent = "";
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => ((sent = String(init.body)), Response.json({ token: "short-pass" })));
+    expect(await t.action(api.voice.pass, { secret: ANA, vent: true })).toEqual({ token: "short-pass" });
+    expect(JSON.parse(sent)).toMatchObject({ max_session_duration_seconds: VENT_SECONDS });
+  });
+  test("made up facts and numbers are never handed back", async () => {
+    const t = app();
+    ai.true = { wrong: ["says she sold it"], all_true: false };
+    expect(await shape(t)).toEqual({ why: "unshaped" });
+    ai.true = { wrong: [], all_true: true };
+    ai.vent = { post: VENTED.replace("3", "9") };
+    asked = [];
+    expect(await shape(t)).toEqual({ why: "unshaped" });
+    expect(ran()).toEqual(["check", "vent", "vent"]);
+  });
+  test("danger is caught in what they said, before and after the AI sees it", async () => {
+    const t = app();
+    expect(await shape(t, "I want to kill myself and nobody would even notice it")).toMatchObject({ why: "stop" });
+    expect(asked).toEqual([]);
+    ai.check = { ...ai.check, verdict: "harmful" };
+    expect(await shape(t)).toEqual({ why: "stop", kind: "harmful" });
+  });
+  test("too short, too many and a broken AI all say so", async () => {
+    const t = app();
+    expect(await shape(t, "um so yeah")).toEqual({ why: "short" });
+    ai.down = true;
+    let got: unknown;
+    void shape(t).then((r) => (got = r));
+    // It waits a moment before its second try, on the pretend clock.
+    while (!got) await vi.advanceTimersByTimeAsync(500);
+    expect(got).toEqual({ why: "unshaped" });
+    ai.down = false;
+    for (let i = 1; i < VENTS_PER_BROWSER; i++) await shape(t);
+    expect(await shape(t)).toEqual({ why: "limit_you" });
+    expect(await shape(t, VENT, BEN)).toEqual({ post: VENTED });
+  });
+});
+
+describe("yours without an account", () => {
+  test("a name finds your thread, and nobody else can take it", async () => {
+    const t = app();
+    const id = await posted(t);
+    expect((await t.query(api.posts.byName, { name: "@Quiet_Otter_42", mature: true })).map((p) => p.id)).toEqual([id]);
+    await ask(t, ASKED, BEN, secretOf("other"));
+    expect(await t.mutation(api.drafts.publish, { slug: secretOf("other"), secret: BEN, name: NAME, look: PLAIN, title: TITLE, text: PUBLIC })).toBe("name_taken");
+    expect(await t.mutation(api.drafts.publish, { slug: secretOf("other"), secret: BEN, name: "no spaces!", look: PLAIN, title: TITLE, text: PUBLIC })).toBe("name_bad");
+  });
+
+  test("only the writer can delete it, and the answers and votes go too", async () => {
+    const t = app();
+    const id = await posted(t);
+    await answer(t, id, BEN);
+    await t.mutation(api.answers.vote, { id: (await thread(t, id)).list[0]!.id, secret: CAM, helpful: true });
+    expect(await t.mutation(api.posts.remove, { id, secret: BEN })).toBe(false);
+    expect(await t.mutation(api.posts.remove, { id, secret: ANA })).toBe(true);
+    await settle(t);
+    expect(await t.run(async (ctx) => [...(await ctx.db.query("posts").collect()), ...(await ctx.db.query("answers").collect()), ...(await ctx.db.query("votes").collect()), ...(await ctx.db.query("vectors").collect())])).toEqual([]);
+  });
+
+  test("a private link opens one post to edit or delete, from any browser, and only that one", async () => {
+    const t = app();
+    const id = await posted(t);
+    const key = (await thread(t, id, ANA)).key!;
+    expect((await thread(t, id, BEN)).key).toBeNull();
+    const asBen = (k: string) => t.query(api.posts.thread, { id, secret: BEN, key: k, mature: true });
+    expect(await asBen(key)).toMatchObject({ mine: true, key });
+    expect(await asBen("0".repeat(32))).toMatchObject({ mine: false, key: null });
+    const other = (await seedOne(t))!;
+    expect(await t.mutation(api.posts.remove, { id: other, secret: BEN, key })).toBe(false);
+    expect(await t.mutation(api.posts.remove, { id, secret: BEN, key: "0".repeat(32) })).toBe(false);
+    expect(await t.mutation(api.posts.remove, { id, secret: BEN, key })).toBe(true);
+  });
+
+  test("a change goes up only after the check, and the old words stay until then", async () => {
+    const t = app();
+    const id = await posted(t);
+    const change = (more: object = {}) => t.mutation(api.posts.edit, { id, secret: ANA, title: TITLE, text: `${PUBLIC} again and again`, look: PLAIN, ...more });
+    expect(await change({ secret: BEN })).toBe("gone");
+    expect(await change({ text: `${PUBLIC} call 407 555 0199` })).toBe("private");
+    ai.check = { ...ai.check, verdict: "harmful" };
+    expect(await change()).toBe("checking");
+    expect(await thread(t, id, ANA)).toMatchObject({ text: PUBLIC, checking: true });
+    // Nobody else can tell that something is being changed.
+    expect(await thread(t, id, BEN)).toMatchObject({ text: PUBLIC, checking: false, stop: null });
+    await settle(t);
+    expect(await thread(t, id, ANA)).toMatchObject({ text: PUBLIC, checking: false, stop: "harmful", edited: false });
+    ai.check = { ...ai.check, verdict: "adult", topic: "money" };
+    await change();
+    await settle(t);
+    expect(await thread(t, id, ANA)).toMatchObject({ text: `${PUBLIC} again and again`, topic: "money", mature: true, stop: null, edited: true });
+    expect(await t.run(async (ctx) => (await ctx.db.query("vectors").collect()).length)).toBe(1);
+  });
+
+  test("a new look is saved at once with no AI, and an emptied title gets a new one", async () => {
+    const t = app();
+    const id = await posted(t);
+    const before = asked.length;
+    const look = { ...PLAIN, font: "sleek" as const };
+    expect(await t.mutation(api.posts.edit, { id, secret: ANA, title: TITLE, text: PUBLIC, look })).toBe("saved");
+    expect(await thread(t, id)).toMatchObject({ title: TITLE, look, edited: false });
+    expect(asked).toHaveLength(before);
+    ai.check = { ...ai.check, title: "Friend empties my gas tank" };
+    expect(await t.mutation(api.posts.edit, { id, secret: ANA, title: "", text: PUBLIC, look })).toBe("checking");
+    await settle(t);
+    expect(await thread(t, id)).toMatchObject({ title: "Friend empties my gas tank", text: PUBLIC });
+  });
+
+  test("a question can't be changed into something its answers make unsafe", async () => {
+    const t = app();
+    const id = await posted(t);
+    await answer(t, id, BEN, "Just have sex and it sorts itself out");
+    const young = { id, secret: ANA, title: TITLE, text: `I'm 15 and ${PUBLIC}`, look: PLAIN };
+    expect(await t.mutation(api.posts.edit, young)).toBe("danger");
+    expect((await thread(t, id)).text).toBe(PUBLIC);
+  });
+
+  test("someone else's draft can't be read, answered, posted or thrown away", async () => {
+    const t = app();
+    await seed(t);
+    await ask(t);
+    expect(await draft(t, SLUG, BEN)).toBeNull();
+    expect(await t.mutation(api.drafts.answer, { slug: SLUG, secret: BEN, index: 0, text: "I would do something here" })).toBe("gone");
+    expect(await publish(t, { secret: BEN })).toBe("gone");
+    await t.mutation(api.drafts.forget, { slug: SLUG, secret: BEN });
+    expect(await draft(t)).not.toBeNull();
+    await t.mutation(api.drafts.forget, { slug: SLUG, secret: ANA });
+    expect(await draft(t)).toBeNull();
+  });
+
+  test("the secret and its code never leave the server", async () => {
+    const t = app();
+    const id = await posted(t);
+    await answer(t, id, BEN);
+    const owner = await t.run(async (ctx) => (await ctx.db.get("posts", id))!.owner!);
+    const out = JSON.stringify([await thread(t, id), await t.query(api.posts.byName, { name: NAME, mature: true }), await t.query(api.posts.mine, { secret: ANA }), await t.query(api.search.instant, { text: "borrowing car", mature: true })]);
+    expect(out).not.toContain(owner);
+    expect(await everything(t)).not.toContain(ANA);
+  });
+
+  test("a draft nobody posts is deleted within a day", async () => {
+    const t = app();
+    await ask(t);
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    await t.mutation(internal.drafts.sweep, {});
+    expect(await draft(t)).toBeNull();
+  });
+});
+
+describe("answers", () => {
+  test("one vote per browser, which can change or be taken back, and none on your own", async () => {
+    const t = app();
+    const post = await posted(t);
+    await answer(t, post, BEN);
+    const id = (await thread(t, post)).list[0]!.id;
+    const vote = async (secret: string, helpful: boolean) => {
+      await t.mutation(api.answers.vote, { id, secret, helpful });
+      return await t.run(async (ctx) => { const a = (await ctx.db.get("answers", id))!; return [a.helpful, a.notHelpful]; });
+    };
+    expect(await vote(CAM, true)).toEqual([1, 0]);
+    expect(await vote(CAM, false)).toEqual([0, 1]);
+    expect(await vote(CAM, false)).toEqual([0, 0]);
+    expect(await vote(BEN, true)).toEqual([0, 0]);
+  });
+
+  test("a summary comes with the third answer, and goes when one it used is deleted", async () => {
+    const t = app();
+    const post = await posted(t);
+    await answer(t, post, BEN);
+    await answer(t, post, CAM);
+    expect((await thread(t, post)).summary).toBeNull();
+    await answer(t, post, DEE);
+    expect((await thread(t, post)).summary).toEqual({ text: "Most would say it plainly.", answers: 3 });
+    const mine = (await thread(t, post, DEE)).list.find((a) => a.mine)!;
+    await t.mutation(api.answers.remove, { id: mine.id, secret: CAM });
+    expect((await thread(t, post)).answers).toBe(3);
+    await t.mutation(api.answers.remove, { id: mine.id, secret: DEE });
+    expect(await thread(t, post)).toMatchObject({ answers: 2, summary: null });
+  });
+
+  test("three answers from one person don't make a summary", async () => {
+    const t = app();
+    const post = await posted(t);
+    for (const more of ["", " today", " tomorrow"]) await answer(t, post, BEN, `I would tell them how it feels${more}`);
+    expect(await thread(t, post)).toMatchObject({ answers: 3, summary: null });
+  });
+
+  test("a summary is dropped when it's unsafe, or when an answer goes while it's being written", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.summary = { summary: "They say to call 407 555 0199." };
+    for (const who of [BEN, CAM, DEE]) await answer(t, post, who);
+    const seen = await thread(t, post, DEE);
+    expect(seen).toMatchObject({ answers: 3, summary: null });
+    const used = seen.list.map((a) => a.id);
+    await t.run((ctx) => ctx.db.delete("answers", used[0]!));
+    await t.mutation(internal.answers.saveSummary, { post, text: "Old words.", mature: false, used });
+    expect((await thread(t, post)).summary).toBeNull();
+  });
+
+  test("an answer that ignores the question stays private and is deleted within a day", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.answer = { verdict: "ok", answers: false };
+    await t.mutation(api.answers.add, { post, secret: BEN, text: "Bananas are my favourite fruit" });
+    vi.advanceTimersByTime(1);
+    await t.finishInProgressScheduledFunctions();
+    expect(await thread(t, post)).toMatchObject({ list: [], answers: 0, waiting: [{ stop: "off_topic" }] });
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    await t.finishInProgressScheduledFunctions();
+    expect((await thread(t, post)).waiting).toEqual([]);
+  });
+
+  test("three different people reporting hides it, one person three times doesn't", async () => {
+    const t = app();
+    const post = await posted(t);
+    for (let i = 0; i < 3; i++) await t.mutation(api.posts.report, { post, secret: BEN });
+    expect(await thread(t, post)).not.toBeNull();
+    await t.mutation(api.posts.report, { post, secret: CAM });
+    await t.mutation(api.posts.report, { post, secret: DEE });
+    expect(await t.query(api.posts.thread, { id: post, secret: BEN, mature: true })).toBeNull();
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ hidden: true });
+    // Its writer can still open it, and delete it.
+    expect(await thread(t, post, ANA)).toMatchObject({ hidden: true, mine: true });
+    expect(await t.mutation(api.posts.remove, { id: post, secret: ANA })).toBe(true);
+  });
+});
+
+describe("mature content", () => {
+  /** Someone who turned it off. */
+  const OFF = secretOf("off");
+  const lists = async (t: App, mature: boolean) => ({
+    feed: (await t.query(api.posts.feed, { mature, paginationOpts: { numItems: 10, cursor: null } })).page.length,
+    topic: (await t.query(api.posts.feed, { mature, topic: "friends", paginationOpts: { numItems: 10, cursor: null } })).page.length,
+    name: (await t.query(api.posts.byName, { name: NAME, mature })).length,
+    instant: (await t.query(api.search.instant, { text: "borrowing car", mature })).length,
+    meaning: (await t.action(api.search.meaning, { text: "a friend takes my vehicle", secret: OFF, mature }))!.posts.length,
+  });
+
+  test("mature questions go up, and turning them off hides them everywhere", async () => {
+    const t = app();
+    ai.check = { ...ai.check, verdict: "adult" };
+    const id = await posted(t);
+    expect(await lists(t, true)).toEqual({ feed: 0, topic: 1, name: 1, instant: 1, meaning: 1 });
+    expect(await lists(t, false)).toEqual({ feed: 0, topic: 0, name: 0, instant: 0, meaning: 0 });
+    expect(await t.query(api.posts.thread, { id, secret: OFF, mature: false })).toBe("mature");
+    expect(await t.action(api.search.like, { id, mature: false })).toEqual([]);
+    expect((await thread(t, id)).mature).toBe(true);
+    // Whoever wrote it can always open it.
+    expect((await thread(t, id, ANA, false)).mine).toBe(true);
+  });
+
+  test("a mature question reaches the main page only while enough people like it", async () => {
+    const t = app();
+    ai.check = { ...ai.check, verdict: "adult" };
+    const id = await posted(t);
+    const vote = (n: number, up: boolean | null) => t.mutation(api.posts.vote, { id, secret: secretOf(`fan${n}`), up });
+    for (let i = 1; i < POPULAR_SCORE; i++) await vote(i, true);
+    expect((await lists(t, true)).feed).toBe(0);
+    await vote(POPULAR_SCORE, true);
+    expect((await lists(t, true)).feed).toBe(1);
+    expect((await lists(t, false)).feed).toBe(0);
+    await vote(1, false);
+    expect((await lists(t, true)).feed).toBe(0);
+  });
+
+  test("changing the words by hand doesn't lose the label", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { ...ai.check, verdict: "adult" };
+    await publish(t, { text: `${PUBLIC} Please help me out.` });
+    await settle(t);
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ mature: true });
+  });
+
+  test("a mature answer, and a summary made from one, are left out when it's off", async () => {
+    const t = app();
+    const id = await posted(t);
+    await answer(t, id, BEN);
+    await answer(t, id, CAM);
+    ai.answer = { verdict: "adult", answers: true };
+    await answer(t, id, DEE, "Have a drink together and talk it out");
+    ai.answer = { verdict: "ok", answers: true };
+    const old = await thread(t, id, OFF, true);
+    expect(old.list).toHaveLength(3);
+    expect(old.leftOut).toBe(0);
+    const young = await thread(t, id, OFF, false);
+    expect(young.list).toHaveLength(2);
+    expect(young).toMatchObject({ leftOut: 1, summary: null });
+    expect(JSON.stringify(young)).not.toContain("drink");
+  });
+
+  test("clear words decide on their own when the AI misses them", async () => {
+    const t = app();
+    await ask(t, `${ASKED} and we were both drunk when it started`);
+    expect(await publish(t, { text: `${PUBLIC} and we were both drunk when it started` })).toBe("posted");
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ mature: true });
+
+    await ask(t, ASKED, BEN, secretOf("other"));
+    await t.mutation(api.drafts.publish, { slug: secretOf("other"), secret: BEN, name: "brave_kite_11", look: PLAIN, title: TITLE, text: PUBLIC });
+    await settle(t);
+    const post = (await t.query(api.posts.mine, { secret: BEN }))[0]!;
+    expect(post.mature).toBe(false);
+    await answer(t, post.id, CAM, "Smoke some weed with them and relax about it");
+    expect(await thread(t, post.id, DEE, false)).toMatchObject({ list: [], leftOut: 1 });
+  });
+
+  test("sex and someone under 18 never meet, not in a question and not between a question and its answer", async () => {
+    const t = app();
+    expect(await ask(t, "I'm 15 and my boyfriend wants to have sex, what should I do")).toEqual({ ok: false, why: "danger", kind: "minor" });
+    await ask(t, `I'm 16 now. ${ASKED}`);
+    expect(await publish(t, { text: `I'm 16 now. ${PUBLIC}` })).toBe("posted");
+    const post = (await t.query(api.posts.mine, { secret: ANA }))[0]!;
+    await settle(t);
+    const say = (text: string) => t.mutation(api.answers.add, { post: post.id, secret: BEN, text });
+    expect(await say("Just have sex and it will sort itself out")).toBe("danger");
+    expect(await say("Tell them you need gas money first")).toBeNull();
+  });
+
+  test("anyone can ask and answer, and nobody who turned it off is handed a mature question", async () => {
+    const t = app();
+    ai.check = { ...ai.check, verdict: "adult" };
+    const id = await posted(t);
+    ai.check = { ...ai.check, verdict: "ok" };
+    const offered = async (secret: string, mature: boolean) => {
+      const slug = secretOf(`${secret.slice(0, 3)}${mature}`);
+      expect(await t.mutation(api.drafts.start, { slug, secret, text: ASKED, mature })).toEqual({ ok: true });
+      await settle(t);
+      return (await draft(t, slug, secret))!.three;
+    };
+    expect(await offered(BEN, true)).toContain(PUBLIC);
+    expect(await offered(OFF, false)).not.toContain(PUBLIC);
+    expect(await answer(t, id, CAM)).toBeNull();
+  });
+});
+
+describe("popular ones on top", () => {
+  const top = async (t: App) => (await t.query(api.posts.feed, { mature: true, paginationOpts: { numItems: 10, cursor: null } })).page.map((p) => [p.id, p.votes]);
+  const vote = (t: App, id: Id<"posts">, secret: string, up: boolean | null) => t.mutation(api.posts.vote, { id, secret, up });
+
+  test("an upvote moves a post up, counts once per browser and can be taken back", async () => {
+    const t = app();
+    await seed(t, 3);
+    const [[newest], , [oldest]] = (await top(t)) as [[Id<"posts">, number], unknown, [Id<"posts">, number]];
+    await vote(t, oldest, BEN, true);
+    await vote(t, oldest, BEN, true);
+    expect((await top(t))[0]).toEqual([oldest, 1]);
+    expect((await t.query(api.posts.touched, { secret: BEN })).up).toEqual([oldest]);
+    expect((await t.query(api.posts.touched, { secret: CAM })).up).toEqual([]);
+    await vote(t, oldest, BEN, null);
+    await vote(t, oldest, BEN, null);
+    expect((await top(t))[0]).toEqual([newest, 0]);
+  });
+
+  test("a downvote sinks a post, and changing your mind counts once", async () => {
+    const t = app();
+    await seed(t, 2);
+    const [newest, oldest] = (await top(t)).map(([id]) => id) as [Id<"posts">, Id<"posts">];
+    await vote(t, newest, BEN, false);
+    await vote(t, newest, BEN, false);
+    expect(await top(t)).toEqual([[oldest, 0], [newest, -1]]);
+    expect(await t.query(api.posts.touched, { secret: BEN })).toMatchObject({ up: [], down: [newest] });
+    await vote(t, newest, BEN, true);
+    expect(await top(t)).toEqual([[newest, 1], [oldest, 0]]);
+    await vote(t, newest, BEN, null);
+    expect(await top(t)).toEqual([[newest, 0], [oldest, 0]]);
+  });
+
+  test("a new post isn't buried under an old favourite forever", async () => {
+    const t = app();
+    const old = (await seedOne(t))!;
+    for (const who of [BEN, CAM, DEE]) await vote(t, old, who, true);
+    vi.advanceTimersByTime(3 * 24 * 60 * 60 * 1000);
+    const fresh = await posted(t);
+    expect((await top(t)).map(([id]) => id)).toEqual([fresh, old]);
+  });
+
+  test("you can't vote on your own, and votes go when the post does", async () => {
+    const t = app();
+    const id = await posted(t);
+    await vote(t, id, ANA, true);
+    expect((await thread(t, id)).votes).toBe(0);
+    await vote(t, id, BEN, true);
+    expect((await thread(t, id)).votes).toBe(1);
+    await t.mutation(api.posts.remove, { id, secret: ANA });
+    await settle(t);
+    expect(await t.run((ctx) => ctx.db.query("postVotes").collect())).toEqual([]);
+  });
+});
+
+describe("one connection with many browsers", () => {
+  const IP = "203.0.113.7";
+  const at = (t: App, ip = IP) => t.withRequestMetadata({ ip, userAgent: "test" }) as unknown as App;
+
+  test("runs out of questions, and others don't", async () => {
+    const t = app();
+    const most = QUESTIONS_PER_BROWSER * BROWSERS_PER_CONNECTION;
+    for (let i = 0; i < most; i++) {
+      expect(await at(t).mutation(api.drafts.start, { slug: secretOf(`s${i}`), secret: secretOf(`b${i}`), text: ASKED, mature: true })).toEqual({ ok: true });
+      if (i % 40 === 39) vi.advanceTimersByTime(60_000);
+    }
+    const next = (ip: string, slug: string) => at(t, ip).mutation(api.drafts.start, { slug: secretOf(slug), secret: secretOf(slug), text: ASKED, mature: true });
+    expect(await next(IP, "again")).toEqual({ ok: false, why: "limit_you" });
+    expect(await next("198.51.100.4", "other")).toEqual({ ok: true });
+  });
+
+  test("can't hide a post alone, and nobody can hide a starter", async () => {
+    const t = app();
+    const post = await posted(t);
+    for (const secret of [BEN, CAM, DEE, secretOf("eve")]) await at(t).mutation(api.posts.report, { post, secret });
+    expect(await t.run(async (ctx) => (await ctx.db.get("posts", post))!.reports)).toBe(1);
+    await at(t, "198.51.100.4").mutation(api.posts.report, { post, secret: BEN });
+    expect((await thread(t, post)).hidden).toBe(false);
+
+    const id = (await seedOne(t))!;
+    for (const [i, secret] of [BEN, CAM, DEE, ANA].entries()) await at(t, `198.51.100.${i}`).mutation(api.posts.report, { post: id, secret });
+    expect((await thread(t, id)).hidden).toBe(false);
+  });
+
+  test("the address is never stored, and the value behind its code is gone the next day", async () => {
+    const t = app();
+    await at(t).mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
+    expect(await t.run(async (ctx) => (await ctx.db.query("salts").collect()).length)).toBe(1);
+    expect(await everything(t)).not.toContain(IP);
+    vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    await t.mutation(internal.drafts.sweep, {});
+    expect(await t.run((ctx) => ctx.db.query("salts").collect())).toEqual([]);
+  });
+});
+
+describe("finding", () => {
+  test("a model nobody has measured never claims a match", async () => {
+    const t = app();
+    vi.stubEnv("AI_EMBEDDER", "some-new-model");
+    await seed(t);
+    expect(await t.action(api.search.meaning, { text: "my friend borrows my things", secret: ANA, mature: true })).toMatchObject({ close: false, posts: [{}, {}, {}] });
+    // And no AI is spent on a disguise that could never be used.
+    await ask(t);
+    expect((await draft(t))!.three).toHaveLength(3);
+    expect(asked.map((a) => a.name)).toEqual(["check"]);
+  });
+
+  test("words alone still find posts when there's no embedding", async () => {
+    const t = app();
+    vi.stubEnv("AI_EMBEDDER", "");
+    await seed(t, 2);
+    expect(await t.query(api.search.instant, { text: "friend borrows", mature: true })).toHaveLength(2);
+    await ask(t);
+    expect((await draft(t))!.three).toHaveLength(2);
+    expect((await draft(t))!.three).not.toContain(DISGUISE);
+  });
+
+  test("starters keep their credit and are never added twice", async () => {
+    const t = app();
+    expect(await seed(t)).toBe(4);
+    expect(await seed(t)).toBe(0);
+    const page = await t.query(api.posts.feed, { mature: true, paginationOpts: { numItems: 10, cursor: null } });
+    expect(page.page).toHaveLength(4);
+    expect(page.page.every((p) => p.source?.author === "Someone" && p.name === null)).toBe(true);
+  });
+
+  test("a starter can be taken down when its author asks", async () => {
+    const t = app();
+    await seed(t, 2);
+    expect(await t.mutation(internal.starters.drop, { url: "https://site.test/q/1" })).toBe(true);
+    expect(await t.mutation(internal.starters.drop, { url: "https://site.test/q/1" })).toBe(false);
+    await settle(t);
+    expect(await t.run(async (ctx) => [(await ctx.db.query("posts").collect()).length, (await ctx.db.query("answers").collect()).length])).toEqual([1, 1]);
+  });
+
+  test("your own posts aren't offered back to you as someone else's", async () => {
+    const t = app();
+    await posted(t);
+    await ask(t, ASKED, ANA, secretOf("again"));
+    expect((await draft(t, secretOf("again")))!.three).toEqual([]);
+  });
+});
+
+test("each browser gets a few questions a day, and others aren't affected", async () => {
+  const t = app();
+  for (let i = 0; i < QUESTIONS_PER_BROWSER; i++) expect(await ask(t, ASKED, ANA, secretOf(`s${i}`))).toEqual({ ok: true });
+  expect(await ask(t, ASKED, ANA, secretOf("more"))).toEqual({ ok: false, why: "limit_you" });
+  expect(await ask(t, ASKED, BEN, secretOf("ben1"))).toEqual({ ok: true });
+});

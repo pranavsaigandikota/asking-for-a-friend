@@ -1,0 +1,146 @@
+import { FILLER } from "./closeness";
+import { words } from "./words";
+
+/** Words that look like names, to the AI or because of a capital, but don't point to anyone. "My sister" is not a secret. */
+const NOT_NAMES = new Set(
+  (
+    "mom mum mama dad papa mother father parents parent sister brother sibling siblings son daughter child kid kids baby twin cousin aunt uncle niece nephew grandma grandpa grandmother grandfather " +
+    "wife husband spouse partner fiance fiancee girlfriend boyfriend stepmom stepdad inlaws friend friends bestie roommate housemate flatmate neighbor neighbour landlord date crush " +
+    "boss manager coworker colleague teacher professor tutor coach doctor therapist advisor supervisor team company school college university work job office class " +
+    "his her him she they them their yells yelled shouts shouted screams says said told tells wants wanted hates hated keeps kept god monday tuesday wednesday thursday friday saturday sunday christmas thanksgiving easter halloween birthday " +
+    "netflix instagram snapchat tiktok facebook whatsapp youtube spotify tinder discord google iphone android xbox playstation nintendo roblox fortnite minecraft uber doordash amazon venmo paypal zelle reddit twitter linkedin gmail zoom slack starbucks walmart target costco ikea tv gpa adhd phd ceo english spanish math chem bio"
+  ).split(" "),
+);
+
+/** Different words for the same person. Anything else is a different person. */
+const PEOPLE: Record<string, string> = {
+  friend: "friend bestie buddy pal bff",
+  roommate: "roommate housemate flatmate roomie",
+  coworker: "coworker colleague",
+  boss: "boss manager supervisor",
+  mom: "mom mum mother mama",
+  dad: "dad father papa",
+  parent: "parent folk",
+  sister: "sister",
+  brother: "brother",
+  cousin: "cousin",
+  aunt: "aunt",
+  uncle: "uncle",
+  grandparent: "grandma grandpa grandmother grandfather grandparent",
+  son: "son",
+  daughter: "daughter",
+  girlfriend: "girlfriend gf",
+  boyfriend: "boyfriend bf",
+  wife: "wife",
+  husband: "husband",
+  partner: "partner spouse",
+  ex: "ex",
+  teacher: "teacher professor prof",
+  landlord: "landlord",
+  neighbor: "neighbor neighbour",
+  classmate: "classmate",
+};
+const PERSON = new Map(Object.entries(PEOPLE).flatMap(([who, list]) => list.split(" ").map((w) => [w, who] as const)));
+const COUPLE = new Set(["girlfriend", "boyfriend", "wife", "husband"]);
+const INTRODUCED = new RegExp(`\\b(?:${[...PERSON.keys()].join("|")}|named|called)s?,? (\\p{Lu}[\\p{L}-]*\\p{Ll})(?!['\u2019]?\\p{L}{2})`, "gu");
+
+const peopleIn = (text: string) => new Set(words(text).flatMap((w) => PERSON.get(w) ?? PERSON.get(w.replace(/s$/, "")) ?? []));
+/** A friend has to stay a friend. "Partner" can stand for any half of a couple. */
+export function samePeople(a: string, b: string): boolean {
+  const [x, y] = [peopleIn(a), peopleIn(b)];
+  const found = (who: string, there: Set<string>) =>
+    there.has(who) || (COUPLE.has(who) && there.has("partner")) || (who === "partner" && [...there].some((w) => COUPLE.has(w)));
+  return [...x].every((who) => found(who, y)) && [...y].every((who) => found(who, x));
+}
+
+const NUMBERS = new Set(
+  "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million".split(" "),
+);
+const isNumber = (w: string) => /\d/.test(w) || NUMBERS.has(w);
+
+/** Capitalised words inside a sentence are nearly always names. A new line starts a new sentence, and "NEVER" is only loud. */
+function capitalised(text: string): string[] {
+  const found = [...text.matchAll(/(?<=[\p{Ll}\p{N},;:][ \t]+)\p{Lu}[\p{L}'\u2019-]+/gu)].map((m) => m[0]).filter((w) => w !== w.toUpperCase());
+  return found.flatMap(words).filter((w) => !["im", "ive", "ill"].includes(w));
+}
+
+/**
+ * "Maya" becomes "M.", so your own words can go up without pointing at anyone. `names` are the ones the AI spotted.
+ * Exact spelling first, because "will" is not Will.
+ */
+export function shortenNames(text: string, names: readonly string[]): string {
+  const initial = (w: string) => `${[...w][0]!.toUpperCase()}.`;
+  const swap = (from: string, name: string, flags: string) => {
+    const safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // A full stop right after the name would make two.
+    return from.replace(new RegExp(`(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])\\.?`, flags), name.split(/\s+/).map(initial).join(" "));
+  };
+  const isName = (w: string) => w.length > 1 && !NOT_NAMES.has(w);
+  let out = text;
+  // The AI misses some, and a capital right after "my roommate" is a name every time.
+  const introduced = [...text.matchAll(INTRODUCED)].map((m) => m[1]!).filter((w) => !NOT_NAMES.has(w.toLowerCase()) && !FILLER.has(w.toLowerCase()));
+  for (const name of [...names, ...introduced].map((n) => n.trim()).sort((a, b) => b.length - a.length)) {
+    if (!words(name).some(isName)) continue;
+    const exact = swap(out, name, "gu");
+    out = exact !== out ? exact : words(name).every((w) => FILLER.has(w)) ? out : swap(out, name, "giu");
+    // "Sarah Miller" once, then "Sarah" from there on.
+    if (/\s/.test(name)) for (const part of name.split(/\s+/)) if (/^\p{Lu}/u.test(part) && words(part).every(isName)) out = swap(out, part, "gu");
+  }
+  return out;
+}
+
+const AS_DIGITS: Record<string, string> = Object.fromEntries(
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(" ").map((w, i) => [w, String(i)]),
+);
+Object.assign(AS_DIGITS, { once: "1", twice: "2", thirty: "30", forty: "40", fifty: "50", sixty: "60", seventy: "70", eighty: "80", ninety: "90" });
+/** Every number in a text. One is left out, because "one of my friends" isn't counting. */
+const numbersIn = (text: string) =>
+  new Set(words(text.replace(/(\d),(\d{3})/g, "$1$2")).flatMap((w) => AS_DIGITS[w] ?? w.match(/\d+/g) ?? []).filter((n) => n !== "1"));
+export function noNewNumbers(before: string, after: string): boolean {
+  const had = numbersIn(before);
+  return [...numbersIn(after)].every((n) => had.has(n));
+}
+export const sameNumbers = (a: string, b: string) => noNewNumbers(a, b) && noNewNumbers(b, a);
+
+const SMALL = new Set("about after again also always and any anymore anyway are because been before being but can cant could did didnt does doesnt doing done dont even ever every everything for from get gets getting going gonna got had has hasnt have havent having her here him his how into isnt its just keep keeps kind like made make makes maybe more most much never not nothing now off okay one only other our out over really right said say saying says she should since some something still such tell telling than that the their them then there these they thing things think this those told too very wants want was wasnt way well were what when where which while who why will with wont would yeah you your".split(" "));
+const plain = (text: string) => words(text.replace(/['\u2019]/g, "")).filter((w) => w.length > 2 && !SMALL.has(w));
+/** "borrowing" and "borrowed" count as the same word. */
+const alike = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && a.slice(0, Math.max(4, Math.min(a.length, b.length) - 3)) === b.slice(0, Math.max(4, Math.min(a.length, b.length) - 3)));
+
+/** True when a sentence in the post is mostly words the writer never said. The AI doesn't notice when it makes things up. Questions are left out, because it's allowed to end with one. */
+export function madeUp(vent: string, post: string): boolean {
+  const said = plain(vent);
+  return (post.match(/[^.!?]+[.!?]*/g) ?? []).some((sentence) => {
+    const its = plain(sentence);
+    if (sentence.trim().endsWith("?") || its.length < 2) return false;
+    return its.filter((w) => said.some((s) => alike(s, w))).length < its.length * 0.6;
+  });
+}
+
+export type Problem = "name" | "number" | "phrase" | "length" | "empty";
+
+/** Everything in `after` that would give away `before`. `names` are the ones the AI spotted. */
+export function giveaways(
+  before: string,
+  after: string,
+  names: readonly string[],
+  rules: { phrase: boolean; numbers: boolean; min: number; max: number },
+): Problem[] {
+  const a = words(before);
+  const b = words(after);
+  const has = new Set(b);
+  const problems: Problem[] = [];
+  if (!b.length) return ["empty"];
+  const private_ = [...capitalised(before), ...names.flatMap(words).filter((w) => a.includes(w))].filter((w) => w.length > 2 && !NOT_NAMES.has(w) && !FILLER.has(w));
+  if (private_.some((w) => has.has(w))) problems.push("name");
+  if (rules.numbers && a.some((w) => isNumber(w) && has.has(w))) problems.push("number");
+  if (rules.phrase) {
+    // Four words in a row, unless they're words anybody would use, like "but I'm starting to".
+    const runs = (list: string[]) =>
+      list.map((_, i) => list.slice(i, i + 4)).filter((run) => run.length === 4 && run.filter((w) => !FILLER.has(w)).length > 1).map((run) => run.join(" "));
+    const typed = new Set(runs(a));
+    if (runs(b).some((run) => typed.has(run))) problems.push("phrase");
+  }
+  if (b.length < rules.min || b.length > rules.max) problems.push("length");
+  return problems;
+}

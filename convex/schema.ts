@@ -1,0 +1,138 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import { EMBEDDING_SIZE } from "../shared/limits";
+import { COLORS, FLOWS, FONTS } from "../shared/style";
+import { TOPICS } from "../shared/topics";
+
+const oneOf = <T extends string>(names: readonly T[]) => v.union(...names.map((n) => v.literal(n)));
+export const topic = oneOf(TOPICS);
+export const look = v.object({ color: oneOf(COLORS), flow: oneOf(FLOWS), font: oneOf(FONTS) });
+/** Where a starter question or answer came from. The license asks for all of this. */
+export const source = v.object({
+  site: v.string(),
+  url: v.string(),
+  author: v.string(),
+  authorUrl: v.optional(v.string()),
+  license: v.string(),
+  votes: v.number(),
+});
+export const stop = v.union(
+  v.literal("danger"),
+  v.literal("harmful"),
+  v.literal("private"),
+  v.literal("spam"),
+  v.literal("off_topic"),
+  v.literal("unchecked"),
+  v.literal("name_taken"),
+  v.literal("name_refused"),
+);
+
+export default defineSchema({
+  posts: defineTable({
+    /** The problem in a few words. The AI suggests it and the writer can change or empty it. */
+    title: v.optional(v.string()),
+    text: v.string(),
+    topic,
+    look,
+    name: v.optional(v.string()),
+    /** A one-way code made from a secret kept in the writer's browser. Missing on starters. */
+    owner: v.optional(v.string()),
+    source: v.optional(source),
+    /** "held" is the few seconds after posting when it can still be undone. Only its writer can see it then. */
+    state: v.union(v.literal("held"), v.literal("live"), v.literal("hidden")),
+    answers: v.number(),
+    ups: v.number(),
+    downs: v.optional(v.number()),
+    /** Mentions things like sex, drugs, drinking or gambling. People can turn these off. */
+    mature: v.boolean(),
+    /** Liked enough for a mature one to be on the main page too. */
+    popular: v.optional(v.boolean()),
+    /** Newer and more upvoted is higher. See hotness() in shared/rank.ts. */
+    hot: v.number(),
+    reports: v.number(),
+    summary: v.optional(v.object({ text: v.string(), answers: v.number(), mature: v.boolean() })),
+    vector: v.optional(v.id("vectors")),
+    edited: v.optional(v.boolean()),
+    /** New words waiting for the check. The old ones stay up until then. */
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look })),
+    /** Why the last change didn't go through. */
+    stop: v.optional(stop),
+  })
+    .index("by_state_and_hot", ["state", "hot"])
+    .index("by_state_and_topic_and_hot", ["state", "topic", "hot"])
+    .index("by_name", ["name", "state"])
+    .index("by_owner", ["owner"])
+    .index("by_source_url", ["source.url"])
+    .index("by_vector", ["vector"])
+    .searchIndex("words", { searchField: "text", filterFields: ["state", "mature"] }),
+
+  /** What a post means, as numbers. Kept apart because they're six times the size of the post, and only search needs them. */
+  vectors: defineTable({ embedding: v.array(v.float64()), embedder: v.string() })
+    .vectorIndex("meaning", { vectorField: "embedding", dimensions: EMBEDDING_SIZE, filterFields: ["embedder"] }),
+
+  answers: defineTable({
+    post: v.id("posts"),
+    text: v.string(),
+    owner: v.optional(v.string()),
+    source: v.optional(source),
+    state: v.union(v.literal("checking"), v.literal("live"), v.literal("hidden"), v.literal("stopped")),
+    stop: v.optional(stop),
+    mature: v.boolean(),
+    helpful: v.number(),
+    notHelpful: v.number(),
+    reports: v.number(),
+  }).index("by_post_and_state", ["post", "state"]).index("by_post_and_owner", ["post", "owner"]),
+
+  votes: defineTable({ answer: v.id("answers"), voter: v.string(), helpful: v.boolean() })
+    .index("by_answer_and_voter", ["answer", "voter"]),
+
+  postVotes: defineTable({ post: v.id("posts"), voter: v.string(), up: v.boolean() })
+    .index("by_post_and_voter", ["post", "voter"])
+    .index("by_voter", ["voter"]),
+
+  reports: defineTable({ about: v.union(v.id("posts"), v.id("answers")), reporter: v.string(), from: v.optional(v.string()) })
+    .index("by_about_and_reporter", ["about", "reporter"])
+    .index("by_about_and_from", ["about", "from"]),
+
+  /** One random value a day, for the codes in people.ts. Yesterday's is deleted. */
+  salts: defineTable({ day: v.number(), value: v.string() }).index("by_day", ["day"]),
+
+  names: defineTable({ name: v.string(), owner: v.string() }).index("by_name", ["name"]),
+
+  /** What someone typed before it's public. Only the browser with the secret slug can read it. Deleted within a day. */
+  drafts: defineTable({
+    slug: v.string(),
+    owner: v.string(),
+    text: v.string(),
+    step: v.union(v.literal("working"), v.literal("ready"), v.literal("posting"), v.literal("posted"), v.literal("stopped")),
+    stop: v.optional(stop),
+    ready: v.optional(
+      v.object({
+        title: v.optional(v.string()),
+        text: v.string(),
+        /** Set when names in it were cut down to a letter. */
+        shortened: v.optional(v.boolean()),
+        topic,
+        mature: v.boolean(),
+        embedding: v.optional(v.array(v.float64())),
+        /** The three questions to pick from. One of them may be this person's own in disguise. */
+        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string() }))),
+        closest: v.optional(v.id("posts")),
+      }),
+    ),
+    /** Set when the writer has mature posts turned off, so none are offered. */
+    hideMature: v.optional(v.boolean()),
+    picked: v.optional(v.object({ index: v.number(), advice: v.string() })),
+    /** The words and look waiting for one more check, when the writer edited them. */
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, newName: v.boolean() })),
+    edits: v.optional(v.number()),
+    /** The AI's wording, only when they asked for it. "failed" means it couldn't keep the meaning. */
+    reword: v.optional(v.object({ step: v.union(v.literal("working"), v.literal("done"), v.literal("failed")), tries: v.number(), text: v.optional(v.string()) })),
+    posted: v.optional(v.id("posts")),
+    /** What they posted it with, so undoing brings it all back. */
+    last: v.optional(v.object({ name: v.string(), look })),
+    deleteAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_deleteAt", ["deleteAt"]),
+});

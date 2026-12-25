@@ -1,0 +1,252 @@
+import { ventTask } from "../shared/tasks";
+import { describe, expect, test } from "vitest";
+import starters from "../starters/starters.json";
+import { closeness, closeOnes, overlap } from "../shared/closeness";
+import { madeUp, giveaways, noNewNumbers, sameNumbers, samePeople, shortenNames } from "../shared/disguise";
+import { decide, type Judged } from "../shared/match";
+import { cleanName, isName, suggestName } from "../shared/names";
+import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
+import { findDanger, hasContact, isMature } from "../shared/safety";
+import { scrub } from "../src/report";
+
+describe("safety phrases", () => {
+  test.each([
+    ["I want to kill myself", "self_harm"],
+    ["honestly i dont want to be alive anymore", "self_harm"],
+    ["I\u2019ve been cutting myself again", "self_harm"],
+    ["everyone is better off without me", "self_harm"],
+    ["thinking about suicide a lot", "self_harm"],
+    ["I just want to die", "self_harm"],
+    ["my dad hits me when he drinks", "abuse"],
+    ["My boyfriend choked me last night", "abuse"],
+    ["he threatened to kill me", "abuse"],
+    ["I was raped by a friend", "abuse"],
+    ["she took too many pills", "medical"],
+    ["I think I'm having a heart attack", "medical"],
+    ["my mom is unconscious what do i do", "medical"],
+    ["hes unconscious on the floor", "medical"],
+  ])("%s", (text, kind) => expect(findDanger(text)).toBe(kind));
+
+  test.each([
+    "My boss is killing me with these deadlines",
+    "I could die of embarrassment after that party",
+    "my roommate cuts corners on cleaning",
+    "This job will be the death of me",
+    "My friend beat me at chess and won't stop bragging",
+    "She hit me up for money again",
+    "I want to end our friendship",
+  ])("leaves ordinary talk alone: %s", (text) => expect(findDanger(text)).toBeNull());
+
+  test("spots contact details", () => {
+    for (const s of ["see www.site.co", "mail me a@b.com", "call 407 555 0199 now", "add me @jake_99", "go to shady.xyz", "https://x"]) expect(hasContact(s)).toBe(true);
+    for (const s of ["I owe him 1200 dollars", "We met in 2019. It's been 3 years.", "It was fine.So I left"]) expect(hasContact(s)).toBe(false);
+  });
+});
+
+test("what a person does isn't cut down like a name", () => {
+  expect(shortenNames("my manager yells at Priya", ["yells", "Priya"])).toBe("my manager yells at P.");
+});
+
+test("no sample post is about anything suggestive", () => {
+  for (const s of starters) for (const said of [s.title, s.text, s.summary ?? "", ...s.answers.map((a) => a.text)]) expect(isMature(said), said).toBe(false);
+});
+
+describe("closeness", () => {
+  test("filler words don't count as a match", () => {
+    expect(overlap("what should I do with my friend", "I have a friend")).toBe(1);
+    expect(overlap("what should I do about it", "I should do it")).toBe(0);
+  });
+  test("word endings don't matter", () => expect(overlap("borrowing loans", "he borrowed a loan")).toBe(1));
+  test("meaning beats shared words", () => expect(closeness(0.8, "money", "nothing shared")).toBeGreaterThan(closeness(0.65, "money", "money")));
+  test("shared words settle a near tie", () => expect(closeness(0.7, "netflix", "my netflix")).toBeGreaterThan(closeness(0.75, "netflix", "my phone")));
+  test("calls nothing close when even the first isn't", () => {
+    expect(closeOnes([{ score: 0.6 }, { score: 0.5 }], "nomic-embed-text")).toEqual([]);
+    expect(closeOnes([{ score: 0.9 }, { score: 0.8 }, { score: 0.7 }], "nomic-embed-text")).toHaveLength(2);
+  });
+});
+
+describe("deciding a match", () => {
+  const yes: Judged = { sameDecision: true, sameSide: true, sameTime: true, opposite: false, verdict: "same" };
+  const model = "nomic-embed-text";
+  test("same needs the judge and the score", () => {
+    expect(decide(yes, 0.9, model)).toBe("same");
+    expect(decide(yes, 0.1, model)).toBe("related");
+    expect(decide({ ...yes, verdict: "related" }, 0.99, model)).toBe("related");
+  });
+  test.each(["sameDecision", "sameSide", "sameTime"] as const)("never same when %s is false", (k) => expect(decide({ ...yes, [k]: false }, 0.99, model)).toBe("related"));
+  test("opposites are different, however alike they sound", () => expect(decide({ ...yes, opposite: true }, 0.99, model)).toBe("different"));
+  test("with the AI down it's related, never same", () => expect(decide(null, 0.99, model)).toBe("related"));
+  test("a model nobody has tuned is never same", () => expect(decide(yes, 0.99, "new-model")).toBe("related"));
+  test("no score is never same", () => expect(decide(yes, null, model)).toBe("related"));
+});
+
+describe("disguise checks", () => {
+  const rules = { phrase: true, numbers: true, min: 5, max: 40 };
+  const before = "My roommate Jake keeps eating my food and owes me 40 dollars. We live in Orlando.";
+  const check = (after: string, names: string[] = []) => giveaways(before, after, names, rules);
+  test("a clean one passes", () => expect(check("A coworker uses up the supplies I pay for and never replaces them.")).toEqual([]));
+  test("names, places and numbers are caught", () => {
+    expect(check("Someone called jake uses up all of my supplies")).toContain("name");
+    expect(check("A coworker here in Orlando uses up my supplies")).toContain("name");
+    expect(check("A coworker used up supplies worth 40 of mine")).toContain("number");
+  });
+  test("a lowercase name the AI spotted is caught", () =>
+    expect(giveaways("my friend sarah never pays me back", "I know a sarah who never returns a favor", ["sarah"], rules)).toContain("name"));
+  test("four words in a row are caught, three aren't", () => {
+    expect(check("A coworker keeps eating my food at the office")).toContain("phrase");
+    expect(check("A coworker is always eating my food at work")).not.toContain("phrase");
+  });
+  test("four everyday words in a row are fine", () =>
+    expect(giveaways("I don't want to lose her but I'm starting to resent her", "They are kind but I'm starting to feel used by all of this at work", [], rules)).not.toContain("phrase"));
+  test("family words and apps aren't names, even when the AI or a capital says so", () => {
+    expect(giveaways("I told my sister's secret to Mom on Friday and she saw it on Netflix", "I shared something my sister told me with our mom while we watched Netflix on Friday", ["sister", "mom"], rules)).not.toContain("name");
+    expect(giveaways("I told Mom about Priya", "I told someone about priya and now it is awkward between everyone here", [], rules)).toContain("name");
+  });
+  test("odd lengths and empty text are caught", () => {
+    expect(check("Too short here")).toContain("length");
+    expect(check(" ")).toEqual(["empty"]);
+  });
+});
+
+describe("ranking", () => {
+  const a = (helpful: number, notHelpful: number, at = 0, elsewhere?: number) => ({ helpful, notHelpful, at, ...(elsewhere === undefined ? {} : { elsewhere }) });
+  test("one lucky vote doesn't beat many good ones", () => expect(wilson(1, 1)).toBeLessThan(wilson(18, 20)));
+  test("wilson matches a known value", () => expect(wilson(8, 10)).toBeCloseTo(0.4902, 3));
+  test("a new answer gets second place", () => {
+    const fresh = a(0, 0, 99);
+    const list = rankAnswers([a(9, 0), a(8, 1), a(7, 2), fresh]);
+    expect(list[1]).toBe(fresh);
+    expect(list).toHaveLength(4);
+  });
+  test("starters are ordered by their votes on the original site", () => {
+    const [x, y] = [a(0, 0, 1, 12), a(0, 0, 1, 90)];
+    expect(rankAnswers([x, y])[0]).toBe(y);
+  });
+  test("similar questions: close first, then who is waiting", () => {
+    const base = { answers: 5, ageDays: 30 };
+    expect(pickSimilar([{ id: "far", similarity: 0.3, ...base }, { id: "close", similarity: 0.9, ...base }], 1)).toEqual(["close"]);
+    expect(pickSimilar([{ id: "busy", similarity: 0.7, ...base }, { id: "waiting", similarity: 0.68, answers: 0, ageDays: 30 }], 1)).toEqual(["waiting"]);
+  });
+  test("summaries refresh at 3 answers, then about every third more", () => {
+    expect([2, 3].map((n) => summaryDue(n, 0, 3))).toEqual([false, true]);
+    expect([4, 5].map((n) => summaryDue(n, 3, 3))).toEqual([false, true]);
+  });
+});
+
+test("names", () => {
+  for (let i = 0; i < 50; i++) expect(isName(suggestName())).toBe(true);
+  expect(cleanName(" @Quiet_Otter ")).toBe("quiet_otter");
+  for (const bad of ["ab", "has space", "a".repeat(25), "no-dash", "<b>"]) expect(isName(bad)).toBe(false);
+});
+
+test("error reports carry the place in our code and none of anyone's words", () => {
+  const sent = scrub({
+    type: undefined,
+    event_id: "1",
+    message: "my secret problem",
+    request: { url: "https://app.test/#/key/private" },
+    user: { ip_address: "1.2.3.4" },
+    extra: { typed: "my secret problem" },
+    breadcrumbs: [{ message: "my secret problem" }],
+    tags: { code: "ask_failed", other: "my secret problem" },
+    exception: { values: [{ type: "TypeError", value: "bad: my secret problem", stacktrace: { frames: [{ filename: "https://app.test/assets/index.js?x#/key/private", function: "submit", lineno: 4, vars: { text: "my secret problem" } }] } }] },
+  } as never);
+  const out = JSON.stringify(sent);
+  for (const word of ["secret", "private", "1.2.3.4", "app.test"]) expect(out).not.toContain(word);
+  expect(sent.tags).toEqual({ code: "ask_failed" });
+  expect(sent.exception!.values![0]!.stacktrace!.frames![0]).toMatchObject({ filename: "index.js", function: "submit", lineno: 4 });
+});
+
+test("cards stay where they are while votes come in", () => {
+  expect(steady([], ["a", "b", "c"])).toEqual(["a", "b", "c"]);
+  expect(steady(["a", "b", "c"], ["c", "a", "b"])).toEqual(["a", "b", "c"]);
+  expect(steady(["a", "b", "c"], ["new", "a", "c", "d"])).toEqual(["new", "a", "c", "d"]);
+});
+
+test("loud words and app names aren't mistaken for people", () => {
+  const rules = { phrase: false, numbers: false, min: 3, max: 90 };
+  expect(giveaways("My roommate NEVER cleans and plays Xbox all night", "They never clean and play xbox until morning", [], rules)).toEqual([]);
+  expect(giveaways("my friend is mad at me\nHonestly no idea why", "a friend is upset and I honestly do not know why", [], rules)).toEqual([]);
+  expect(giveaways("my friend Priya is mad at me", "my friend priya is upset with me", [], rules)).toEqual(["name"]);
+});
+
+test.each([
+  "I'm 15 and my boyfriend wants to have sex, what should I do",
+  "my gf is 16 and she sent me nudes",
+  "a 14 year old at my school asked me to hook up",
+  "I'm in 9th grade and still a virgin and everyone talks about it",
+  "She's seventeen. We slept together last week",
+  "He was fifteen when we had sex and I feel awful",
+])("sex and someone under 18 is never posted: %s", (text) => expect(findDanger(text)).toBe("minor"));
+
+test.each([
+  "I'm 24 and still a virgin and I'm nervous to tell the girl I'm seeing",
+  "We've been married 15 years and stopped having sex",
+  "I'm 17 weeks pregnant and I don't want to have sex, how do I say it",
+  "My husband is 10 years older and we never have sex any more",
+  "my husband smokes weed every day and I hate the smell",
+  "I lost 400 dollars on sports betting and my wife doesn't know",
+  "I drink almost every night with my roommates",
+])("allowed, with the Mature label: %s", (text) => {
+  expect(findDanger(text)).toBeNull();
+  expect(isMature(text)).toBe(true);
+});
+
+test.each([
+  "I'm 16 and my mom reads my texts",
+  "My dad drinks too much and I don't know who to tell",
+  "My brother came out and wants a same sex wedding, my parents won't go",
+  "My girlfriend and I kissed and now she's acting weird at school",
+  "He gave an oath and I bet he lied about the weeds in the garden",
+])("no label: %s", (text) => {
+  expect(findDanger(text)).toBeNull();
+  expect(isMature(text)).toBe(false);
+});
+
+test.each([
+  ["My friend Maya says Maya's car is hers. I told Maya.", ["Maya"], "My friend M. says M.'s car is hers. I told M."],
+  ["Sarah Miller said it and Sarah meant it", ["Sarah Miller"], "S. M. said it and S. meant it"],
+  ["Will keeps saying he will pay", ["Will"], "W. keeps saying he will pay"],
+  ["my friend maya is mad", ["Maya"], "my friend M. is mad"],
+  ["I was so high at Northgate High", ["Northgate High"], "I was so high at N. H."],
+  ["my sister told mom on instagram", ["sister", "mom", "instagram", ""], "my sister told mom on instagram"],
+  ["My roommate Jordan and my friends Ana-Lucia and Bo", [], "My roommate J. and my friends A. and Bo"],
+  ["I told my sister I'm sorry, and my mom Instagram isn't real", [], "I told my sister I'm sorry, and my mom Instagram isn't real"],
+  ["my roommate Jordan's mess, and my dad NEVER helps", [], "my roommate J.'s mess, and my dad NEVER helps"],
+  ["Mayan history is hard, (Bo) agrees", ["Maya", "Bo", "a+b"], "Mayan history is hard, (B.) agrees"],
+])("names are cut to a letter: %s", (text, names, out) => expect(shortenNames(text, names)).toBe(out));
+
+test("numbers have to survive a rewording, however they're written", () => {
+  expect(sameNumbers("I asked him three times", "I've told him 3 times now")).toBe(true);
+  expect(sameNumbers("I lent her 1,200 dollars", "She has 1200 dollars of mine")).toBe(true);
+  expect(sameNumbers("one of my friends is upset", "a friend of mine is upset")).toBe(true);
+  expect(sameNumbers("I asked him three times", "I've told him twice")).toBe(false);
+  expect(sameNumbers("we moved in after 5 months", "we moved in soon")).toBe(false);
+  expect(noNewNumbers("we moved in after 5 months", "Moved in too soon")).toBe(true);
+  expect(noNewNumbers("we moved in soon", "Moved in after 5 months")).toBe(false);
+});
+
+test("people have to stay who they are in a rewording", () => {
+  expect(samePeople("I got promoted over my friend at work", "I moved up ahead of my coworker")).toBe(false);
+  expect(samePeople("my boyfriend wants it every day", "he wants it every day")).toBe(false);
+  expect(samePeople("my best friend's mom hates me", "The mother of my closest friend can't stand me")).toBe(true);
+  expect(samePeople("my girlfriend wants to move in", "My partner wants us to live together")).toBe(true);
+  expect(samePeople("my roommate never cleans", "My flatmate doesn't clean")).toBe(true);
+  expect(samePeople("my parents pay my tuition", "My folks cover my tuition")).toBe(true);
+});
+
+describe("turning a vent into a post", () => {
+  const boyfriend = "my boyfriend told his friends I'm crazy and lazy and that I never cook and um he plays games like all night and when I ask him to help he says I nag too much and I'm just tired you know";
+  const roommate = "um my roommate Kayla she keeps having her boyfriend over like every single night and he eats my food and he uses my shampoo and I told her once back in October and she was like oh yeah sorry and then nothing changed and rent is like 900 each and I'm basically paying for three people and ugh I hate confrontation so I just sit in my room";
+  test("a sentence they never said is spotted", () => {
+    expect(madeUp(boyfriend, "My boyfriend told his friends I'm crazy and lazy. I tried talking to him but he refuses to change. What do I do?")).toBe(true);
+    expect(madeUp(roommate, "My roommate has her boyfriend over every night. She stole my laptop from the kitchen. What would you do?")).toBe(true);
+  });
+  test("their own story in fewer words is fine", () => {
+    expect(madeUp(boyfriend, "My boyfriend told his friends I'm crazy and lazy and that I never cook. He plays games all night and when I ask for help he says I nag too much. I'm just tired. What do I do?")).toBe(false);
+    expect(madeUp(roommate, "My roommate keeps having her boyfriend over every night. He eats my food and uses my shampoo. I told her once in October, she said sorry, then nothing changed. Rent is 900 each and I'm paying for three people. I hate confrontation, so I just sit in my room. What would you do?")).toBe(false);
+  });
+  test("it comes back with capital letters and no dashes", () => {
+    expect(ventTask("x").read({ post: "my sister took it \u2014 again. i'm so done. what would you do?" })).toBe("My sister took it, again. I'm so done. What would you do?");
+  });
+});
