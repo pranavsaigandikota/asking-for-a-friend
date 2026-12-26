@@ -139,6 +139,15 @@ export function echoes(before: string, after: string): string[] {
   return [...new Set(loud(after).filter((w) => had.has(root(w))))];
 }
 
+/**
+ * Their own advice said again for their real problem, and nothing else. Much longer means the AI added something, and a word
+ * that's only in the disguise ("pay back the gear") means it wasn't said for their problem.
+ */
+export function isTheirAdvice(problem: string, disguise: string, advice: string, yours: string): boolean {
+  const known = echoes(problem, yours);
+  return words(yours).length <= words(advice).length * 1.5 + 4 && echoes(disguise, yours).every((w) => known.includes(w)) && noNewNumbers(`${problem} ${advice}`, yours);
+}
+
 /** "Do I tell him or just let it go?" Someone who never named two ways out would get advice on a choice they don't have. */
 const OPTIONS = /\b(either|should i|do i|i can|i could|can i|could i)\b[^.?!]*\bor\b/i;
 export const addsOptions = (before: string, after: string) => OPTIONS.test(after) && !/\bor\b/i.test(before);

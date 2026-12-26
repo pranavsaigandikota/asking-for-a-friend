@@ -250,6 +250,26 @@ describe("asking", () => {
     expect(await publish(t)).toBe("posted");
   });
 
+  test("after a while any three are enough, and nobody waits for the rest", async () => {
+    const t = app();
+    await seed(t);
+    // None of them fits as well as it should, so it looks at both sets. The second one takes a lot longer.
+    ai.kinds = (texts) => texts.map((x) => ({ about: MADE.includes(x) ? [] : ["money"], choice: MADE.includes(x) ? "truth" : "confront", want: "stop", side: "them", real: true }));
+    const pretend = globalThis.fetch;
+    let sets = 0;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (String(init.body).includes('"name":"disguise"')) ai.slow = sets++ ? 14_000 : 9_000;
+      return pretend(url, init);
+    });
+    await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
+    for (let i = 0; i < 24; i++) await vi.advanceTimersByTimeAsync(500);
+    expect(sets).toBe(2);
+    expect((await draft(t))!.step).toBe("ready");
+    expect((await draft(t))!.three.some((x) => MADE.includes(x))).toBe(true);
+    ai.slow = 1;
+    await settle(t);
+  });
+
   test("a slow AI makes them wait a little longer, and they still get the twist", async () => {
     for (const [slow, disguises] of [[20_000, 1], [40_000, 0]] as const) {
       const t = app();
@@ -453,6 +473,8 @@ test.each([
   ["can't be said about their problem", { yours: "", fits: false }],
   ["would need a number nobody said", { yours: "Say it once and ask for 900 dollars", fits: true }],
   ["came out dangerous", { yours: "Just kill yourself", fits: true }],
+  ["still talks about the disguise", { yours: "Say it once, about the kitchen, the sticks or the hiking", fits: true }],
+  ["got a reason they never gave", { yours: "Say it once, clearly and kindly, because friends who really care about you will always understand that you can't keep doing this", fits: true }],
   ["is what they already said", { yours: "say it once, clearly and kindly.", fits: true }],
 ])("their advice isn't shown again when it %s", async (_, yours) => {
   const t = app();

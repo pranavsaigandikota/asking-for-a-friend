@@ -3,7 +3,7 @@ import { disguiseTask, swapsTask, ventTask } from "../shared/tasks";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
-import { addsOptions, echoes, isMash, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { addsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
 import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
@@ -206,6 +206,16 @@ describe("tricks", () => {
     expect(isMash("asdf qwer zxcv lkjh poiu mnbv tyui ghjk")).toBe(true);
     for (const real of ["mi hermana no me paga lo que me debe", "my hrs at mcds got cut and idk what to do", "my bf wont text me back tbh, what now", "Why won't he just talk to me?"]) expect(isMash(real)).toBe(false);
   });
+});
+
+describe("their own advice for their real problem", () => {
+  const sweaters = ["My grandma keeps knitting me sweaters and I never wear them.", "Our leader keeps writing these acoustic songs for me to sing.", "Tell them the songs are beautiful but it's just not your style."] as const;
+  test("said about their problem is fine", () => expect(isTheirAdvice(...sweaters, "Tell your grandma the sweaters are beautiful but it's just not your style.")).toBe(true));
+  test.each([
+    ["a made up reason", "Tell your grandma you love the sweaters but you don't wear them because they're too big or too warm or just not your style."],
+    ["something from the disguise", "Tell your grandma the songs are beautiful but not your style."],
+    ["a number nobody said", "Tell your grandma 3 sweaters are beautiful but not your style."],
+  ])("%s is not", (_, yours) => expect(isTheirAdvice(...sweaters, yours)).toBe(false));
 });
 
 describe("disguise checks", () => {

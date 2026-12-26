@@ -41,8 +41,9 @@ async function walk(text) {
   const oneMore = after.next !== null;
   if (after.helped) await takeBack(after.helped, secret);
   if (oneMore) after = await say(after.next);
-  // The list of what AI changed comes a moment after the reveal.
-  for (let i = 0; i < 20 && after.reveal && !after.reveal.swaps.length; i++) {
+  // Their advice for their own problem and the list of what AI changed come a moment after the reveal, in any order. There's
+  // not always something to reword, so that one isn't waited for as long.
+  for (let i = 0; i < 25 && after.reveal && (!after.reveal.swaps.length || (after.reveal.yours === null && i < 15)); i++) {
     await wait(400);
     after = await app.query("drafts:get", { slug, secret });
   }

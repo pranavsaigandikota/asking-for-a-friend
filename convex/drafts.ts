@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { ask, AiError, unchecked } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
-import { addsOptions, echoes, giveaways, hasName, isMash, isWorn, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { addsOptions, echoes, giveaways, hasName, isMash, isTheirAdvice, isWorn, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
 import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
@@ -338,7 +338,7 @@ export const compare = internalAction({
     const { text, disguise, advice } = both;
     const show = async () => {
       const yours = await ask(env, yoursTask(text, disguise, advice));
-      if (yours && isClean(yours) && noNewNumbers(`${text} ${advice}`, yours)) await ctx.runMutation(internal.drafts.showYours, { ...args, yours });
+      if (yours && isClean(yours) && isTheirAdvice(text, disguise, advice, yours)) await ctx.runMutation(internal.drafts.showYours, { ...args, yours });
     };
     const list = async () => {
       const swaps = await ask(env, swapsTask(text, disguise));
@@ -425,17 +425,20 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
       else if (kinds[i]!.real) made.last.add(post);
     });
   };
+  const began = Date.now();
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));
   const compared = compare();
   const all = async () => void (await Promise.all([compared, ...sets]));
+  // After a while any three will do.
+  const anyThree = () => Date.now() - began >= ENOUGH_MS && made.mine.size + made.spare.size >= 3;
   await Promise.race([
     // Three good ones are enough, whichever set they come from. The real posts get a moment longer, not more.
     ...sets.map(async (set) => {
       await set;
-      await (made.mine.size >= 3 ? Promise.race([compared, wait(1200)]) : all());
+      if (made.mine.size >= 3) await Promise.race([compared, wait(1200)]);
+      else if (!anyThree()) await all();
     }),
-    // After a while any three will do.
-    wait(ENOUGH_MS).then(() => (made.mine.size + made.spare.size >= 3 ? undefined : all())),
+    wait(ENOUGH_MS).then(() => (anyThree() ? undefined : all())),
   ]);
 }
 
