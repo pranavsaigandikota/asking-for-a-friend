@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So when something's bugging you, yo
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote from one problem, so in the example all three are yours.
 
-For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now. In 29 runs of the newest checks, about half took under 12 seconds, and 23 ended in the surprise. [All the numbers](docs/results.md#the-new-check-was-too-strict). Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now. In 29 runs of those checks, about half took under 12 seconds, and 23 ended in the surprise. The way it works now is newer than all of these numbers, and I haven't timed it with the real AI yet. [All the numbers](docs/results.md#the-new-check-was-too-strict). Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
 <br clear="right">
 
@@ -85,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 294 |
+| Tests for the rules and the backend | 295 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 

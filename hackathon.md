@@ -2,7 +2,7 @@
 
 - **Project:** Asking for a Friend
 - **Event:** Build Break
-- **What it does:** You help a stranger with their problem, then find out it was secretly your own, and then you can post it and ask strangers what they would do.
+- **What it does:** You answer one of three problems, and the same advice helps with yours. One of them can secretly be your own. Then you can post yours and ask strangers what they would do.
 - **Live app:** https://secret-seahorse-637.convex.site
 - **Repo:** https://github.com/pranavsaigandikota/asking-for-a-friend
 - **Frontend:** Convex static hosting
@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-26T18:30:00Z
+- **Last updated:** 2026-12-26T23:30:00Z
 
 ## Partner evidence
 
@@ -29,16 +29,12 @@ It started as a private tool where you pasted a problem. By the first commit it 
 
 Everything is checked before it goes public. Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help (`shared/safety.ts`, `src/Support.tsx`). It already had vent mode, votes, reports, AI summaries, undo, private links to edit or delete, and a switch for mature content (`convex/voice.ts`, `convex/answers.ts`, `convex/posts.ts`). The 35 starter questions have 100 real answers from Stack Exchange, each with its credit and license (`starters/starters.json`).
 
-On a local AI all 51 safety questions I wrote came out right. Rewording kept every fact in 12 of 14, and the other two were thrown away.
-
 ### 2026-12-25 - e989db4
 The app went online. The three used to be the nearest posts plus a light rewrite of yours, which was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text and code compares them (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
 Search goes by meaning with a small nudge for shared words. The right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times. Plain word search got 13 of the 20 (`shared/closeness.ts`, `convex/search.ts`, `docs/results.md`).
 
-Vent mode on the live page with a computer voice became a post in about 3 seconds (`src/listen.ts`).
-
-Names are cut to one letter in answers too. A celebrity's full name can stay when two AI checks agree. On 19 texts I wrote it got 17 right, and all 19 after a fix (`shared/disguise.ts`, `convex/answers.ts`).
+Names are cut to one letter in answers too. A celebrity's full name can stay when two AI checks agree. (`shared/disguise.ts`, `convex/answers.ts`).
 
 ### 2026-12-25 - 0632841
 Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too, at most 3 times an hour for each kind (`convex/report.ts`, `convex/limits.ts`).
@@ -55,13 +51,13 @@ Talking is now the big button when you answer. After the surprise you can hear y
 
 When someone answers, every open home page says so (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
 
-My test reports in Sentry had a city on them. Now every report says the place is empty, and new ones came in without it. I broke four things on purpose on my own computer and all four arrived, marked as tests (`src/report.ts`, `convex/report.ts`).
+My test reports in Sentry had a city on them. Now every report says the place is empty, and new ones came in without it. (`src/report.ts`, `convex/report.ts`).
 
 ### 2026-12-25 - 428186e
-"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped (`shared/safety.ts`, `shared/tasks.ts`).
+"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. (`shared/safety.ts`, `shared/tasks.ts`).
 
 ### 2026-12-25 - 9202dbc
-Sorting the problem used to wait for the safety check. Now both run at once. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`).
+Sorting the problem used to wait for the safety check. Now both run at once. (`convex/drafts.ts`).
 
 ### 2026-12-25 - b482d5a
 30 searches at once on the live site and only 11 worked, because they all changed the same daily count. Now it tries twice more, and 29 of 30 worked (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`).
@@ -73,13 +69,13 @@ My own testing used up the day's questions for my wifi, and the app didn't say t
 Every question and answer has a speaker button. If AssemblyAI can't, the phone's own voice does it (`src/ReadToMe.tsx`, `convex/voice.ts`).
 
 ### 2026-12-25 - f99a300
-One broken part can't take the site down now. If the live counter or the list fails, you can still ask. With no connection it says so and keeps your words (`src/Safe.tsx`). If search by meaning is down it goes by words (`convex/search.ts`). Convex is still the one thing everything needs.
+One broken part can't take the site down now. If the live counter or the list fails, you can still ask. (`src/Safe.tsx`). If search by meaning is down it goes by words (`convex/search.ts`). Convex is still the one thing everything needs.
 
 ### 2026-12-25 - 77e22bd
 Added a one minute trailer, https://youtu.be/8AJaAGoOZwo. It plays by itself with sound in About (`src/Pages.tsx`, `docs/trailer.mp4`).
 
 ### 2026-12-25 - 8e0ecd6
-I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try had the AI list three facts before each story. On the live app that was slower and all 4 disguises were weak, so the writing is short again (`shared/tasks.ts`). A second AI call lists what changed after the surprise (`convex/drafts.ts`, `src/Ask.tsx`). 20 new problems on the live app all ended in the surprise, in 7 to 15 seconds (`docs/results.md`).
+I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try was slower and all 4 disguises were weak, so I undid it (`shared/tasks.ts`). A second AI call lists what changed after the surprise (`convex/drafts.ts`, `src/Ask.tsx`). 20 new problems on the live app all ended in the surprise, in 7 to 15 seconds (`docs/results.md`).
 
 7 of 10 trick questions on the live site went right. A hidden command got a word into a disguise, and random keys went through. After the fixes 9 of 10 went right. Nonsense made of real words still gets through (`shared/disguise.ts`, `docs/results.md`).
 
@@ -97,10 +93,10 @@ An answer to a disguise could tell someone to hurt themselves. Now that's stoppe
 I tried the new writer on 15 problems on the live app. All 15 ended in the surprise, but they took 10 to 20 seconds. I haven't rated them yet. Reworded advice that adds something or still talks about the disguise isn't shown (`shared/disguise.ts`).
 
 ### 2026-12-25 - e272698
-Most of that wait is the writing. When the first AI is slow, the second now joins in instead of starting over (`shared/ai.ts`). The sets are smaller and real posts count too (`convex/drafts.ts`).
+Most of that wait is the writing. When the first AI is slow, the second now joins in instead of starting over (`shared/ai.ts`).
 
 ### 2026-12-26 - 46af7c5
-On the live app one question at a time takes 7 to 10 seconds, about the same as before that change. I haven't timed several at once yet. One of 5 new problems got no disguise. Sentry said so but not why, so now it names the check that turned them down (`convex/report.ts`). Two and three don't count as giveaways now (`shared/disguise.ts`). Sentry also caught search by meaning being down at night, and the app went by words.
+On the live app one question at a time takes 7 to 10 seconds, about the same as before that change. One of 5 new problems got no disguise. Sentry said so but not why, so now it names the check that turned them down (`convex/report.ts`).
 
 ### 2026-12-26 - 44cd55b
 Two of my questions took 12 and 24 seconds live. The server waited up to 27 seconds for a disguise that passed and then showed a weak one anyway. Now only one that kept who did it, what you tried, both options, what makes it hard and how big it is gets shown. Otherwise the AI writes once more, and after 14 seconds the page says it couldn't hide yours (`shared/kinds.ts`, `convex/drafts.ts`). Posts you just saw aren't among the three (`src/seen.ts`).
@@ -110,4 +106,13 @@ The example is the main button for new visitors, About hides the twist in a spoi
 ### 2026-12-26 - 8611935
 On the live app that check turned down 23 of the 26 disguises I had rated good. Now the AI scores if advice for the disguise helps with your real problem (`shared/tasks.ts`). It keeps 18 or 19 of them and turns down 9 or 10 of the 13 weak ones. In 29 live runs 23 got the surprise and 15 took under 12 seconds. The limit is 18 seconds from when you ask (`convex/drafts.ts`). 282 tests.
 
-Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.
+### 2026-12-26 - 1cea56c
+I rated the last ten disguises, 6 good and 4 weak. If the AI can't hide yours, the app can use one of 42 letters written ahead of time, only when the same advice fits, and it says they're made up (`shared/backups.ts`). I tried 20 new problems and 0 got the surprise, because the free AI was used up for the day (`docs/results.md`).
+
+### 2026-12-26 - 9979290
+Answering twice was too much work, so one answer is enough now. The other two are real posts where AI says the same advice helps you (`convex/drafts.ts`, `src/Ask.tsx`).
+
+### 2026-12-26 - 8b8ce8d
+Every post has a label for what kind of problem it is, so code picks four likely ones before AI is asked (`convex/posts.ts`). There are 112 starters now with 308 real answers (`starters/picks.json`). 295 tests.
+
+Known problems. The version from today hasn't been tested with the real AI yet. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.

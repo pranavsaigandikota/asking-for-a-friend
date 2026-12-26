@@ -157,7 +157,7 @@ Then I sent 10 problems through the live app, and sent some again after each fix
 * 15 of the 29 took under 12 seconds. The slowest took 20.7, and after that I made the 18 seconds count from the moment you ask. The nine runs since then took 7 to 16
 * Two checks were fighting. You need both options back, but "or just let it go" counted as copying you. That's fixed
 
-This is the last one that worked for each problem, so it isn't one clean run. I haven't rated them yet.
+This is the last one that worked for each problem, so it isn't one clean run. I rated all ten myself after. 6 are good (2, 3, 4, 5, 7 and 8) and 4 are weak (1, 6, 9 and 10).
 
 | What was typed | The one that was secretly theirs | Wait | The advice given to it | The same advice for their own problem |
 |---|---|---|---|---|
@@ -171,6 +171,12 @@ This is the last one that worked for each problem, so it isn't one clean run. I 
 | I've told my friend three times that her jokes about my weight hurt, and she says I'm too sensitive. I don't want to lose her. | Our group project is due Friday and she keeps taking credit for my research during our meetings. I've tried telling her privately that it's not okay, but she says I'm making a big deal out of nothing. I really value our friendship and don't want things to be awkward, but I can't keep letting her do this. Should I address her behavior one last time or just stay quiet to keep the peace? | 10.4 s | I would say it one last time and be clear that I'll step back if it keeps going. | Say it to your friend one last time and be clear that you'll step back if the jokes about your weight keep going. |
 | I got picked for the class trip to Washington, but my best friend didn't and it costs my parents $400. Should I go or stay home with her? | My roommate is so sweet, which makes this terrible. She can't join the weekend getaway we planned, but I already paid for my spot. Should I stay back with her or go? | 10.3 s | I would go. A good friend would want that for you. Do something together after. | You should go. A good best friend would want that for you. Do something together after. |
 | My coworker takes long breaks and I end up running the register alone. I'm new and the manager likes him. | We've been playing this board game every Friday for a month. My friend always disappears for twenty minutes during the setup phase, so I'm left managing the pieces by myself. He's a good guy and I don't want to ruin the vibe, but it's getting annoying. Should I say something or just let it go? | 10.6 s | I would talk to them directly first and only go higher if nothing changes. | Talk to your coworker directly first and only go to the manager if nothing changes. |
+
+### Twenty new ones when the AI had run out
+
+On 26 December 2026 I started 20 new problems on the live app, and none of them got the surprise. The free AI was already used up for the day, so this says nothing about how good the disguises are. The first four got three real posts and the app said it couldn't hide theirs. The other 16 stopped before that, because the backup check couldn't keep up with four at once. I haven't run them again.
+
+After that I changed how it works. One answer is enough now, and all three problems are picked so the same advice helps you. **That version hasn't been tested with the real AI.** It has only gone through the automated tests and a pretend AI on my computer.
 
 ## Ten trick questions
 
