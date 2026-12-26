@@ -60,7 +60,7 @@ export const get = query({
     const draft = await bySlug(ctx, slug);
     if (!draft || draft.owner !== (await ownerOf(secret))) return null;
     const { step, ready } = draft;
-    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, helped: null, reveal: null, said: null };
+    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, written: false, helped: null, reveal: null, said: null };
     const three = await Promise.all(
       ready.three.map(async (t) => {
         if ("mine" in t) return t.mine;
@@ -88,6 +88,8 @@ export const get = query({
       reword: draft.reword ? { step: draft.reword.step, text: draft.reword.text ?? "" } : null,
       // The one to answer after a real one. The page only says "one more", never why.
       next,
+      /** The one to answer now was made up for the app, and the page says so before they answer. */
+      written: next !== null && isBackup(ready.three[next]),
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
@@ -349,7 +351,7 @@ export const work = internalAction({
           let own: Own | undefined = ownOf(made)[0];
           if (!own) {
             await trouble(ctx, "disguise", missing(), mostAgainst(made));
-            own = await backupFor(draft.text, names, made.theirs);
+            own = verdict === "adult" || isMature(draft.text) || findDanger(draft.text) ? undefined : await backupFor(draft.text, names, made.theirs);
           }
           await ctx.runMutation(internal.drafts.hidden, { id, ...(own ? { own } : {}), ...kind() });
         };
@@ -367,6 +369,7 @@ export const work = internalAction({
   },
 });
 
+const isBackup = (one: unknown) => !!one && typeof one === "object" && "mine" in one && !!(one as { backup?: boolean }).backup;
 type Own = { mine: string; swaps?: Swap[]; fits?: boolean; life?: string; backup?: boolean };
 type Three = ({ post: Id<"posts"> } | Own)[];
 const ownOf = (made: Made): Own[] => [...made.mine].map(([mine, life]) => ({ mine, fits: true, life }));
@@ -391,7 +394,8 @@ function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>)
  * same advice helps with, and nothing in it can give them away. Without one there's no surprise, and the page says so.
  */
 async function backupFor(typed: string, names: string[], theirs: Kind | undefined): Promise<Own | undefined> {
-  if (!theirs) return undefined;
+  // Never in place of a worry about someone getting hurt. A made up letter could lose what matters most in theirs.
+  if (!theirs || theirs.want === "safe") return undefined;
   const close = closestBackups(theirs).filter((b) => !sharesPerson(typed, b.text) && !echoes(typed, b.text).length && !giveaways(typed, b.text, names, DISGUISE).length).slice(0, 4);
   if (!close.length) return undefined;
   const marks = await ask(env, adviceTask(typed, close.map((b) => b.text)));

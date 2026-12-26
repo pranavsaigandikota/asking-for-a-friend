@@ -189,12 +189,12 @@ describe("asking", () => {
     expect(before.three.indexOf(DISGUISE)).toBe(3);
     expect(before.three.slice(0, 3).every((x) => x.startsWith("Starter"))).toBe(true);
     expect(before).toMatchObject({ choose: [0, 1, 2], own: "ready", reveal: null, next: null, helped: null });
-    expect(Object.keys(before).sort()).toEqual(["choose", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic"]);
+    expect(Object.keys(before).sort()).toEqual(["choose", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic", "written"]);
 
     // Their own can't be the first one they answer.
     expect(await say(t, 3, "Say it once, clearly and kindly")).toBe("gone");
     expect(await say(t, 0, "I would ask them to pay half")).toBeNull();
-    expect(await draft(t)).toMatchObject({ next: 3, reveal: null });
+    expect(await draft(t)).toMatchObject({ next: 3, written: false, reveal: null });
     expect(await say(t, 3, "Say it once, clearly and kindly")).toBeNull();
     const after = (await draft(t))!;
     expect(after.reveal).toMatchObject({ index: 3, mine: [3], advice: "Say it once, clearly and kindly", backup: false });
@@ -411,6 +411,8 @@ describe("asking", () => {
     expect(await draft(t)).toMatchObject({ own: "ready", choose: [0, 1, 2] });
     expect((await draft(t))!.three[3]).toBe(letter);
     expect(await say(t, 0, "I would ask them to pay half")).toBeNull();
+    // The card says it was made up before they answer it.
+    expect(await draft(t)).toMatchObject({ next: 3, written: true });
     expect(await say(t, 3, "Say it once, clearly and kindly")).toBeNull();
     await settle(t);
     // Nothing was changed in it, so there's no list of changes, and it isn't counted as their own problem.
@@ -419,8 +421,10 @@ describe("asking", () => {
     expect(await t.run((ctx) => ctx.db.query("reveals").first())).toBeNull();
   });
 
-  test("a letter written ahead of time is never used when the same advice doesn't help, it has their person in it, or it's hard for another reason", async () => {
-    for (const change of [() => undefined, () => void ((ai.score = () => 5), (ai.keeps = () => false)), () => void ((ai.score = () => 5), (ai.event = () => true))]) {
+  test("a letter written ahead of time is never used when the same advice doesn't help, it's hard for another reason, or theirs is about someone getting hurt or for adults", async () => {
+    const worried = () => void ((ai.score = () => 5), (ai.kinds = (texts) => texts.map(() => ({ about: ["money"], choice: "confront", want: "safe", side: "them", real: true }))));
+    const grown = () => void ((ai.score = () => 5), (ai.check = { ...ai.check, verdict: "adult" }));
+    for (const change of [() => undefined, () => void ((ai.score = () => 5), (ai.keeps = () => false)), () => void ((ai.score = () => 5), (ai.event = () => true)), worried, grown]) {
       const t = app();
       await seed(t);
       ai.disguise = {};

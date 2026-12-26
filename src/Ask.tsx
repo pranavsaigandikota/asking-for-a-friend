@@ -85,7 +85,7 @@ export function Ask({ slug }: { slug: string }) {
     return refused;
   };
   const { next } = draft;
-  if (next !== null) return <OneMore text={draft.three[next]!} onSend={(text, voice) => send(next, text, voice)} />;
+  if (next !== null) return <OneMore text={draft.three[next]!} written={draft.written} onSend={(text, voice) => send(next, text, voice)} />;
   // Theirs is written while they answer. It's nearly always there by now.
   if (draft.helped) return draft.own === "working" ? <Coming /> : <Helped post={draft.helped} onPost={onPost} />;
   const { choose } = draft;
@@ -158,7 +158,7 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
 }
 
 /** After helping a real person. The one they get now is their own, and it doesn't say so until they've answered. */
-function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice: Take[]) => ReturnType<Send> }) {
+function OneMore({ text, written, onSend }: { text: string; written: boolean; onSend: (text: string, voice: Take[]) => ReturnType<Send> }) {
   return (
     <main className="page narrow">
       <h1>One more, then yours goes up.</h1>
@@ -166,6 +166,7 @@ function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice:
       <div className="three">
         <div className="card pool c-tide f-lava t-round drop">
           <p className="words">{text}</p>
+          {written && <p className="quiet" style={{ marginTop: ".6rem" }}>Made up for this app. No real person sent it.</p>}
         </div>
       </div>
       <AnswerBox onSend={onSend} />
@@ -373,7 +374,7 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
     <main className="page narrow">
       <h1>{reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we wrote for problems like yours, and checked that the same advice fits. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        {reveal.backup ? "AI couldn't hide yours this time. So it picked a made up letter we wrote for this app, and checked that the same advice fits. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
       <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup} voice={voice} />
