@@ -254,7 +254,7 @@ describe("asking", () => {
     const real = three.findIndex((x) => x.startsWith("Starter"));
     expect(await say(t, real, "Say it once, clearly and kindly")).toBeNull();
     const after = (await draft(t))!;
-    expect(after).toMatchObject({ next: null, reveal: { index: real, real: true, mine: [three.indexOf(DISGUISE)], advice: "Say it once, clearly and kindly", post: after.helped } });
+    expect(after).toMatchObject({ next: null, reveal: { index: real, real: true, starter: true, mine: [three.indexOf(DISGUISE)], advice: "Say it once, clearly and kindly", post: after.helped } });
     await settle(t);
     // It's a real answer for that person, said again for their own problem. Nothing was changed in it, so there's no list.
     expect((await thread(t, after.helped!)).list.map((a) => a.text)).toContain("Say it once, clearly and kindly");

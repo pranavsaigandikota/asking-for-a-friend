@@ -150,6 +150,8 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
         </div>
       </div>
       <AnswerBox {...(filled ? { filled: filled[picked]! } : {})} onSend={(text, voice) => onSend(picked, text, voice)} />
+      {/* Said the same way for all three, so it gives nothing away. */}
+      {!filled && <p className="quiet">Your answer can go up under their question, with no name on it.</p>}
       <button className="plain more" onClick={() => setPicked(null)}>
         Pick a different one
       </button>
@@ -162,7 +164,7 @@ function OneMore({ text, onSend, onSkip }: { text: string; onSend: (text: string
   return (
     <main className="page narrow">
       <h1>Got one more in you?</h1>
-      <p className="quiet">Your answer was sent. What would you tell this one?</p>
+      <p className="quiet">Your answer is in. What would you tell this one?</p>
       <div className="three">
         <div className="card pool c-tide f-lava t-round drop">
           <p className="words">{text}</p>
@@ -181,7 +183,7 @@ function Coming({ onSkip }: { onSkip: () => void }) {
   return (
     <main className="page narrow center" aria-live="polite">
       <Liquid state="working" />
-      <h1>Your answer was sent.</h1>
+      <h1>Your answer is in.</h1>
       <p className="quiet">One more is on its way.</p>
       <button className="plain more" onClick={onSkip}>
         Skip, just post mine
@@ -212,7 +214,7 @@ function Said({ post, title }: { post: string | null; title: string }) {
 function Helped({ post, onPost }: { post: string; onPost: () => void }) {
   return (
     <main className="page narrow">
-      <h1>Your answer was sent.</h1>
+      <h1>Your answer is in.</h1>
       <p>Usually one of these is secretly your own problem. This time AI couldn't hide yours well enough, so all of them were other people's.</p>
       <div className="row">
         <a className="main" href="#/example">
@@ -269,7 +271,7 @@ function useVoice(takes: Take[]) {
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, yours, note, swaps = [], same = false, picked = false, voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; /** The app checked that the disguise asks for the same decision. */ same?: boolean; /** It's a letter written ahead of time, so AI hid nothing. */ picked?: boolean; voice?: Take[] }) {
+export function Mirror({ problem, disguise, advice, yours, note, swaps = [], same = false, picked = false, elsewhere = false, voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; /** The app checked that the disguise asks for the same decision. */ same?: boolean; /** It's a letter written ahead of time, so AI hid nothing. */ picked?: boolean; /** They said it to someone else, not to this one. */ elsewhere?: boolean; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
   const { heard, toggle } = useVoice(voice);
   const words = voice.flatMap((take) => take.words);
@@ -288,7 +290,7 @@ export function Mirror({ problem, disguise, advice, yours, note, swaps = [], sam
         <p className="quiet">{!own ? "Tap it to see yours." : picked ? "Tap it to see the one you answered." : "Tap it to see how AI hid it."}</p>
       </section>
       <section>
-        <h2>{own ? "What you told yourself" : "What you told them"}</h2>
+        <h2>{elsewhere ? "What you said" : own ? "What you told yourself" : "What you told them"}</h2>
         <blockquote className={heard === null ? "own-advice" : "own-advice talking"}>
           {heard === null || !words.length
             ? advice
@@ -375,14 +377,17 @@ function Proof({ slug, said }: { slug: string; said: Draft["said"] }) {
 function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Take[]; onPost: () => void }) {
   const others = reveal.mine.length - 1;
   const all = reveal.mine.length === draft.three.length;
+  // They answered someone else's, and theirs was next to it all along. That one is what turns over, so nobody misses it.
+  const missed = reveal.real ? reveal.mine.find((i) => draft.choose.includes(i)) : undefined;
+  const sent = reveal.starter ? "You answered a real question from Stack Exchange, and your answer goes up under it here. " : "Your answer goes to the person who asked. ";
   return (
     <main className="page narrow">
-      <h1>{reveal.real ? "It works for you too." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
+      <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "It works for you too." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {reveal.real ? "Your answer went to a real person. AI says the same advice helps with yours. " : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
-        See if your own advice fits.{reveal.real ? (reveal.mine.length ? " One of the others was secretly yours." : "") : !all && others ? " One of the others was yours too." : ""}
+        {reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        See if your own advice fits.{!reveal.real && !all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || reveal.real} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[missed ?? reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || (reveal.real && missed === undefined)} elsewhere={reveal.real} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
