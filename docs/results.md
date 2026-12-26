@@ -97,7 +97,7 @@ And the community garden came up again and again. 11 of the 55 disguises had a g
 
 So the AI now has to keep who did it, keep what makes it hard and add nothing. Code checks who did what to whom, and a disguise with two made up choices or one more community garden goes to the back of the line. School projects and nights with friends are in the mix now.
 
-I put 15 problems through the live app after that, the seven weak ones again and 8 new ones. All 15 got the reveal, but the waits were 10 to 20 seconds. The AI service was often slow at the time, so I can't tell how much of that is my change. I haven't rated those 15 yet, so I can't say that they're better.
+I put 15 problems through the live app after that, the seven weak ones again and 8 new ones. All 15 got the reveal, but the waits were 10 to 20 seconds. The server's own times show that most of the wait was the writing. It most likely ran past the 8 seconds it gets, and then the app started over with another AI. I changed that, but I haven't timed the change on the live app yet. I haven't rated those 15 yet, so I can't say that they're better.
 
 ## Ten trick questions
 
