@@ -240,7 +240,7 @@ export function About({ at }: { at: string }) {
           <summary>Spoiler: how the twist works</summary>
           <div className="points">
             <Point look="c-lilac p-lava" words="It might be you">
-              Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice. If you pick someone else's, their answer is sent and you get one more. You find out after that. Then you just gave yourself the advice you'd give a friend.
+              Your answer goes to the person you picked, and then you get one more. That last one is secretly your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If AI can't hide yours, you may get a letter we made up instead, and it says so on the card.
             </Point>
           </div>
         </details>

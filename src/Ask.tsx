@@ -97,7 +97,7 @@ export function Ask({ slug }: { slug: string }) {
 }
 
 const STUCK_MS = 75_000;
-/** Most take ten to fifteen seconds. When it's slower, it says so instead of looking stuck. When it is stuck, there's a way back. */
+/** Most take a few seconds. When it's slower, it says so instead of looking stuck. When it is stuck, there's a way back. */
 function Patience() {
   const [wait, setWait] = useState<"normal" | "slow" | "stuck">("normal");
   useEffect(() => {
@@ -114,7 +114,7 @@ function Patience() {
         This is taking too long. <a href="#/">Go back and ask again</a>, your words are still there.
       </p>
     );
-  return <p className="quiet">{wait === "slow" ? "Almost there. Good ones take a bit longer." : "This takes about ten seconds."}</p>;
+  return <p className="quiet">{wait === "slow" ? "Almost there. This one takes a bit longer." : "This takes a few seconds."}</p>;
 }
 
 type Send = (index: number, text: string, voice: Take[]) => Promise<keyof typeof SAY | null>;

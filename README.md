@@ -12,7 +12,7 @@ Free, with no login and no real names.
 
 </div>
 
-Everyone gives better advice than they take. So before you can post what's bugging you, you get three problems and answer one. At least one of them is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
+Everyone gives better advice than they take. So before you can post what's bugging you, you help a stranger with theirs. Then you get one more, and that one is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
 
 ## See it in 30 seconds
 
@@ -23,7 +23,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 3. An answer is already filled in, so just press Send
 4. Read what you said next to whose problem it really was
 
-The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote.
+The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote from one problem, so in the example all three are yours.
 
 For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now. In 29 runs of the newest checks, about half took under 12 seconds, and 23 ended in the surprise. [All the numbers](docs/results.md#the-new-check-was-too-strict). Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
@@ -33,12 +33,12 @@ For the real thing, type something that's bugging you and press Ask. It took 7 t
 
 1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
 2. The question is checked for safety before anyone can see it
-3. You get three problems. Some can be real questions from the board that are close to yours. The rest are yours in disguise
-4. If you pick a real one, your answer goes up under that question and you get one more. That one is yours
+3. You get three real questions from the board that are close to yours. Pick one, and your answer goes up under it
+4. While you answer, AI writes your problem into someone else's life. That's the one you get last
 5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
-If the AI can't hide yours well enough, the app says so.
+If the AI can't hide yours well enough, it looks through [42 letters written ahead of time](shared/backups.ts) and only uses one if the same advice fits. They're made up, and the card says so before you answer. If none fits, the app says it couldn't hide yours.
 
 ## What each sponsor does
 
@@ -106,7 +106,7 @@ The same list is at the bottom of every page in the app.
 
 * If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country
 * AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. The words go to Cloudflare for that, or to Firecrawl when Cloudflare is down
-* A disguise is only used when advice for it would also help with your real problem, the same side did it, and it has both options if you named two. If none passes, the AI writes up to twice more and is told what was wrong. If that fails too, the app says it couldn't hide yours
+* A disguise is only used when advice for it would also help with your real problem, the same side did it, and it has both options if you named two. If none passes, the AI writes again and is told what was wrong. A made up letter is never used when your problem is about someone getting hurt, or for mature posts
 * If what you type sounds like you're in danger, the search stops and a line opens the help pop up before you even press Ask
 * Three reports from different places hide a post. Mature posts are off until you say you're 18 or older
 * Names are cut down to one letter. Only a celebrity's full name can stay
