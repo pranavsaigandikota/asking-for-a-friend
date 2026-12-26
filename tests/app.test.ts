@@ -1717,10 +1717,13 @@ describe("finding", () => {
 });
 
 test("each browser gets a few questions a day, and others aren't affected", async () => {
+  // The limit's day starts at a random time, and all these questions take over an hour of pretend time. This starts the day now.
+  const random = vi.spyOn(Math, "random").mockReturnValue(0);
   const t = app();
   for (let i = 0; i < QUESTIONS_PER_BROWSER; i++) expect(await ask(t, ASKED, ANA, secretOf(`s${i}`))).toEqual({ ok: true });
   expect(await ask(t, ASKED, ANA, secretOf("more"))).toEqual({ ok: false, why: "limit_you" });
   expect(await ask(t, ASKED, BEN, secretOf("ben1"))).toEqual({ ok: true });
+  random.mockRestore();
   // It asks more than twenty times.
 }, 20_000);
 
