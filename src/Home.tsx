@@ -17,6 +17,7 @@ import { useMature } from "./mature";
 import { report } from "./report";
 import { Safe } from "./Safe";
 import { saveTyped, SAY, typedBefore } from "./say";
+import { beenHere, isNew, seenPosts } from "./seen";
 import { Support, type Help } from "./Support";
 import { useSearch } from "./useSearch";
 import { Vent } from "./Vent";
@@ -32,8 +33,8 @@ const usePhone = () =>
   );
 
 /** Popular ones on top. Votes can come in while you read, so the order only changes when you come back. */
-function Feed({ topic }: { topic: Topic | null }) {
-  const { results, status, loadMore } = usePaginatedQuery(api.posts.feed, { mature: useMature(), ...(topic ? { topic } : {}) }, { initialNumItems: 12 });
+function Feed({ topic, starters }: { topic: Topic | null; starters: boolean }) {
+  const { results, status, loadMore } = usePaginatedQuery(api.posts.feed, { mature: useMature(), starters, ...(topic ? { topic } : {}) }, { initialNumItems: 12 });
   const order = useRef<string[]>([]);
   /** Posted while this page was open. */
   const fresh = useRef(new Set<string>());
@@ -45,8 +46,9 @@ function Feed({ topic }: { topic: Topic | null }) {
   const posts = new Map<string, (typeof results)[number]>(results.map((p) => [p.id, p]));
   return (
     <>
+      {starters && results.length > 0 && <h2 className="starters">Starter questions</h2>}
       <Cards posts={order.current.map((id) => posts.get(id)!)} fresh={fresh.current} />
-      {status === "Exhausted" && !results.length && <p className="quiet">Nothing here yet. Yours could be the first.</p>}
+      {starters && status === "Exhausted" && !results.length && <p className="quiet">Nothing here yet. Yours could be the first.</p>}
       {status === "CanLoadMore" && (
         <button className="plain more" onClick={() => loadMore(12)}>
           Show more
@@ -106,7 +108,10 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
   const mature = useMature();
   const phone = usePhone();
   const isLookup = /^@\S/.test(text.trim());
-  const found = useSearch(isLookup ? "" : text);
+  // The same check that runs when they ask. Someone in danger shouldn't get a page of other people's problems first.
+  const danger = isLookup ? null : findDanger(text);
+  const found = useSearch(isLookup || danger ? "" : text);
+  const [fresh] = useState(isNew);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -134,8 +139,9 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
     setProblem(null);
     const slug = newId();
     try {
-      const result = await again(() => start({ slug, secret: mySecret(), text, mature }));
+      const result = await again(() => start({ slug, secret: mySecret(), text, mature, seen: seenPosts() }));
       if (result.ok) {
+        beenHere();
         location.hash = `#/ask/${slug}`;
       } else if (result.why === "danger") getHelp(result.kind);
       else setProblem(result.why === "short" ? `Say a little more. ${QUESTION_MIN_WORDS} words or so is enough.` : SAY[result.why]);
@@ -211,23 +217,36 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
                 <MicIcon />
                 Vent
               </button>
-              <button className="main" disabled={sending || !text.trim()}>
-                {isLookup ? "Look up" : sending ? "One moment" : "Ask"}
-              </button>
+              {fresh && !text.trim() ? (
+                <a className="main" href="#/example">
+                  Try an example
+                </a>
+              ) : (
+                <button className="main" disabled={sending || !text.trim()}>
+                  {isLookup ? "Look up" : sending ? "One moment" : "Ask"}
+                </button>
+              )}
             </div>
           </form>
         </div>
         <p className="problem" role="alert">
           {problem}
         </p>
-        {(!typing || problem) && (
+        {danger && (
+          <p className="calm">
+            That sounds like a lot to carry.{" "}
+            <button type="button" className="plain" onClick={() => getHelp(danger)}>
+              See who can help right now
+            </button>
+          </p>
+        )}
+        {!danger && (!typing || problem) && (
           <div className="below">
-            <a className="small" href="#/example">
-              <span className="wide-only">Just looking? </span>Try an example
-            </a>
-            <a className="small" href="#/about">
-              What are we?
-            </a>
+            {!(fresh && !text.trim()) && (
+              <a className="small" href="#/example">
+                <span className="wide-only">Just looking? </span>Try an example
+              </a>
+            )}
             <Safe part="live">
               <Live />
             </Safe>
@@ -235,7 +254,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         )}
       </section>
 
-      {typing ? (
+      {danger ? null : typing ? (
         <section aria-live="polite">
           <h2>{found.looking ? "Looking for something like this" : found.close ? "People asked something like this" : found.posts.length ? "Nobody has asked this yet. These come closest." : "Nobody has asked this yet"}</h2>
           <Cards posts={found.posts} />
@@ -244,7 +263,8 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         <section>
           <Topics topic={topic} />
           <Safe part="feed" at={topic ?? "all"} instead={<p className="quiet">The questions didn't load, so we're trying again. You can still ask yours.</p>}>
-            <Feed key={topic ?? "all"} topic={topic} />
+            <Feed key={`${topic ?? "all"} people`} topic={topic} starters={false} />
+            <Feed key={`${topic ?? "all"} starters`} topic={topic} starters />
           </Safe>
         </section>
       )}

@@ -152,7 +152,10 @@ export function isTheirAdvice(problem: string, disguise: string, advice: string,
 
 /** "Do I tell him or just let it go?" Someone who never named two ways out would get advice on a choice they don't have. */
 const OPTIONS = /\b(either|should i|do i|i can|i could|can i|could i)\b[^.?!]*\bor\b/i;
+export const namesOptions = (text: string) => OPTIONS.test(text);
 export const addsOptions = (before: string, after: string) => OPTIONS.test(after) && !/\bor\b/i.test(before);
+/** And someone who did name two needs both in the post, or their advice only answers half. */
+export const dropsOptions = (before: string, after: string) => OPTIONS.test(before) && !/\bor\b/i.test(after);
 /** The AI puts everything in one of these when it can. After the third one nobody believes it's a real person. */
 export const isWorn = (text: string) => /\b(community garden|garden (plot|club|group|committee|project)|pottery|irrigation)/i.test(text);
 

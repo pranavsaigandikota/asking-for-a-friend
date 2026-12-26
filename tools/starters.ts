@@ -4,6 +4,7 @@
  * Run: npm run starters
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { shortenNames } from "../shared/disguise";
 import { FLOWS, PLAIN, type Look } from "../shared/style";
 import type { Topic } from "../shared/topics";
 
@@ -59,6 +60,9 @@ function join(from: string[], numbers: number[], where: string): string {
     .join(" ");
 }
 
+/** First names in the posts. They are cut down to one letter like everyone else's, and About says so. */
+const NAMES = ["Dave", "Anne"];
+const short = (text: string) => shortenNames(text, NAMES);
 const picks = JSON.parse(readFileSync("starters/picks.json", "utf8")) as Pick[];
 type Credit = ReturnType<typeof credit>;
 const starters: { title: string; text: string; topic: Topic; look: Look; source: Credit; summary?: string; answers: { text: string; source: Credit }[] }[] = [];
@@ -73,13 +77,13 @@ for (const site of Object.keys(SITES)) {
     const text = [join(sentences(q.body), p.q, `question ${p.id}`), p.title === false ? "" : unescape(q.title!)].filter(Boolean).join(" ");
     const kept = p.a.flatMap((numbers, i) => (numbers && top[i] ? [{ text: join(sentences(top[i].body), numbers, `answer ${i} to ${p.id}`), source: credit(top[i], site) }] : []));
     starters.push({
-      title: p.t,
-      text,
+      title: short(p.t),
+      text: short(text),
       topic: p.topic,
       look: { ...PLAIN },
       source: credit(q, site),
-      ...(p.s && kept.length >= 3 ? { summary: p.s } : {}),
-      answers: kept,
+      ...(p.s && kept.length >= 3 ? { summary: short(p.s) } : {}),
+      answers: kept.map((a) => ({ ...a, text: short(a.text) })),
     });
   }
 }

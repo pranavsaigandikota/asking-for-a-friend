@@ -1,10 +1,11 @@
 import { again } from "../shared/again";
-import { disguiseTask, swapsTask, ventTask } from "../shared/tasks";
+import { disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
+import { readingKey, readingQuery, trustedLinks } from "../shared/reading";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
-import { addsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
-import { fits, hides, isLike, setsOfLives, type Kind } from "../shared/kinds";
+import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
+import { fits, FIX, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
 import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
@@ -13,13 +14,13 @@ import { scrub } from "../src/report";
 import { FLOWS, surprise } from "../shared/style";
 
 test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
-  const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true }, []);
+  const { read } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true, tried: false, hard: [], size: "medium" }, []);
   const posts = [", our drummer is late", "- We split the driving", "\u201cFine\u201d is all he says \u2014 every time", ""];
   expect(read({ posts })).toEqual(["our drummer is late", "We split the driving", "\u201cFine\u201d is all he says, every time"]);
 });
 
 test("the examples from the instructions are no disguise", () => {
-  const { read, rules } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true }, []);
+  const { read, rules } = disguiseTask("x", { about: [], choice: "confront", want: "stop", side: "them", real: true, tried: false, hard: [], size: "medium" }, []);
   const copied = [...rules.matchAll(/one (?:post )?could be: "(.+)"/g)].map((m) => m[1]!);
   expect(copied).toHaveLength(2);
   expect(read({ core: "x", posts: copied })).toBeNull();
@@ -156,7 +157,7 @@ test("telling somebody to hurt themselves is stopped by the words alone, and a s
 });
 
 describe("hiding a problem in another life", () => {
-  const gift: Kind = { about: ["gift", "child"], choice: "pick", want: "other", side: "them", real: true };
+  const gift: Kind = { about: ["gift", "child"], choice: "pick", want: "other", side: "them", real: true, tried: false, hard: [], size: "medium" };
   test("the same decision about something else hides it", () => expect(hides(gift, { ...gift, about: ["money"] })).toBe(true));
   test("a birthday for another child gives it away", () => expect(hides(gift, { ...gift, about: ["child", "gift"] })).toBe(false));
   test("nonsense is never used", () => expect(hides(gift, { ...gift, about: [], real: false })).toBe(false));
@@ -166,15 +167,34 @@ describe("hiding a problem in another life", () => {
     expect(isLike({ ...gift, choice: "other" }, { ...gift, choice: "other" })).toBe(false);
   });
   test("the same choice for another reason doesn't fit, because the advice would be different", () => {
-    const trip: Kind = { about: ["money"], choice: "confront", want: "pay_less", side: "them", real: true };
+    const trip: Kind = { about: ["money"], choice: "confront", want: "pay_less", side: "them", real: true, tried: false, hard: [], size: "medium" };
     expect(fits(trip, { ...trip, about: [] })).toBe(true);
     expect(fits(trip, { ...trip, about: [], want: "stop" })).toBe(false);
     expect(fits(trip, { ...trip, about: [], choice: "truth" })).toBe(false);
   });
   test("whoever did it stays whoever did it", () => {
-    const broke: Kind = { about: ["neighbor"], choice: "truth", want: "own_up", side: "me", real: true };
+    const broke: Kind = { about: ["neighbor"], choice: "truth", want: "own_up", side: "me", real: true, tried: false, hard: [], size: "medium" };
     expect(fits(broke, { ...broke, about: [] })).toBe(true);
     expect(fits(broke, { ...broke, about: [], side: "them" })).toBe(false);
+  });
+  test("what they already tried, what makes it hard and how big it is all have to stay", () => {
+    const dog: Kind = { about: ["neighbor", "noise"], choice: "confront", want: "stop", side: "them", real: true, tried: true, hard: ["face"], size: "small" };
+    const made: Kind = { ...dog, about: [] };
+    expect(lost(dog, made)).toBeNull();
+    expect(lost(dog, { ...made, tried: false })).toBe("tried");
+    expect(lost(dog, { ...made, hard: ["spent"] })).toBe("hard");
+    expect(lost(dog, { ...made, hard: ["spent", "face"] })).toBeNull();
+    expect(lost(dog, { ...made, size: "big" })).toBe("size");
+    expect(lost(dog, { ...made, side: "me", size: "big" })).toBe("side");
+    // Someone who tried nothing can still get a post where the writer did.
+    expect(lost({ ...dog, tried: false, hard: [] }, made)).toBeNull();
+    for (const part of PARTS) expect(FIX[part](dog)).toMatch(/^It /);
+  });
+  test("someone who named two ways out needs both of them in the post", () => {
+    const asked = "My roommate keeps eating my food. Should I bring it up again or just buy a mini fridge?";
+    expect(dropsOptions(asked, "My teammate keeps using my gear and I've said so twice. What would you do?")).toBe(true);
+    expect(dropsOptions(asked, "My teammate keeps using my gear. Do I say it a third time or get a locker?")).toBe(false);
+    expect(dropsOptions("My roommate keeps eating my food.", "My teammate keeps using my gear.")).toBe(false);
   });
   test("two choices are only fine when they named two themselves", () => {
     const alone = "I moved here four months ago and I haven't made one friend.";
@@ -437,4 +457,51 @@ test("a crowded counter gets two more tries, and then it says so", async () => {
   calls = 0;
   await expect(again(busyFor(3))).rejects.toThrow("changed");
   expect(calls).toBe(3);
+});
+
+describe("worth reading", () => {
+  test("the search is made of our own words for the kind of problem", () => {
+    expect(readingQuery("confront", "stop")).toBe("how to bring up a problem with someone, asking someone to stop");
+    expect(readingQuery("other", "other")).toBe("how to make a hard decision, advice");
+    expect(readingKey("truth", "own_up")).toBe("truth own_up");
+  });
+  test("only links to the trusted sites are kept, two at most", () => {
+    const results = [
+      { url: "https://evil.test/helpguide.org", title: "Ten weird tricks for roommates" },
+      { url: "http://www.helpguide.org/plain", title: "Not sent over a safe line" },
+      { url: "https://www.helpguide.org/a", title: "  Setting healthy\n boundaries  " },
+      { url: "https://www.helpguide.org/a", title: "Setting healthy boundaries" },
+      { url: "https://nothelpguide.org/b", title: "A site that only looks like it" },
+      { url: "https://www.nhs.uk/b", title: "<b>Bold</b> claims about talking" },
+      { url: "https://greatergood.berkeley.edu/c", title: "How to say a hard thing kindly" },
+      { url: "https://www.apa.org/d", title: "A third one that is one too many" },
+      { url: "nonsense", title: "Not a link at all, just words" },
+    ];
+    expect(trustedLinks(results)).toEqual([
+      { url: "https://www.helpguide.org/a", title: "Setting healthy boundaries", site: "helpguide.org" },
+      { url: "https://greatergood.berkeley.edu/c", title: "How to say a hard thing kindly", site: "greatergood.berkeley.edu" },
+    ]);
+    expect(trustedLinks(null)).toEqual([]);
+    expect(trustedLinks({ web: [] })).toEqual([]);
+  });
+});
+
+describe("their own advice, said again", () => {
+  const read = (problem: string, raw: object) => yoursTask(problem, "post", "Say it once and then let it go").read(raw as Record<string, unknown>);
+  const whole = { parts: [{ said: "Say it once", now: "Tell him once" }, { said: "then let it go", now: "then drop it" }], yours: "Tell him once, then drop it.", picks: "none_named", again: false, fits: true };
+  test("it's shown when every part made it across", () => expect(read("My roommate eats my food.", whole)).toBe("Tell him once, then drop it."));
+  test("a part that got lost means they only see their own words", () => expect(read("My roommate eats my food.", { ...whole, parts: [whole.parts[0], { said: "then let it go", now: "" }] })).toBe(""));
+  test("it never tells them to do what already didn't help", () => expect(read("My roommate eats my food.", { ...whole, again: true })).toBe(""));
+  test("someone who asked this or that gets one of them", () => {
+    const asked = "My roommate eats my food. Should I bring it up again or buy a mini fridge?";
+    expect(read(asked, whole)).toBe("");
+    expect(read(asked, { ...whole, picks: "neither" })).toBe("");
+    expect(read(asked, { ...whole, picks: "second" })).toBe("Tell him once, then drop it.");
+  });
+});
+
+test("a post only counts as close when it is close itself, not just near the best one", () => {
+  const found = [{ score: 0.78 }, { score: 0.7 }, { score: 0.65 }];
+  expect(closeOnes(found, "@cf/baai/bge-base-en-v1.5")).toEqual([{ score: 0.78 }, { score: 0.7 }]);
+  expect(closeOnes([{ score: 0.65 }, { score: 0.6 }], "@cf/baai/bge-base-en-v1.5")).toEqual([]);
 });

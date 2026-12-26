@@ -78,7 +78,7 @@ export function Ask({ slug }: { slug: string }) {
     );
   if (posting || draft.last || !draft.three.length) return <Post slug={slug} draft={draft} />;
   const onPost = () => setPosting(true);
-  if (draft.reveal) return <Reveal draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
+  if (draft.reveal) return <Reveal slug={slug} draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
   const send = async (index: number, text: string, voice: Take[]) => {
     const refused = await again(() => answer({ slug, secret: mySecret(), index, text }));
     if (!refused) setVoice(voice);
@@ -195,11 +195,14 @@ function Helped({ post, onPost }: { post: string; onPost: () => void }) {
     <main className="page narrow">
       <h1>Your answer was sent.</h1>
       <p>Usually one of these is secretly your own problem. This time AI couldn't hide yours well enough, so all of them were other people's.</p>
-      <p>
-        <button className="main" onClick={onPost}>
+      <div className="row">
+        <a className="main" href="#/example">
+          See the twist in an example
+        </a>
+        <button className="small" onClick={onPost}>
           Now post yours
         </button>
-      </p>
+      </div>
       <Said post={post} title="What everyone else said" />
     </main>
   );
@@ -247,7 +250,7 @@ function useVoice(takes: Take[]) {
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, yours, note, swaps = [], voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; voice?: Take[] }) {
+export function Mirror({ problem, disguise, advice, yours, note, swaps = [], same = false, voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; /** The app checked that the disguise asks for the same decision. */ same?: boolean; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
   const { heard, toggle } = useVoice(voice);
   const words = voice.flatMap((take) => take.words);
@@ -305,30 +308,85 @@ export function Mirror({ problem, disguise, advice, yours, note, swaps = [], voi
               </div>
             ))}
           </dl>
-          <p className="quiet">The life is different. What you had to decide is the same.</p>
+          <p className="quiet">{same ? "The life is different. What you had to decide is the same." : "The life is different."}</p>
         </details>
       )}
     </div>
   );
 }
 
-function Reveal({ draft, reveal, voice, onPost }: { draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Take[]; onPost: () => void }) {
+const ASKED = [
+  { about: "coming", ask: "Did you see it coming?" },
+  { about: "fits", ask: "Does your advice fit?" },
+] as const;
+/** Two questions with one tap each. Only how many people said what is kept. */
+function Proof({ slug, said }: { slug: string; said: Draft["said"] }) {
+  const tell = useMutation(api.drafts.tell);
+  const [tapped, setTapped] = useState<{ coming?: boolean; fits?: boolean }>({});
+  return (
+    <section className="proof" aria-label="Two quick questions">
+      {ASKED.map(({ about, ask }) => {
+        const answer = said?.[about] ?? tapped[about];
+        return (
+          <div className="row" key={about}>
+            <span>{ask}</span>
+            {[true, false].map((yes) => (
+              <button
+                key={String(yes)}
+                type="button"
+                className="small"
+                aria-pressed={answer === yes}
+                disabled={answer !== undefined}
+                onClick={() => {
+                  setTapped((was) => ({ ...was, [about]: yes }));
+                  void again(() => tell({ slug, secret: mySecret(), about, yes })).catch((error) => report("tell_failed", error));
+                }}
+              >
+                {yes ? "Yes" : "No"}
+              </button>
+            ))}
+          </div>
+        );
+      })}
+      <p className="quiet">We only count the taps.</p>
+    </section>
+  );
+}
+
+function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: Draft; reveal: NonNullable<Draft["reveal"]>; voice: Take[]; onPost: () => void }) {
   const others = reveal.mine.length - 1;
   const all = reveal.mine.length === draft.three.length;
   return (
     <main className="page narrow">
       <h1>{!all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {all ? "We didn't find anyone who asked something like it, so AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        {all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
         </button>
         <Invite />
       </div>
+      <Proof slug={slug} said={draft.said} />
+      {reveal.reading.length > 0 && (
+        <section className="reading">
+          <h2>Worth reading</h2>
+          <ul>
+            {reveal.reading.map((link) => (
+              <li key={link.url}>
+                <a href={link.url} target="_blank" rel="noreferrer noopener">
+                  {link.title}
+                  <span>{link.site}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="quiet">Found with Firecrawl for this kind of problem. It never saw your words.</p>
+        </section>
+      )}
       <Live />
       <Said post={reveal.post} title={draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
     </main>

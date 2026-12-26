@@ -34,5 +34,6 @@ export function closeOnes<T extends { score: number }>(sorted: readonly T[], emb
   // A model nobody has measured gets no claims at all. The nearest posts still show, as "these come closest".
   const least = embedder ? (MODELS[embedder] ?? Infinity) : NUDGE / 4;
   const top = sorted[0]?.score ?? 0;
-  return top >= least ? sorted.filter((x) => x.score >= top - 0.14) : [];
+  // Near the best one isn't enough. Each has to be close on its own, or a wedding shows up next to a cofounder.
+  return top >= least ? sorted.filter((x) => x.score >= Math.max(least, top - 0.14)) : [];
 }

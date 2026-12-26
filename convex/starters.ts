@@ -15,7 +15,7 @@ const starter = v.object({
   answers: v.array(v.object({ text: v.string(), source })),
 });
 
-/** Adds real questions from Stack Exchange, each with a link and credit. Running it twice adds nothing twice. */
+/** Adds real questions from Stack Exchange, each with a link and credit. Running it twice adds nothing twice, and brings the words of the ones already there up to date. */
 export const add = internalAction({
   args: { starters: v.array(starter) },
   returns: v.number(),
@@ -34,8 +34,14 @@ export const save = internalMutation({
   handler: async (ctx, { starter: { answers, summary, ...post }, embedding }) => {
     const before = await ctx.db.query("posts").withIndex("by_source_url", (q) => q.eq("source.url", post.source.url)).first();
     if (before) {
-      const { title, look } = post;
-      if (before.title !== title || JSON.stringify(before.look) !== JSON.stringify(look)) await ctx.db.patch("posts", before._id, { title, look });
+      const { title, look, text } = post;
+      if (before.title !== title || before.text !== text || JSON.stringify(before.look) !== JSON.stringify(look)) await ctx.db.patch("posts", before._id, { title, look, text });
+      if (summary && before.summary && before.summary.text !== summary) await ctx.db.patch("posts", before._id, { summary: { ...before.summary, text: summary } });
+      const there = await ctx.db.query("answers").withIndex("by_post_and_state", (q) => q.eq("post", before._id).eq("state", "live")).take(50);
+      for (const a of answers) {
+        const old = there.find((x) => x.source?.url === a.source.url);
+        if (old && old.text !== a.text) await ctx.db.patch("answers", old._id, { text: a.text });
+      }
       const saved = before.vector && (await ctx.db.get("vectors", before.vector));
       if (embedding && saved?.embedder !== env.AI_EMBEDDER) {
         if (saved) await ctx.db.delete("vectors", saved._id);

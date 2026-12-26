@@ -9,6 +9,7 @@
  */
 
 import type * as answers from "../answers.js";
+import type * as back from "../back.js";
 import type * as crons from "../crons.js";
 import type * as drafts from "../drafts.js";
 import type * as late from "../late.js";
@@ -17,6 +18,7 @@ import type * as live from "../live.js";
 import type * as numbers from "../numbers.js";
 import type * as people from "../people.js";
 import type * as posts from "../posts.js";
+import type * as reading from "../reading.js";
 import type * as report from "../report.js";
 import type * as search from "../search.js";
 import type * as starters from "../starters.js";
@@ -30,6 +32,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   answers: typeof answers;
+  back: typeof back;
   crons: typeof crons;
   drafts: typeof drafts;
   late: typeof late;
@@ -38,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   numbers: typeof numbers;
   people: typeof people;
   posts: typeof posts;
+  reading: typeof reading;
   report: typeof report;
   search: typeof search;
   starters: typeof starters;

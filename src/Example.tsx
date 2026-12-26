@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mirror, Pick } from "./Ask";
 import { Invite } from "./Invite";
+import { beenHere } from "./seen";
 
 /** Everything here is in the page itself, so it needs no AI and no server, and nothing is sent or saved. */
 const PROBLEM = "My best friend never texts first. If I stop, we just don't talk. Should I keep trying?";
@@ -39,6 +40,7 @@ export function Example() {
           filled={THREE.map((t) => t.advice)}
           onSend={async (index, advice) => {
             setTold({ index, advice });
+            beenHere();
             scrollTo({ top: 0 });
             return null;
           }}
@@ -54,7 +56,7 @@ export function Example() {
       <p className="tag">Example</p>
       <h1>All three were yours.</h1>
       <p>AI hid the same problem in three other lives, so you'd answer it like it was someone else's.</p>
-      <Mirror problem={PROBLEM} disguise={THREE[told.index]!.text} advice={told.advice} yours={told.advice === THREE[told.index]!.advice ? THREE[told.index]!.yours : null} swaps={FACTS.map((theirs, i) => ({ theirs, became: THREE[told.index]!.became[i]! }))} />
+      <Mirror problem={PROBLEM} disguise={THREE[told.index]!.text} advice={told.advice} yours={told.advice === THREE[told.index]!.advice ? THREE[told.index]!.yours : null} swaps={FACTS.map((theirs, i) => ({ theirs, became: THREE[told.index]!.became[i]! }))} same />
       <div className="row">
         <a className="main" href="#/">
           Now try yours

@@ -42,12 +42,13 @@ export type Card = ReturnType<typeof card>;
  * The main page only has a mature post once plenty of people liked it. Its topic and search always have it.
  */
 export const feed = query({
-  args: { topic: v.optional(topic), mature: v.boolean(), paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { topic, mature, paginationOpts }) => {
+  args: { topic: v.optional(topic), mature: v.boolean(), /** True for only the starters that came with the app, false for only what people posted here. */ starters: v.optional(v.boolean()), paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { topic, mature, starters, paginationOpts }) => {
     const posts = topic
       ? ctx.db.query("posts").withIndex("by_state_and_topic_and_hot", (q) => q.eq("state", "live").eq("topic", topic))
       : ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live"));
-    const shown = mature && topic ? posts : posts.filter((q) => q.or(q.eq(q.field("mature"), false), mature && q.eq(q.field("popular"), true)));
+    const fine = mature && topic ? posts : posts.filter((q) => q.or(q.eq(q.field("mature"), false), mature && q.eq(q.field("popular"), true)));
+    const shown = starters === undefined ? fine : fine.filter((q) => (starters ? q.neq(q.field("source"), undefined) : q.eq(q.field("source"), undefined)));
     const page = await shown.order("desc").paginate({ ...paginationOpts, numItems: Math.min(paginationOpts.numItems, 24) });
     return { ...page, page: page.page.map(card) };
   },

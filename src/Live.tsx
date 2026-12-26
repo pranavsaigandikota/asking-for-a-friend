@@ -22,6 +22,7 @@ const ago = (ms: number) => {
 };
 
 const NEWS_MS = 9000;
+const SHOW_COUNT_FROM = 25;
 /** An answer that came in while this page was open. Never an old one, and nothing when nothing happened. */
 function useNews() {
   const latest = useExtra(api.live.latest, {});
@@ -64,7 +65,17 @@ export function Live() {
         </a>
       </p>
     );
-  if (!now?.count) return <p className="live" />;
+  // Whether people saw it coming says more than a small number, so that goes first once enough have answered.
+  if (now?.coming)
+    return (
+      <p className="live">
+        <span>
+          <Count n={now.coming.of - now.coming.yes} /> of {now.coming.of} didn't see it coming
+        </span>
+      </p>
+    );
+  // A handful would only show how new this is.
+  if (!now || now.count < SHOW_COUNT_FROM) return <p className="live" />;
   const since = now.last === null ? Infinity : Math.max(0, clock - now.last);
   return (
     <p className="live">

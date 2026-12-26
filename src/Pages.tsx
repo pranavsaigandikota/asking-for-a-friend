@@ -235,10 +235,15 @@ export function About({ at }: { at: string }) {
           <Point look="c-rose p-bubbles" words="Help someone first">
             Before you see what people said, we show you three problems like yours. You pick one and answer it.
           </Point>
-          <Point look="c-lilac p-lava" words="It might be you">
-            Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice. If you pick someone else's, their answer is sent and you get one more. You find out after that. Then you just gave yourself the advice you'd give a friend.
-          </Point>
         </div>
+        <details>
+          <summary>Spoiler: how the twist works</summary>
+          <div className="points">
+            <Point look="c-lilac p-lava" words="It might be you">
+              Some of the three can secretly be your own problem. AI puts it into a different life so you don't notice. If you pick someone else's, their answer is sent and you get one more. You find out after that. Then you just gave yourself the advice you'd give a friend.
+            </Point>
+          </div>
+        </details>
       </section>
       <section>
         <h2>Your words stay yours</h2>
@@ -264,6 +269,7 @@ export function About({ at }: { at: string }) {
               <li>Questions and answers you post, until you delete them</li>
               <li>The made up name you post with. It stays taken, so nobody else can post as you</li>
               <li>Your votes and reports, so nobody counts twice</li>
+              <li>How many people tapped yes or no on the two questions after the surprise. Only the totals</li>
               <li>A scrambled code that shows a post is yours, so only you can change it</li>
             </ul>
           </div>
@@ -324,6 +330,7 @@ export function About({ at }: { at: string }) {
             <li>Your words go to AI at Cloudflare to find similar questions while you type, and to check that they're safe when you ask. If that AI is down, a backup called Firecrawl does the check. Your words stay as they are unless you ask for a reword.</li>
             <li>If you talk instead of typing, the sound goes from your browser to AssemblyAI to be turned into text. It never reaches our server. When you answer one of the three out loud, this tab also keeps the sound so you can hear yourself after. It's gone when you leave the page.</li>
             <li>If you press the speaker, AssemblyAI reads that question or answer out loud. It only gets words that are already public, and we don't keep the sound.</li>
+            <li>After the surprise, Firecrawl's search finds two things worth reading. It only gets our own fixed words for the kind of problem, like "how to bring up a problem with someone". It never gets yours, and the links only come from a short list of sites we trust.</li>
             <li>You can ask about almost anything. We only stop violence, hate and rage, and when someone sounds like they're in danger we point them to people who can help.</li>
             <li>
               Things like sex, drugs, drinking or gambling are marked Mature. They're off unless you say you're 18 or older and turn them on in <a href="#/settings">Settings</a>. Even then they only reach the main page when enough people upvote them.
@@ -334,7 +341,7 @@ export function About({ at }: { at: string }) {
         </details>
         <details>
           <summary>Starter questions</summary>
-          <p>Questions marked Starter are excerpts from real posts on Stack Exchange, used under its open license. We kept only some of the sentences and added the titles, and each one links to its writer and the full post.</p>
+          <p>Questions marked Starter are excerpts from real posts on Stack Exchange, used under its open license. We kept only some of the sentences, cut first names down to one letter and added the titles. Each one links to its writer and the full post.</p>
         </details>
       </section>
     </main>

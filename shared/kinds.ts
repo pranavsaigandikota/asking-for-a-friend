@@ -62,7 +62,27 @@ export const SIDES = {
   kind: "someone means well or loves the writer, and that is what makes it hard",
   nobody: "nobody did anything wrong",
 } as const;
+/** What makes it hard to just do the obvious thing. A sweater made with love is not the same problem as too much bread. */
+export const HARD = {
+  love: "the other person means well, is proud or excited, or made or gave something with care",
+  need: "the writer needs the other person's goodwill: they are new, or the other person decides something for them",
+  promise: "the writer already said yes or promised, or people are counting on them",
+  spent: "money, time or work is already put in and would be lost",
+  close: "they are close, and the writer is afraid to lose or hurt them",
+  face: "the writer is afraid of looking cheap, rude, lazy, petty or dumb",
+  secret: "someone doesn't know something yet, or it is about to come out",
+} as const;
+/** How much is at stake. A bad rehearsal is not an old man who shouldn't drive anymore. */
+export const SIZES = {
+  small: "annoying or awkward, and nothing more",
+  medium: "money that matters, trust, or a friendship",
+  big: "safety, health, a job, a home, a whole family or a relationship",
+} as const;
 export type About = keyof typeof ABOUT;
+export type Hard = keyof typeof HARD;
+export type Size = keyof typeof SIZES;
+export const isHard = (x: unknown): x is Hard => typeof x === "string" && x in HARD;
+export const isSize = (x: unknown): x is Size => typeof x === "string" && x in SIZES;
 export type Choice = keyof typeof CHOICES;
 export type Want = keyof typeof WANTS;
 export type Side = keyof typeof SIDES;
@@ -71,12 +91,37 @@ export const isChoice = (x: unknown): x is Choice => typeof x === "string" && x 
 export const isWant = (x: unknown): x is Want => typeof x === "string" && x in WANTS;
 export const isSide = (x: unknown): x is Side => typeof x === "string" && x in SIDES;
 
-export type Kind = { about: About[]; choice: Choice; want: Want; side: Side; real: boolean };
+/** `tried` is when the writer already said or did something about it and it didn't help. */
+export type Kind = { about: About[]; choice: Choice; want: Want; side: Side; real: boolean; tried: boolean; hard: Hard[]; size: Size };
+
+/** The parts of a problem a disguise has to keep, in the order they're checked. */
+export const PARTS = ["decision", "side", "tried", "hard", "size"] as const;
+export type Part = (typeof PARTS)[number];
+/**
+ * The first part of theirs that a made up post lost, or null when it kept them all. Good advice for the post is then good
+ * advice for theirs: the same decision for the same reason, from the same side, with what they already tried, what makes
+ * it hard and how much is at stake.
+ */
+export function lost(theirs: Kind, made: Kind): Part | null {
+  if (made.choice !== theirs.choice || made.want !== theirs.want) return "decision";
+  if (made.side !== theirs.side) return "side";
+  if (theirs.tried && !made.tried) return "tried";
+  if (theirs.hard.length && !theirs.hard.some((h) => made.hard.includes(h))) return "hard";
+  if (made.size !== theirs.size) return "size";
+  return null;
+}
+/** What to tell the AI before it writes again. */
+export const FIX: Record<Part, (theirs: Kind) => string> = {
+  decision: (t) => `It asked for a different decision. The writer has to decide this: ${CHOICES[t.choice]}. What would fix it: ${WANTS[t.want]}.`,
+  side: (t) => `It changed who did what. In every post: ${SIDES[t.side]}.`,
+  tried: () => "It left out that the writer already tried something and it didn't help. Every post says what they tried.",
+  hard: (t) => `It lost what makes it hard. In every post: ${t.hard.map((h) => HARD[h]).join(", and ")}.`,
+  size: (t) => `It was a bigger or smaller thing than theirs. Every post is this big: ${SIZES[t.size]}.`,
+};
 
 /** A real post that is like theirs: the same decision, about something they have in common. "Anything else" can't promise that. */
 export const isLike = (a: Kind, b: Kind) => a.choice === b.choice && a.choice !== "other" && a.about.some((x) => b.about.includes(x));
-/** The same decision for the same reason, from the same side, so the advice for one fits the other. */
-export const fits = (theirs: Kind, made: Kind) => made.choice === theirs.choice && made.want === theirs.want && made.side === theirs.side;
+export const fits = (theirs: Kind, made: Kind) => lost(theirs, made) === null;
 /** Nothing in it would remind them of their own problem. */
 export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x));
 

@@ -104,7 +104,18 @@ export default defineSchema({
   salts: defineTable({ day: v.number(), value: v.string() }).index("by_day", ["day"]),
 
   /** One row for the live number on the home page. How many reveals there were and when the last one was, nothing else. */
-  reveals: defineTable({ count: v.number(), last: v.number() }),
+  reveals: defineTable({
+    count: v.number(),
+    last: v.number(),
+    /** Answers to the two questions after the reveal. Only how many said what. */
+    surprised: v.optional(v.number()),
+    expected: v.optional(v.number()),
+    fit: v.optional(v.number()),
+    unfit: v.optional(v.number()),
+  }),
+
+  /** Two links worth reading for each kind of problem, looked up with Firecrawl from our own fixed words and kept for 30 days. */
+  reading: defineTable({ key: v.string(), links: v.array(v.object({ url: v.string(), title: v.string(), site: v.string() })), at: v.number() }).index("by_key", ["key"]),
 
   names: defineTable({ name: v.string(), owner: v.string() }).index("by_name", ["name"]),
 
@@ -125,16 +136,22 @@ export default defineSchema({
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
         /** The three questions to pick from. At least one is this person's own in disguise unless none was good enough, and all of them when nobody asked anything like it. */
-        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))) }))),
+        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))), fits: v.optional(v.boolean()) }))),
         closest: v.optional(v.id("posts")),
+        /** Our own labels for the kind of problem. They pick the "Worth reading" links. */
+        kind: v.optional(v.object({ choice: v.string(), want: v.string() })),
       }),
     ),
     /** Set when the writer has mature posts turned off, so none are offered. */
     hideMature: v.optional(v.boolean()),
+    /** The posts that were on their screen when they asked. Only kept while the three are picked. */
+    seen: v.optional(v.array(v.id("posts"))),
     /** The one they chose to answer, and what they said. */
     picked: v.optional(told),
     /** When that was a real person's problem, their answer to one of their own disguises after it. */
     second: v.optional(told),
+    /** What they tapped on the two questions after the reveal, so nobody counts twice. Gone with the draft. */
+    said: v.optional(v.object({ coming: v.optional(v.boolean()), fits: v.optional(v.boolean()) })),
     /** The words and look waiting for one more check, when the writer edited them. */
     pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean() })),
     edits: v.optional(v.number()),

@@ -6,14 +6,14 @@ import { mayTell } from "./limits";
 import { oneOf } from "./schema";
 
 /** What gave up. These are our own fixed words, never anything a person typed. */
-const WHERE = ["question", "answer", "summary", "reword", "edit", "vent", "voice", "reader", "disguise", "search", "check"] as const;
+const WHERE = ["question", "answer", "summary", "reword", "edit", "vent", "voice", "reader", "disguise", "search", "reading", "check"] as const;
 export type Where = (typeof WHERE)[number];
 /** "late" ran out of time, and "unfit" is when nothing the AI wrote was good enough to use. */
 const OURS = ["late", "unfit", "test"] as const;
 const WHY = ["off", "used_up", "busy", "unreadable", "broke", ...OURS] as const;
 export type Why = (typeof WHY)[number];
 /** Which of our own checks turned down the most disguises, when none was good enough. "words" is contact details, danger or cruelty. */
-const AGAINST = ["words", "name", "number", "phrase", "length", "empty", "kind"] as const;
+const AGAINST = ["words", "name", "number", "phrase", "length", "empty", "kind", "about", "worn", "echo", "adds", "drops", "decision", "side", "tried", "hard", "size"] as const;
 export type Against = (typeof AGAINST)[number];
 const whyOf = (error: unknown): Why => (error instanceof AiError ? error.code : (OURS.find((why) => why === error) ?? "broke"));
 

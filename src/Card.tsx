@@ -9,6 +9,7 @@ import { mySecret } from "./ids";
 import { Count } from "./Live";
 import { report } from "./report";
 import { useExtra } from "./Safe";
+import { watched } from "./seen";
 import { unread, type useSeen } from "./unread";
 
 export const lookClass = (look: Look) => `pool c-${look.color} f-${look.flow} t-${look.font}`;
@@ -85,7 +86,7 @@ export const tilt = {
 
 export function Card({ post, fresh = false, news }: { post: Post; fresh?: boolean; news?: number }) {
   return (
-    <article className={`card ${lookClass(post.look)}${fresh ? " drop" : ""}`} {...tilt}>
+    <article ref={watched(post.id)} className={`card ${lookClass(post.look)}${fresh ? " drop" : ""}`} {...tilt}>
       <p className="topic">{TOPIC_NAMES[post.topic]}</p>
       <a className={post.title ? "words title" : "words"} href={`#/q/${post.id}`}>
         {post.title ?? post.text}
