@@ -29,14 +29,14 @@ It started as a private tool where you pasted a problem. By the first commit it 
 
 Everything is checked before it goes public. Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help (`shared/safety.ts`, `src/Support.tsx`). It already had vent mode, votes, reports, AI summaries, undo, private links to edit or delete, and a switch for mature content (`convex/voice.ts`, `convex/answers.ts`, `convex/posts.ts`). The 35 starter questions have 100 real answers from Stack Exchange, each with its credit and license (`starters/starters.json`).
 
-On a local AI all 51 safety questions I wrote came out right. Rewording kept every fact in 12 of 14, and the other two were thrown away. A review of the code found 12 problems, and all are fixed.
+On a local AI all 51 safety questions I wrote came out right. Rewording kept every fact in 12 of 14, and the other two were thrown away.
 
 ### 2026-12-25 - e989db4
 The app went online. The three used to be the nearest posts plus a light rewrite of yours, which was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text and code compares them (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
 Search goes by meaning with a small nudge for shared words. The right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times. Plain word search got 13 of the 20 (`shared/closeness.ts`, `convex/search.ts`, `docs/results.md`).
 
-Vent mode on the live page with a computer voice became a post in about 3 seconds. That found a case where Chrome never starts the microphone, now fixed (`src/listen.ts`).
+Vent mode on the live page with a computer voice became a post in about 3 seconds (`src/listen.ts`).
 
 Names are cut to one letter in answers too. A celebrity's full name can stay when two AI checks agree. On 19 texts I wrote it got 17 right, and all 19 after a fix (`shared/disguise.ts`, `convex/answers.ts`).
 
@@ -44,7 +44,7 @@ Names are cut to one letter in answers too. A celebrity's full name can stay whe
 Sentry only heard about errors on the page, so if the AI ran out for the day I wouldn't know. Now Convex tells it too, at most 3 times an hour for each kind (`convex/report.ts`, `convex/limits.ts`).
 
 ### 2026-12-25 - ef94c8a
-Everyone who answers now gets the surprise. If you pick a real person's problem, you get one more, and that one is yours. The end shows your problem next to your advice, and the disguise turns into yours (`convex/drafts.ts`, `src/Ask.tsx`).
+Everyone who answers now gets the surprise. If you pick a real person's problem, you get one more, and that one is yours. The end shows your problem next to your advice (`convex/drafts.ts`, `src/Ask.tsx`).
 
 An example runs with no AI and no server, using three disguises the real AI wrote (`src/Example.tsx`). The home page counts surprise endings live. It keeps a number and a time, never who, without my test runs (`convex/live.ts`, `src/Live.tsx`). Mature posts are off until you say you're 18 or older (`src/mature.ts`).
 
@@ -53,15 +53,15 @@ I ran 21 new problems through the live app. 19 ended in the surprise, and 6 of t
 ### 2026-12-25 - f4eb686
 Talking is now the big button when you answer. After the surprise you can hear yourself, and each word lights up when you get to it. The times come from AssemblyAI and the recording you hear never leaves the tab. The first two seconds used to get lost while the line opened, and now they're sent (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`).
 
-When someone answers, every open home page says so, the number on the card jumps and new questions drop in (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
+When someone answers, every open home page says so (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
 
-My test reports in Sentry had a city on them. Now every report says the place is empty, and new ones came in without it. Failures the app used to skip quietly are reported too. I broke four things on purpose on my own computer and all four arrived, marked as tests (`src/report.ts`, `convex/report.ts`).
+My test reports in Sentry had a city on them. Now every report says the place is empty, and new ones came in without it. I broke four things on purpose on my own computer and all four arrived, marked as tests (`src/report.ts`, `convex/report.ts`).
 
 ### 2026-12-25 - 428186e
 "My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped (`shared/safety.ts`, `shared/tasks.ts`).
 
 ### 2026-12-25 - 9202dbc
-Sorting the problem used to wait for the safety check. Now both run at once. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`). The ending has a Try it on a friend button (`src/Invite.tsx`).
+Sorting the problem used to wait for the safety check. Now both run at once. Two runs with the real AI took 8 and 10 seconds (`convex/drafts.ts`).
 
 ### 2026-12-25 - b482d5a
 30 searches at once on the live site and only 11 worked, because they all changed the same daily count. Now it tries twice more, and 29 of 30 worked (`shared/again.ts`, `convex/search.ts`, `convex/voice.ts`).
@@ -70,7 +70,7 @@ Sorting the problem used to wait for the safety check. Now both run at once. Two
 My own testing used up the day's questions for my wifi, and the app didn't say that was why. Now it does. The limits are 300 questions a day for the whole app, 160 for one connection and 20 for one browser. The free AI can run out before that, and then the app says so (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`).
 
 ### 2026-12-25 - 44898cf
-Every question and answer has a speaker button. The page only sends which one. If AssemblyAI can't, the phone's own voice does it (`src/ReadToMe.tsx`, `convex/voice.ts`).
+Every question and answer has a speaker button. If AssemblyAI can't, the phone's own voice does it (`src/ReadToMe.tsx`, `convex/voice.ts`).
 
 ### 2026-12-25 - f99a300
 One broken part can't take the site down now. If the live counter or the list fails, you can still ask. With no connection it says so and keeps your words (`src/Safe.tsx`). If search by meaning is down it goes by words (`convex/search.ts`). Convex is still the one thing everything needs.
@@ -105,6 +105,9 @@ On the live app one question at a time takes 7 to 10 seconds, about the same as 
 ### 2026-12-26 - 44cd55b
 Two of my questions took 12 and 24 seconds live. The server waited up to 27 seconds for a disguise that passed and then showed a weak one anyway. Now only one that kept who did it, what you tried, both options, what makes it hard and how big it is gets shown. Otherwise the AI writes once more, and after 14 seconds the page says it couldn't hide yours (`shared/kinds.ts`, `convex/drafts.ts`). Posts you just saw aren't among the three (`src/seen.ts`).
 
-The example is the main button for new visitors, About hides the twist in a spoiler, danger is caught while you type, the count hides below 25, and two questions after the surprise keep only totals (`src/Home.tsx`, `src/Pages.tsx`, `convex/live.ts`). 279 tests. None of it is timed or rated live yet.
+The example is the main button for new visitors, About hides the twist in a spoiler, danger is caught while you type, the count hides below 25, and two questions after the surprise keep only totals (`src/Home.tsx`, `src/Pages.tsx`, `convex/live.ts`). 279 tests.
+
+### 2026-12-26 - 8611935
+On the live app that check turned down 23 of the 26 disguises I had rated good. Now the AI scores if advice for the disguise helps with your real problem (`shared/tasks.ts`). It keeps 18 or 19 of them and turns down 9 or 10 of the 13 weak ones. In 29 live runs 23 got the surprise and 15 took under 12 seconds. The limit is 18 seconds from when you ask (`convex/drafts.ts`). 282 tests.
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.

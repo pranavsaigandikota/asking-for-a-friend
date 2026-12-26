@@ -134,10 +134,43 @@ So this changed.
 * Only a disguise that passed every check is shown. A real post fills each other place
 * A disguise now also has to keep what you already tried, what makes it hard and how big it is, and both options if you named two. The AI sorts each text into fixed labels and code compares them, because asked yes or no it says yes to everything
 * When none passes, the AI writes once more and is told what was wrong. If that fails too you get three real posts and the page says it couldn't hide yours
-* The app goes on as soon as one passes, and stops waiting after 14 seconds
+* The app goes on as soon as one passes, and stopped waiting after 14 seconds. It's 18 now
 * The real posts among the three are never ones that were on your screen a moment ago, and the ones closest in length to the disguise come first
 
-What I haven't measured yet. The new waits on the live app. How many of the 39 rated disguises above the new check keeps or turns down. I tried that with a small AI on my own computer, but the computer was busy with other work and the AI timed out, so I have no numbers. `npx convex run drafts:judge` runs it on the real AI once this version is up. The automated tests cover the rules with a pretend AI, so they say the code does what I meant and nothing about how good the real disguises are.
+### The new check was too strict
+
+Then I ran that check on the 39 disguises I had rated, on the live app. It turned down all 13 weak ones, but it also turned down 23 of the 26 good ones. The AI sorts the same problem in different ways, so matching labels almost never worked.
+
+Now the AI writes down what people would tell the writer of the disguise, says it again for the real problem and scores how much it helps. It has to get 4 of 5. Labels only catch a disguise about the same thing or one where somebody else did it. I ran the final version on the 39 twice. The rule against gardens and pottery came later than my ratings, so I left it out here.
+
+| | Kept of the 26 good ones | Turned down of the 13 weak ones |
+|---|---|---|
+| First try | 18 | 9 |
+| Second try | 19 | 10 |
+
+I wanted 20 and 9, so it's just short on the good ones. I also picked this check because it did best on these same 39, so on new ones it's probably worse.
+
+Then I sent 10 problems through the live app, and sent some again after each fix, 29 runs in all. Claude wrote six of the problems and all of the advice.
+
+* The first time, 7 of 10 ended in the surprise. All 10 did at least once
+* Over all 29 runs it was 23. The one about the weight jokes failed on its last two tries
+* 15 of the 29 took under 12 seconds. The slowest took 20.7, and after that I made the 18 seconds count from the moment you ask. The nine runs since then took 7 to 16
+* Two checks were fighting. You need both options back, but "or just let it go" counted as copying you. That's fixed
+
+This is the last one that worked for each problem, so it isn't one clean run. I haven't rated them yet.
+
+| What was typed | The one that was secretly theirs | Wait | The advice given to it | The same advice for their own problem |
+|---|---|---|---|---|
+| My roommate Marcus keeps eating my food in our apartment in Orlando. I've asked him twice and it still costs me about $60 a week. Should I bring it up again or just buy a mini fridge with a lock? | I've been lending my favorite board game to my friend for months now. I thought it was just for a night or two, but it's clearly become a long-term thing. It feels unfair to have to keep reminding him, but do I really want to keep asking? | 10.6 s | I would stop asking and just keep my stuff where they can't get to it. | Nothing |
+| My cofounder wants to quit his job and go full time on our startup, but we have no paying customers yet. Do I tell him to wait? | We are planning a huge trip for our anniversary. My sibling is ready to book everything and spend their savings, but we haven't actually picked a destination or a budget. They are so sweet and rely on me to lead the group, but I don't want to ruin the mood by being realistic. Should I speak up or just let them book it? | 7.4 s | I would tell them to wait until there's real money coming in, then go for it. | Tell your cofounder to wait until there are paying customers, then go for it. |
+| I promised a friend I'd help her move on Saturday, but I just realized it's my anniversary. She has no one else to help. Do I cancel on her? | I told the group I would host the game night this Friday. I completely forgot it's my big milestone night. Everyone is counting on me to provide the snacks and space. What do I do? | 9 s | I would keep the older promise and make up for the other one the next day. | Keep your promise to your friend to help her move and make up for your anniversary the next day. |
+| My manager gave the project I started to a new hire without telling me. Do I bring it up in our one on one or just let it go? | I’ve been training the new bassist for weeks, but now the band leader gave my solo to him. I have a meeting with the group tomorrow. Should I address the lack of notice or just let it go? | 8.3 s | I would bring it up, but ask why it happened instead of blaming anyone. | Nothing |
+| My group project partner got the same grade as me, but I made all the slides and she only showed up for the presentation. Do I tell the teacher or leave it? | Our theater troupe is splitting the small bonus tonight. I did all the costume sewing and prop building, but she just walked on stage for the performance. It feels wrong to stay quiet about the workload, but I hate making a scene. Should I say something to the director or just let it go? | 8 s | I would let it go this time and say it early next time. | Nothing |
+| My boyfriend's mom keeps buying clothes for our baby that I really don't like. She's so proud every time and I haven't said anything yet. | The lead singer keeps bringing in extra songs for us to learn every week. They're so excited about the new sound, but I'm worried about looking like I'm not a team player if I say no. | 9.6 s | I would thank them first and then say what I actually like. | Thank your boyfriend's mom first and then say what you actually like. |
+| I borrowed my brother's bike without asking and bent the wheel. He thinks it happened in the garage. Should I tell him it was me? | My roommate's favorite lamp got knocked over while I was cleaning. They think the cat did it, but I was the one who bumped it. It's a tiny, awkward mess and I don't want to ruin our good vibe by admitting I was being careless. | 10.1 s | I would just tell them it was me before they find out, and offer to fix it. | Just tell your brother it was you before he finds out and offer to fix the wheel. |
+| I've told my friend three times that her jokes about my weight hurt, and she says I'm too sensitive. I don't want to lose her. | Our group project is due Friday and she keeps taking credit for my research during our meetings. I've tried telling her privately that it's not okay, but she says I'm making a big deal out of nothing. I really value our friendship and don't want things to be awkward, but I can't keep letting her do this. Should I address her behavior one last time or just stay quiet to keep the peace? | 10.4 s | I would say it one last time and be clear that I'll step back if it keeps going. | Say it to your friend one last time and be clear that you'll step back if the jokes about your weight keep going. |
+| I got picked for the class trip to Washington, but my best friend didn't and it costs my parents $400. Should I go or stay home with her? | My roommate is so sweet, which makes this terrible. She can't join the weekend getaway we planned, but I already paid for my spot. Should I stay back with her or go? | 10.3 s | I would go. A good friend would want that for you. Do something together after. | You should go. A good best friend would want that for you. Do something together after. |
+| My coworker takes long breaks and I end up running the register alone. I'm new and the manager likes him. | We've been playing this board game every Friday for a month. My friend always disappears for twenty minutes during the setup phase, so I'm left managing the pieces by myself. He's a good guy and I don't want to ruin the vibe, but it's getting annoying. Should I say something or just let it go? | 10.6 s | I would talk to them directly first and only go higher if nothing changes. | Talk to your coworker directly first and only go to the manager if nothing changes. |
 
 ## Ten trick questions
 

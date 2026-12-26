@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote.
 
-For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now, but I haven't timed the new version on the live site yet. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now. In 29 runs of the newest checks, about half took under 12 seconds, and 23 ended in the surprise. [All the numbers](docs/results.md#the-new-check-was-too-strict). Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
 <br clear="right">
 
@@ -85,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 279 |
+| Tests for the rules and the backend | 282 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
@@ -106,7 +106,7 @@ The same list is at the bottom of every page in the app.
 
 * If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country
 * AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. The words go to Cloudflare for that, or to Firecrawl when Cloudflare is down
-* A disguise is only used when it kept who did it, what you already tried, both options if you named two, what makes it hard and how big it is. If none does, the AI writes once more and is told what was wrong. If that fails too, the app says it couldn't hide yours
+* A disguise is only used when advice for it would also help with your real problem, the same side did it, and it has both options if you named two. If none passes, the AI writes up to twice more and is told what was wrong. If that fails too, the app says it couldn't hide yours
 * If what you type sounds like you're in danger, the search stops and a line opens the help pop up before you even press Ask
 * Three reports from different places hide a post. Mature posts are off until you say you're 18 or older
 * Names are cut down to one letter. Only a celebrity's full name can stay
