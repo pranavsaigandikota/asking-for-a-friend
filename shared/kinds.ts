@@ -81,9 +81,9 @@ export const fits = (theirs: Kind, made: Kind) => made.choice === theirs.choice 
 export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x));
 
 const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a group project at school", "a school club or play", "relatives", "a trip with friends", "a game night with friends", "a group chat", "roommates"];
-/** Parts of life to set disguises in, in two sets that share none. Mixed every time, so the made up ones don't start to look alike. */
+/** Parts of life to set disguises in, in three sets that share none. Mixed every time, so the made up ones don't start to look alike. */
 export function setsOfLives(): string[][] {
   const left = [...LIVES];
   const mixed = LIVES.map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]!);
-  return [mixed.slice(0, 6), mixed.slice(6)];
+  return [mixed.slice(0, 4), mixed.slice(4, 8), mixed.slice(8)];
 }

@@ -71,6 +71,7 @@ beforeEach(() => {
     similar: 0.8,
     slow: 0,
   };
+  let sets = 0;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     if (ai.down) return new Response("no", { status: 500 });
     if (ai.spent) return new Response("you have used up your daily free allocation of 10,000 neurons", { status: 429 });
@@ -79,8 +80,17 @@ beforeEach(() => {
       return Response.json({ data: (body.input as string[]).map((t) => ({ embedding: vector(t.replace("clustering: ", "")) })) });
     const name = body.response_format.json_schema.name as "check";
     asked.push({ name, data: body.messages[1].content });
+    const says = (): object => {
+      if (name === ("kinds" as string)) return { kinds: ai.kinds(JSON.parse(body.messages[1].content).texts) };
+      const { posts } = ai.disguise as { posts?: string[] };
+      if (name !== ("disguise" as string) || !posts) return ai[name];
+      // Two for each set, and all of them after two sets.
+      const at = 2 * sets++;
+      return { core: "x", posts: [...new Set([posts[at % posts.length]!, posts[(at + 1) % posts.length]!])] };
+    };
+    const said = says();
     if (ai.slow && name === ("disguise" as string)) await new Promise((done) => setTimeout(done, ai.slow));
-    return Response.json({ choices: [{ message: { content: JSON.stringify(name === ("kinds" as string) ? { kinds: ai.kinds(JSON.parse(body.messages[1].content).texts) } : ai[name]) } }] });
+    return Response.json({ choices: [{ message: { content: JSON.stringify(said) } }] });
   });
 });
 afterEach(() => {
@@ -250,22 +260,26 @@ describe("asking", () => {
     expect(await publish(t)).toBe("posted");
   });
 
-  test("after a while any three are enough, and nobody waits for the rest", async () => {
+  test.each([
+    // None of them fits as well as it should, and no real post is like theirs. Two sets make three.
+    ["any three will do after a while", [9_000, 9_000, 14_000], "truth", "manners", 11, 3],
+    // Two real posts are like theirs, so one disguise fills the last place.
+    ["real posts count too", [2_000, 14_000, 14_000], "confront", "confront", 4, 1],
+  ] as const)("nobody waits for the slowest set: %s", async (_, slow, made, real, seconds, disguises) => {
     const t = app();
     await seed(t);
-    // None of them fits as well as it should, so it looks at both sets. The second one takes a lot longer.
-    ai.kinds = (texts) => texts.map((x) => ({ about: MADE.includes(x) ? [] : ["money"], choice: MADE.includes(x) ? "truth" : "confront", want: "stop", side: "them", real: true }));
+    ai.kinds = (texts) => texts.map((x) => ({ about: MADE.includes(x) ? [] : ["money"], choice: MADE.includes(x) ? made : x === ASKED ? "confront" : real, want: "stop", side: "them", real: true }));
     const pretend = globalThis.fetch;
     let sets = 0;
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
-      if (String(init.body).includes('"name":"disguise"')) ai.slow = sets++ ? 14_000 : 9_000;
+      if (String(init.body).includes('"name":"disguise"')) ai.slow = slow[sets++]!;
       return pretend(url, init);
     });
     await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
-    for (let i = 0; i < 24; i++) await vi.advanceTimersByTimeAsync(500);
-    expect(sets).toBe(2);
+    for (let i = 0; i < seconds * 2; i++) await vi.advanceTimersByTimeAsync(500);
+    expect(sets).toBe(3);
     expect((await draft(t))!.step).toBe("ready");
-    expect((await draft(t))!.three.some((x) => MADE.includes(x))).toBe(true);
+    expect((await draft(t))!.three.filter((x) => MADE.includes(x))).toHaveLength(disguises);
     ai.slow = 1;
     await settle(t);
   });
@@ -1562,3 +1576,42 @@ test("each browser gets a few questions a day, and others aren't affected", asyn
   expect(await ask(t, ASKED, BEN, secretOf("ben1"))).toEqual({ ok: true });
   // It asks more than twenty times.
 }, 20_000);
+
+describe("when the first AI is slow", () => {
+  const env = { AI_URL: "https://ai.test", AI_MODEL: "first,second" };
+  const task = { name: "x", rules: "", data: "", schema: {}, read: (r: Record<string, unknown>) => (r.by as string) ?? null };
+  /** What each model does: seconds until it answers, and with what. Returns who won, when, and who was told to stop. */
+  async function race(first: [number, number?], second: [number, number?]) {
+    const began = Date.now();
+    const started: Record<string, number> = {};
+    const stopped: string[] = [];
+    vi.stubGlobal("fetch", (_: string, init: RequestInit) => {
+      const { model } = JSON.parse(String(init.body)) as { model: "first" | "second" };
+      started[model] = (Date.now() - began) / 1000;
+      const [seconds, status = 200] = { first, second }[model];
+      return new Promise<Response>((done, fail) => {
+        const answer = setTimeout(() => done(status === 200 ? Response.json({ choices: [{ message: { content: JSON.stringify({ by: model }) } }] }) : new Response("daily allocation", { status })), seconds * 1000);
+        init.signal!.addEventListener("abort", () => (clearTimeout(answer), stopped.push(model), fail(new Error("stopped"))));
+      });
+    });
+    let got: { by: unknown; after: number } | undefined;
+    void askAi(env, task).then((by) => (got = { by, after: (Date.now() - began) / 1000 }), (e: { code: string }) => (got = { by: e.code, after: (Date.now() - began) / 1000 }));
+    while (!got) await vi.advanceTimersByTimeAsync(100);
+    return { ...got, started, stopped: [...new Set(stopped)] };
+  }
+  test("the second one stays out of it when the first is quick", async () =>
+    expect(await race([2], [1])).toMatchObject({ by: "first", after: 2, started: { first: 0 } }));
+  test("the first one keeps going, so an answer that's almost done isn't lost", async () =>
+    expect(await race([6], [4])).toMatchObject({ by: "first", after: 6, started: { first: 0, second: 5 }, stopped: expect.arrayContaining(["second"]) }));
+  test("whoever is done first counts, and the other one is told to stop", async () =>
+    expect(await race([20], [2])).toMatchObject({ by: "second", after: 7, stopped: expect.arrayContaining(["first"]) }));
+  test("one that breaks doesn't take the other with it", async () => {
+    expect(await race([8], [1, 500])).toMatchObject({ by: "first", after: 8 });
+    expect(await race([6, 500], [3])).toMatchObject({ by: "second", after: 8 });
+  });
+  test("when both fail it says why, and nobody asks again once the free AI is used up", async () => {
+    expect(await race([6, 429], [2, 500])).toMatchObject({ by: "used_up" });
+    expect(await race([1, 429], [1])).toMatchObject({ by: "used_up", started: { first: 0 } });
+    expect((await race([1, 429], [1])).started).not.toHaveProperty("second");
+  });
+});

@@ -414,7 +414,7 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
     const kinds = await alike;
     if (kinds) made.like = near.filter((_, i) => isLike(theirs, kinds[i]!));
   };
-  // Two sets at once, because some don't fit. One can fail or be late without losing the other.
+  // A few sets at once, because some don't fit. One can fail or be late without losing the others.
   const write = async (lives: string[]) => {
     const posts = await ask(env, disguiseTask(withoutCode(text), theirs, lives));
     const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
@@ -429,16 +429,16 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   const sets = setsOfLives().map((lives) => write(lives).catch(skip));
   const compared = compare();
   const all = async () => void (await Promise.all([compared, ...sets]));
-  // After a while any three will do.
-  const anyThree = () => Date.now() - began >= ENOUGH_MS && made.mine.size + made.spare.size >= 3;
+  // Real posts fill up to two of the three places. After a while disguises that fit a little less will do.
+  const isFull = () => made.mine.size + (Date.now() - began >= ENOUGH_MS ? made.spare.size : 0) + Math.min(2, made.like.length) >= 3;
   await Promise.race([
-    // Three good ones are enough, whichever set they come from. The real posts get a moment longer, not more.
+    // It doesn't matter which set they come from. The real posts get a moment longer, not more.
     ...sets.map(async (set) => {
       await set;
       if (made.mine.size >= 3) await Promise.race([compared, wait(1200)]);
-      else if (!anyThree()) await all();
+      else if (!isFull()) await all();
     }),
-    wait(ENOUGH_MS).then(() => (anyThree() ? undefined : all())),
+    ...[compared, wait(ENOUGH_MS)].map((it) => it.then(() => (isFull() ? undefined : all()))),
   ]);
 }
 

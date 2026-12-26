@@ -78,16 +78,15 @@ const EXAMPLES = [
   "Our hobby club has a bit left to spend before the year is over. Half of us want a proper table we'd use for years, the other half want one huge party. I have the last vote.",
 ];
 /**
- * Their problem in three other lives, to sit in for real posts when none are like theirs. Only the writer ever sees them.
- * The answer has to stay short. When it also listed what became of each fact, the first model ran out of time and a weaker
- * one took over.
+ * Their problem in two other lives, to sit in for real posts when none are like theirs. Only the writer ever sees them.
+ * The answer has to stay short, because everyone waits for it. That's why it's only two at a time, and a few sets at once.
  */
 export const disguiseTask = (question: string, theirs: Kind, lives: string[]): Task<string[]> => ({
   name: "disguise",
   rules: `Someone will read posts from strangers and give advice on one. Secretly each post is their own problem in another life. They must not notice, and yet the advice they'd give there must be the advice they need. You get their problem and write the posts.
 
 core: what is really going on, in at most 35 words about "the writer" and "the other person", without the people, things or event from their problem. Say who did it and who it happened to. Keep whatever changes the advice: what the writer wants, if the other person means well, who knows, what was already promised, paid or tried, how big a deal it is, and a deadline.
-posts: three posts, each with the same core in a different part of life and about a different thing, in situations most people have been in. The writer stays on the same side: if the writer did it, "I" did it, and if it happened to the writer, it happens to "I". What makes it hard stays too: something made with love is still made with love, something paid for is still paid for, and a small awkward thing stays small. The usual advice for their problem has to work in every post.
+posts: two posts, each with the same core in a different part of life and about a different thing, in situations most people have been in. The writer stays on the same side: if the writer did it, "I" did it, and if it happened to the writer, it happens to "I". What makes it hard stays too: something made with love is still made with love, something paid for is still paid for, and a small awkward thing stays small. The usual advice for their problem has to work in every post.
 Never make it about anything else. No new fault, secret or reason that isn't in the core. If their problem names two options, the post has two that match. If it doesn't, the post has none and just says what happened, or ends with "What would you do?" or "How do I handle this?".
 Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
 decision says what every writer has to decide.
@@ -95,7 +94,7 @@ decision says what every writer has to decide.
 For "My cousin borrowed my drill in May and still has it. I hate asking." one post could be: "${EXAMPLES[0]}"
 For "should i get my dad a watch or concert tickets" one could be: "${EXAMPLES[1]}"
 
-Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 30 words, one has 30 to 45, one has 45 to 60. They start in different ways, and only one or two of them end with a question.
+Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 35 words, the other has 35 to 55. They start in different ways, and only one of them ends with a question.
 Never add advice, hints or a lesson. No names, no greeting, no dashes. No community gardens and no pottery.`,
   data: { problem: question, decision: CHOICES[theirs.choice], never_about: theirs.about.map((x) => ABOUT[x]), parts_of_life: lives },
   schema: form({ core: string, posts: { type: "array", items: string } }),
@@ -104,7 +103,7 @@ Never add advice, hints or a lesson. No names, no greeting, no dashes. No commun
     const posts = list(r.posts).map(dashless).filter((p) => p && !EXAMPLES.some((e) => same(p, e)));
     return posts.length ? posts.slice(0, 3) : null;
   },
-  maxTokens: 560,
+  maxTokens: 420,
   patience: 8_000,
 });
 
