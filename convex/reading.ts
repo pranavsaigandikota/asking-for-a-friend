@@ -9,7 +9,7 @@ const KEEP_MS = 30 * 86_400_000;
 /** A search that found nothing is tried again after a day. */
 const EMPTY_MS = 86_400_000;
 const link = v.object({ url: v.string(), title: v.string(), site: v.string() });
-export const labels = v.object({ choice: v.string(), want: v.string() });
+export const labels = v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) });
 
 const saved = async (ctx: QueryCtx, key: string) => {
   const row = await ctx.db.query("reading").withIndex("by_key", (q) => q.eq("key", key)).unique();

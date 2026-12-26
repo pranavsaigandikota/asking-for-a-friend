@@ -404,6 +404,18 @@ export const load = internalQuery({
   },
 });
 
+/**
+ * Live posts whose writer wants the same thing, newest first. These are the ones where the same advice is likely to help,
+ * whatever they're about, and finding them costs no AI.
+ */
+export const alike = internalQuery({
+  args: { want: v.string(), mature: v.boolean(), notBy: v.optional(v.string()) },
+  handler: async (ctx, { want, mature, notBy }) => {
+    const posts = await ctx.db.query("posts").withIndex("by_state_and_want", (q) => q.eq("state", "live").eq("kind.want", want)).order("desc").take(80);
+    return posts.filter((p) => (mature || !p.mature) && (!notBy || p.owner !== notBy)).map((p) => ({ id: p._id, text: p.text, topic: p.topic, choice: p.kind!.choice, side: p.kind!.side ?? null }));
+  },
+});
+
 export const vectorOf = internalQuery({
   args: { id: v.id("posts") },
   handler: async (ctx, { id }) => {

@@ -12,6 +12,7 @@ const starter = v.object({
   look,
   source,
   summary: v.optional(v.string()),
+  kind: v.optional(v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) })),
   answers: v.array(v.object({ text: v.string(), source })),
 });
 
@@ -34,7 +35,8 @@ export const save = internalMutation({
   handler: async (ctx, { starter: { answers, summary, ...post }, embedding }) => {
     const before = await ctx.db.query("posts").withIndex("by_source_url", (q) => q.eq("source.url", post.source.url)).first();
     if (before) {
-      const { title, look, text } = post;
+      const { title, look, text, kind } = post;
+      if (kind && JSON.stringify(before.kind) !== JSON.stringify(kind)) await ctx.db.patch("posts", before._id, { kind });
       if (before.title !== title || before.text !== text || JSON.stringify(before.look) !== JSON.stringify(look)) await ctx.db.patch("posts", before._id, { title, look, text });
       if (summary && before.summary && before.summary.text !== summary) await ctx.db.patch("posts", before._id, { summary: { ...before.summary, text: summary } });
       const there = await ctx.db.query("answers").withIndex("by_post_and_state", (q) => q.eq("post", before._id).eq("state", "live")).take(50);

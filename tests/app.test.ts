@@ -275,6 +275,24 @@ describe("asking", () => {
     expect((await draft(t))!.reveal).toMatchObject({ real: true, mine: [], yours: YOURS });
   });
 
+  test("posts that want the same thing are the ones the AI is asked about, and a new post keeps its label", async () => {
+    const t = app();
+    const labeled = (n: number, want: string) => ({ ...starter(n), kind: { choice: "confront", want, side: "them" } });
+    // Six without a label, then two that want what they want and one that wants something else.
+    await t.action(internal.starters.add, { starters: [...Array.from({ length: 6 }, (_, i) => starter(i + 1)), labeled(7, "stop"), labeled(8, "stop"), labeled(9, "pay_less")] });
+    await ask(t);
+    const about = asked.filter((a) => a.name === "advice").map((a) => JSON.parse(a.data).posts as string[]).find((posts) => posts.every((p) => p.startsWith("Starter")))!;
+    expect(about).toHaveLength(4);
+    expect(about.slice(0, 2).sort()).toEqual([starter(7).text, starter(8).text].sort());
+    expect(about).not.toContain(starter(9).text);
+    expect(asked.filter((a) => a.name === "advice" && (JSON.parse(a.data).posts as string[]).some((p) => p.startsWith("Starter")))).toHaveLength(1);
+    expect(await publish(t)).toBe("posted");
+    await settle(t);
+    const mine = await t.run((ctx) => ctx.db.query("posts").withIndex("by_state_and_want", (q) => q.eq("state", "live").eq("kind.want", "stop")).collect());
+    expect(mine.map((p) => p.kind?.side)).toEqual(["them", "them", "them"]);
+    expect(mine.some((p) => !p.source)).toBe(true);
+  });
+
   test("real ones where their advice wouldn't help are left out while there are enough disguises", async () => {
     const t = app();
     await seed(t);

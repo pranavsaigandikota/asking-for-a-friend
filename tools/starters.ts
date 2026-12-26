@@ -8,7 +8,7 @@ import { shortenNames } from "../shared/disguise";
 import { FLOWS, PLAIN, type Look } from "../shared/style";
 import type { Topic } from "../shared/topics";
 
-type Pick = { /** Our title. The real one is part of the text. */ t: string; site: string; id: number; topic: Topic; title?: false; q: number[]; a: (number[] | null)[]; s?: string };
+type Pick = { /** Our title. The real one is part of the text. */ t: string; site: string; id: number; topic: Topic; title?: false; q: number[]; a: (number[] | null)[]; s?: string; /** What kind of problem it is, so the app can find posts that need the same advice without asking AI. */ k?: { choice: string; want: string; side: string } };
 type Row = { question_id: number; answer_id?: number; title?: string; body: string; score: number; content_license?: string; owner?: { display_name?: string; link?: string } };
 
 const LOOKS: Record<Topic, [Look["color"], Look["color"]]> = {
@@ -20,6 +20,7 @@ const SITES: Record<string, [string, string]> = {
   workplace: ["The Workplace Stack Exchange", "workplace.stackexchange.com"],
   academia: ["Academia Stack Exchange", "academia.stackexchange.com"],
   money: ["Personal Finance Stack Exchange", "money.stackexchange.com"],
+  parenting: ["Parenting Stack Exchange", "parenting.stackexchange.com"],
 };
 
 const unescape = (s: string) =>
@@ -36,12 +37,20 @@ const sentences = (html: string) =>
     .flatMap((b) => b.split(/(?<=[.!?]["')\u201d]?)\s+(?=["'(\u201c]?[A-Z])/))
     .filter((x) => /[.!?]["')\u201d]?$/.test(x) && count(x) >= 3 && count(x) <= 40 && !/https?:/.test(x));
 
-async function get(path: string, site: string): Promise<Row[]> {
-  const r = await fetch(`https://api.stackexchange.com/2.3/${path}?order=desc&sort=votes&site=${site}&filter=withbody&pagesize=100`);
-  if (!r.ok) throw new Error(`Stack Exchange said ${r.status}`);
-  const body = (await r.json()) as { items: Row[]; backoff?: number };
-  if (body.backoff) await new Promise((done) => setTimeout(done, body.backoff! * 1000));
-  return body.items;
+/** Asks for a few questions at a time and reads every page, so a long list costs few requests. */
+async function get(path: (ids: string) => string, ids: number[], site: string): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (let i = 0; i < ids.length; i += 15) {
+    for (let page = 1; page <= 20; page++) {
+      const r = await fetch(`https://api.stackexchange.com/2.3/${path(ids.slice(i, i + 15).join(";"))}?order=desc&sort=votes&site=${site}&filter=withbody&pagesize=100&page=${page}`);
+      if (!r.ok) throw new Error(`Stack Exchange said ${r.status}`);
+      const body = (await r.json()) as { items: Row[]; backoff?: number; has_more?: boolean };
+      rows.push(...body.items);
+      if (body.backoff) await new Promise((done) => setTimeout(done, body.backoff! * 1000));
+      if (!body.has_more) break;
+    }
+  }
+  return rows;
 }
 const credit = (row: Row, site: string) => ({
   site: SITES[site]![0],
@@ -61,15 +70,17 @@ function join(from: string[], numbers: number[], where: string): string {
 }
 
 /** First names in the posts. They are cut down to one letter like everyone else's, and About says so. */
-const NAMES = ["Dave", "Anne"];
+const NAMES = ["Dave", "Anne", "Brian", "Bob"];
 const short = (text: string) => shortenNames(text, NAMES);
 const picks = JSON.parse(readFileSync("starters/picks.json", "utf8")) as Pick[];
 type Credit = ReturnType<typeof credit>;
-const starters: { title: string; text: string; topic: Topic; look: Look; source: Credit; summary?: string; answers: { text: string; source: Credit }[] }[] = [];
+const starters: { title: string; text: string; topic: Topic; look: Look; source: Credit; summary?: string; kind?: Pick["k"]; answers: { text: string; source: Credit }[] }[] = [];
 for (const site of Object.keys(SITES)) {
   const mine = picks.filter((p) => p.site === site);
-  const questions = await get(`questions/${mine.map((p) => p.id).join(";")}`, site);
-  const answers = (await Promise.all(mine.map((p) => get(`questions/${p.id}/answers`, site)))).flat();
+  if (!mine.length) continue;
+  const ids = mine.map((p) => p.id);
+  const questions = await get((list) => `questions/${list}`, ids, site);
+  const answers = await get((list) => `questions/${list}/answers`, ids, site);
   for (const p of mine) {
     const q = questions.find((x) => x.question_id === p.id);
     if (!q?.content_license) throw new Error(`${p.id} is gone or has no license`);
@@ -82,6 +93,7 @@ for (const site of Object.keys(SITES)) {
       topic: p.topic,
       look: { ...PLAIN },
       source: credit(q, site),
+      ...(p.k ? { kind: p.k } : {}),
       ...(p.s && kept.length >= 3 ? { summary: short(p.s) } : {}),
       answers: kept.map((a) => ({ ...a, text: short(a.text) })),
     });
@@ -89,7 +101,7 @@ for (const site of Object.keys(SITES)) {
 }
 // Mixed so the first screen shows every topic.
 const byTopic = [...new Set(starters.map((s) => s.topic))].map((topic) => starters.filter((s) => s.topic === topic));
-const mixed = Array.from({ length: 8 }, (_, i) => byTopic.flatMap((list) => list[i] ?? [])).flat().reverse();
+const mixed = Array.from({ length: Math.max(...byTopic.map((list) => list.length)) }, (_, i) => byTopic.flatMap((list) => list[i] ?? [])).flat().reverse();
 // Neighbours get different designs, so the first screen shows what a card can look like.
 mixed.forEach((s, i) => {
   const n = mixed.length - 1 - i;

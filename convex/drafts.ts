@@ -211,6 +211,7 @@ async function post(ctx: MutationCtx, draft: Doc<"drafts">, { embedding, ...rest
   const id = await ctx.db.insert("posts", {
     ...rest,
     owner: draft.owner,
+    ...(draft.ready?.kind ? { kind: draft.ready.kind } : {}),
     state: "held",
     answers: 0,
     ups: 0,
@@ -290,8 +291,8 @@ const HIDE_MS = 45_000;
 const FIRST_MS = 6_000;
 /** How often it may write again with what was wrong, and how often when it's only a pair at a time. */
 const [REWRITES, PAIR_REWRITES] = [3, 4];
-/** How many real posts the AI is asked about, to find ones where the same advice helps. */
-const ASK_ABOUT = 6;
+/** How many real posts the AI is asked about, to find ones where the same advice helps. Code picks the likely ones first, so it stays small. */
+const ASK_ABOUT = 4;
 /** How many disguises back the next one can't be set in the same place. */
 const RECENT = 8;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s) && !isCruel(s);
@@ -322,24 +323,28 @@ export const work = internalAction({
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { posts, other, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen), draft.text, topic);
+      const { posts, other, near, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen), draft.text, topic);
       // Filled in as answers arrive, so whatever is ready when the time is up still counts.
       const made: Made = { mine: new Map(), against: [] };
       let done = false;
       // Real ones where whatever they'd say helps them too.
       const fitting: Id<"posts">[] = [];
-      const fitted = other.length
-        ? ask(env, adviceTask(draft.text, other.map((c) => c.text))).then(
-            (marks) => void fitting.push(...other.filter((_, i) => stands(marks[i]!)).map((c) => c.id)),
-            (e: unknown) => {
-              if (!(e instanceof AiError)) throw e;
-            },
-          )
+      const fitted = posts.length
+        ? (async () => {
+            const [theirs] = await sorting.catch(() => []);
+            const alike = theirs && theirs.want !== "other" ? await ctx.runQuery(internal.posts.alike, { want: theirs.want, mature: !draft.hideMature, ...(draft.owner ? { notBy: draft.owner } : {}) }) : [];
+            const ask4 = toAskAbout(alike, other, theirs, draft.text, topic, new Set<string>(draft.seen), new Set(near));
+            if (!ask4.length) return;
+            const marks = await ask(env, adviceTask(draft.text, ask4.map((c) => c.text)));
+            fitting.push(...ask4.filter((_, i) => stands(marks[i]!)).map((c) => c.id));
+          })().catch((e: unknown) => {
+            if (!(e instanceof AiError)) throw e;
+          })
         : undefined;
       const making = disguised(draft.text, text, names, sorting, made, () => 3 - Math.min(2, fitting.length), draft.lives, posts.length > 0, fitted).finally(() => (done = true));
       making.catch(() => {});
       const missing = () => made.failed ?? (done ? "unfit" : "late");
-      const kind = () => (made.theirs ? { kind: { choice: made.theirs.choice, want: made.theirs.want } } : {});
+      const kind = () => (made.theirs ? { kind: { choice: made.theirs.choice, want: made.theirs.want, side: made.theirs.side } } : {});
       // With nothing real on the board, their own in a few lives is all there is to answer, so that is waited for longer.
       await Promise.race([making, wait(asked + (posts.length ? MIX_MS : DISGUISE_MS) - Date.now())]);
       const fits = fitting.map((post) => ({ post, fits: true }));
@@ -404,7 +409,7 @@ const mostAgainst = ({ against }: Made) => against.toSorted((a, b) => against.fi
  * Up to three real posts to go next to theirs, and the closest question that already has answers. One about the same thing
  * as theirs would give the whole idea away, so those only count when there's nothing else. They get to see it after.
  */
-function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>, typed: string, about: string): { posts: Id<"posts">[]; other: Found[]; closest: Id<"posts"> | undefined } {
+function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>, typed: string, about: string): { posts: Id<"posts">[]; other: Found[]; near: string[]; closest: Id<"posts"> | undefined } {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null);
   const now = Date.now();
   const pick = (from: Found[], count: number) =>
@@ -415,7 +420,21 @@ function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>,
   const other = found.filter((c) => !close.has(c.id) && !echoes(typed, c.text).length);
   const elsewhere = other.filter((c) => c.topic !== about);
   for (const post of [unseen(elsewhere), elsewhere, unseen(other), other].flatMap((from) => pick(from.slice(0, 8), 3)).concat(...[unseen(found), found].map((from) => from.toReversed().map((c) => c.id)))) if (posts.length < 3 && !posts.includes(post)) posts.push(post);
-  return { posts, other: [...unseen(other), ...other.filter((c) => seen.has(c.id))].slice(0, ASK_ABOUT), closest: near.slice(0, 4).find((c) => c.answers > 0)?.id };
+  return { posts, other: [...unseen(other), ...other.filter((c) => seen.has(c.id))].slice(0, ASK_ABOUT), near: [...close], closest: near.slice(0, 4).find((c) => c.answers > 0)?.id };
+}
+
+type Alike = { id: Id<"posts">; text: string; topic: string; choice: string; side: string | null };
+/**
+ * The real posts worth asking the AI about. First the ones whose writer wants the same thing as they do, has the same
+ * choice and is on the same side, in another part of life. Then, if that leaves room, posts that are just not too close.
+ * None may be about the same thing as theirs, or they'd know which of the three isn't a stranger's.
+ */
+function toAskAbout(alike: Alike[], other: Found[], theirs: Kind | undefined, typed: string, about: string, seen: ReadonlySet<string>, near: ReadonlySet<string>): { id: Id<"posts">; text: string }[] {
+  const score = (p: Alike) => (p.choice === theirs?.choice ? 2 : 0) + (p.side === theirs?.side ? 2 : 0) + (p.topic !== about ? 1 : 0) + (seen.has(p.id) ? 0 : 1);
+  const labeled = alike.filter((p) => !near.has(p.id) && !echoes(typed, p.text).length).toSorted((a, b) => score(b) - score(a));
+  const out: { id: Id<"posts">; text: string }[] = [];
+  for (const p of [...labeled, ...other]) if (out.length < ASK_ABOUT && !out.some((x) => x.id === p.id)) out.push({ id: p.id as Id<"posts">, text: p.text });
+  return out;
 }
 
 /**

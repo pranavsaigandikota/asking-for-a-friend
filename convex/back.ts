@@ -23,6 +23,11 @@ export const strip = internalMutation({
       await ctx.db.patch("reveals", row._id, { surprised: undefined, expected: undefined, fit: undefined, unfit: undefined });
       changed++;
     }
+    for (const post of await ctx.db.query("posts").take(2000)) {
+      if (!post.kind) continue;
+      await ctx.db.patch("posts", post._id, { kind: undefined });
+      changed++;
+    }
     // Drafts are gone within a day anyway, so there are never many.
     for (const draft of await ctx.db.query("drafts").take(2000)) {
       const { kind: _, ...ready } = draft.ready ?? { three: [] };

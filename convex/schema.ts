@@ -60,7 +60,10 @@ export default defineSchema({
     pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, topic: v.optional(topic), at: v.optional(v.number()) })),
     /** Why the last change didn't go through. */
     stop: v.optional(stop),
+    /** Our own labels for the kind of problem: what the writer has to decide, what would fix it, and who did what. They find posts that need the same advice without asking the AI about every one. */
+    kind: v.optional(v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) })),
   })
+    .index("by_state_and_want", ["state", "kind.want"])
     .index("by_state_and_hot", ["state", "hot"])
     .index("by_state_and_topic_and_hot", ["state", "topic", "hot"])
     .index("by_name", ["name", "state"])
@@ -143,7 +146,7 @@ export default defineSchema({
         mixed: v.optional(v.boolean()),
         closest: v.optional(v.id("posts")),
         /** Our own labels for the kind of problem. They pick the "Worth reading" links. */
-        kind: v.optional(v.object({ choice: v.string(), want: v.string() })),
+        kind: v.optional(v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) })),
       }),
     ),
     /** Set when the writer has mature posts turned off, so none are offered. */
