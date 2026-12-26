@@ -240,7 +240,7 @@ export function About({ at }: { at: string }) {
           <summary>Spoiler: how the twist works</summary>
           <div className="points">
             <Point look="c-lilac p-lava" words="It might be you">
-              One of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If you pick someone else's, your answer goes to them and you can do one more, which is yours. If AI can't hide yours, you may get a letter we made up instead, and it says so on the card.
+              One of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. The others can be real people's, where the same advice helps you too. If you pick one of those, your answer goes to them and AI also says it for yours. If AI can't hide yours, you may get a letter we made up instead, and the app tells you right after you answer.
             </Point>
           </div>
         </details>

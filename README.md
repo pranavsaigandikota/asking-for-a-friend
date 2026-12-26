@@ -33,12 +33,12 @@ For the real thing, type something that's bugging you and press Ask. It took 7 t
 
 1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
 2. The question is checked for safety before anyone can see it
-3. You get three problems and pick one. One is yours in disguise and two are real questions from the board about something else. If the disguise takes longer than 12 seconds, all three are real
-4. If you pick a real one, your answer goes up under that question. You can post yours right then, or do one more, which is yours in disguise
+3. You get three problems and pick one. Whichever you pick, the same advice should help with yours. At least one is your own in disguise. The others are real questions where AI says the advice fits you too, or more disguises when there are none like that. Nothing on them says which is which
+4. If you pick a real one, your answer also goes up under that question. If your disguise wasn't ready within 14 seconds, all three are real and yours comes after as an extra you can skip
 5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
-If the AI can't hide yours well enough, it looks through [42 letters written ahead of time](shared/backups.ts) and only uses one if the same advice fits. They're made up, and the card says so before you answer. If none fits, the app says it couldn't hide yours.
+If the AI can't hide yours well enough, it looks through [42 letters written ahead of time](shared/backups.ts) and only uses one if the same advice fits. They're made up, and the app says so right after you answer. If none fits, the app says it couldn't hide yours.
 
 ## What each sponsor does
 
@@ -85,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 291 |
+| Tests for the rules and the backend | 294 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
@@ -115,7 +115,7 @@ The same list is at the bottom of every page in the app.
 
 ## What it can't do yet
 
-* It runs on free plans. The app allows 300 questions a day and 160 for one internet connection, but I estimate the free AI only covers 50 to 100 before it runs out. Then the app says so, and you can still read and try the example
+* It runs on free plans. The app allows 300 questions a day and 160 for one internet connection, but I estimate the free AI only covers 35 to 80 before it runs out. Then the app says so, and you can still read and try the example
 * Only 5 people can start talking in the same minute. The rest can type
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine

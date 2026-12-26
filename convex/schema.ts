@@ -136,7 +136,7 @@ export default defineSchema({
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
         /** The three questions to pick from. At least one is this person's own in disguise unless none was good enough, and all of them when nobody asked anything like it. */
-        three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))), fits: v.optional(v.boolean()), /** The part of life it was set in. */ life: v.optional(v.string()), /** Written ahead of time, not for them. */ backup: v.optional(v.boolean()) }))),
+        three: v.array(v.union(v.object({ post: v.id("posts"), /** The AI says the same advice helps with theirs. */ fits: v.optional(v.boolean()) }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))), fits: v.optional(v.boolean()), /** The part of life it was set in. */ life: v.optional(v.string()), /** Written ahead of time, not for them. */ backup: v.optional(v.boolean()) }))),
         /** Their own is still being written while they answer someone else. */
         hiding: v.optional(v.boolean()),
         /** Their own was ready in time and is one of the three. */

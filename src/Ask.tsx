@@ -85,7 +85,7 @@ export function Ask({ slug }: { slug: string }) {
     return refused;
   };
   const { next } = draft;
-  if (next !== null) return <OneMore text={draft.three[next]!} written={draft.written} onSend={(text, voice) => send(next, text, voice)} onSkip={onPost} />;
+  if (next !== null) return <OneMore text={draft.three[next]!} onSend={(text, voice) => send(next, text, voice)} onSkip={onPost} />;
   // Theirs wasn't ready in time to be one of the three, so it's still being written.
   if (draft.helped) return draft.own === "working" ? <Coming onSkip={onPost} /> : <Helped post={draft.helped} onPost={onPost} />;
   const { choose } = draft;
@@ -158,7 +158,7 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
 }
 
 /** After helping a real person. The one they get now is their own, and it doesn't say so until they've answered. */
-function OneMore({ text, written, onSend, onSkip }: { text: string; written: boolean; onSend: (text: string, voice: Take[]) => ReturnType<Send>; onSkip: () => void }) {
+function OneMore({ text, onSend, onSkip }: { text: string; onSend: (text: string, voice: Take[]) => ReturnType<Send>; onSkip: () => void }) {
   return (
     <main className="page narrow">
       <h1>Got one more in you?</h1>
@@ -166,7 +166,6 @@ function OneMore({ text, written, onSend, onSkip }: { text: string; written: boo
       <div className="three">
         <div className="card pool c-tide f-lava t-round drop">
           <p className="words">{text}</p>
-          {written && <p className="quiet" style={{ marginTop: ".6rem" }}>Made up for this app. No real person sent it.</p>}
         </div>
       </div>
       <AnswerBox onSend={onSend} />
@@ -378,19 +377,19 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
   const all = reveal.mine.length === draft.three.length;
   return (
     <main className="page narrow">
-      <h1>{reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
+      <h1>{reveal.real ? "It works for you too." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {reveal.backup ? "AI couldn't hide yours this time. So it picked a made up letter we wrote for this app, and checked that the same advice fits. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
-        See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
+        {reveal.real ? "Your answer went to a real person. AI says the same advice helps with yours. " : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        See if your own advice fits.{reveal.real ? (reveal.mine.length ? " One of the others was secretly yours." : "") : !all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || reveal.real} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
         </button>
         <Invite />
       </div>
-      <Proof slug={slug} said={draft.said} />
+      {!reveal.real && <Proof slug={slug} said={draft.said} />}
       {reveal.reading.length > 0 && (
         <section className="reading">
           <h2>Worth reading</h2>

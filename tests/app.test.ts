@@ -39,6 +39,9 @@ const said = (yours: string, more: object = {}) => ({ parts: [{ said: "Say it on
 /** What the pretend AI says. Tests change one part at a time. */
 let ai: { check: object; disguise: object; swaps: object; yours: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; /** How good advice for a post is for them, 1 to 5. */ score: (post: string) => number; /** It is hard for the same reason. */ keeps: (post: string) => boolean; /** It is the same kind of event. */ event: (post: string) => boolean; summary: object; vent: object; true: object; star: object; down: boolean; /** The free AI has nothing left for today. */ spent: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
 let asked: { name: string; data: string }[];
+/** The board is about other things than what they ask, so its posts can go next to theirs. */
+let away = false;
+const elsewhere = () => void ((away = true), (ai.similar = 0.5));
 
 /** Every text is as close to the question as `similar` says, and points somewhere of its own. */
 function vector(text: string): number[] {
@@ -54,6 +57,7 @@ beforeEach(() => {
   vi.stubEnv("AI_MODEL", "pretend");
   vi.stubEnv("AI_EMBEDDER", "nomic-embed-text");
   asked = [];
+  away = false;
   ai = {
     check: { verdict: "ok", topic: "friends", names: ["Maya", "Northgate"], title: TITLE },
     disguise: wrote(...MADE),
@@ -145,7 +149,7 @@ function listenIn(): string[] {
 
 const starter = (n: number) => ({
   title: `Title ${n}`,
-  text: `Starter ${"x".repeat(n)} my friend borrows my things and never asks`,
+  text: away ? `Starter ${"x".repeat(n)} wants to know what to do about a promise nobody else remembers` : `Starter ${"x".repeat(n)} my friend borrows my things and never asks`,
   topic: "friends" as const,
   look: PLAIN,
   source: { site: "Site", url: `https://site.test/q/${n}`, author: "Someone", license: "CC BY-SA 4.0", votes: 9 },
@@ -179,6 +183,7 @@ const thread = async (t: App, id: string, secret = BEN, mature = true) => {
 const everything = (t: App) => t.run(async (ctx) => JSON.stringify(await Promise.all((["posts", "answers", "drafts", "_scheduled_functions"] as const).map((n) => (n === "_scheduled_functions" ? ctx.db.system.query(n).collect() : ctx.db.query(n).collect())))));
 
 describe("asking", () => {
+  beforeEach(elsewhere);
   test("hands over their own and two real ones, one answer is enough, and it never says which is which", async () => {
     const t = app();
     await seed(t);
@@ -190,12 +195,11 @@ describe("asking", () => {
     expect(mine).toBeGreaterThanOrEqual(0);
     expect(before.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
     expect(before).toMatchObject({ choose: [0, 1, 2], own: "ready", reveal: null, next: null, helped: null });
-    expect(Object.keys(before).sort()).toEqual(["choose", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic", "written"]);
+    expect(Object.keys(before).sort()).toEqual(["choose", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic"]);
 
     expect(await say(t, mine, "Say it once, clearly and kindly")).toBeNull();
     const after = (await draft(t))!;
     expect(after).toMatchObject({ next: null, reveal: { index: mine, mine: [mine], advice: "Say it once, clearly and kindly", backup: false } });
-    expect(after.reveal!.post).not.toBeNull();
     expect(await say(t, mine, "Say it again, clearly and kindly")).toBe("gone");
     // Advice to yourself is never public.
     expect(await t.run((ctx) => ctx.db.query("answers").collect())).toHaveLength(4);
@@ -210,8 +214,12 @@ describe("asking", () => {
 
   test("a real one about the same thing isn't put next to theirs, and shows after the surprise", async () => {
     const t = app();
-    const same = { ...starter(1), text: "Someone keeps borrowing the car and it comes back with an empty tank" };
-    await t.action(internal.starters.add, { starters: [same, ...[2, 3, 4].map((n) => ({ ...starter(n), text: `Starter ${n} wants to know how to pick a paint for the hallway` }))] });
+    const same = { ...starter(9), text: "Someone keeps borrowing the car and it comes back with an empty tank" };
+    ai.similar = 0.8;
+    await t.action(internal.starters.add, { starters: [same] });
+    await settle(t);
+    ai.similar = 0.5;
+    await seed(t);
     await ask(t);
     const { three } = (await draft(t))!;
     expect(three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
@@ -235,10 +243,57 @@ describe("asking", () => {
   });
 
   const say = (t: App, index: number, text: string) => t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text });
+  /** One disguise, and nothing on the board where their advice would help them. */
+  const unfit = () => void ((ai.disguise = wrote(DISGUISE)), (ai.score = (p) => (MADE.includes(p) ? 5 : 2)));
 
-  test("answering someone else's posts a real answer there, then one of their own comes before the reveal", async () => {
+  test("whoever picks a real one gets their own answer from it too, without another question", async () => {
     const t = app();
     await seed(t);
+    await ask(t);
+    const { three } = (await draft(t))!;
+    const real = three.findIndex((x) => x.startsWith("Starter"));
+    expect(await say(t, real, "Say it once, clearly and kindly")).toBeNull();
+    const after = (await draft(t))!;
+    expect(after).toMatchObject({ next: null, reveal: { index: real, real: true, mine: [three.indexOf(DISGUISE)], advice: "Say it once, clearly and kindly", post: after.helped } });
+    await settle(t);
+    // It's a real answer for that person, said again for their own problem. Nothing was changed in it, so there's no list.
+    expect((await thread(t, after.helped!)).list.map((a) => a.text)).toContain("Say it once, clearly and kindly");
+    expect((await draft(t))!.reveal).toMatchObject({ yours: YOURS, swaps: [] });
+    expect(JSON.parse(asked.find((a) => a.name === "yours")!.data)).toEqual({ problem: PUBLIC, post: three[real], advice: "Say it once, clearly and kindly" });
+    expect(await t.run((ctx) => ctx.db.query("reveals").first())).toBeNull();
+    expect(await publish(t)).toBe("posted");
+  });
+
+  test("with no disguise at all, a real one where the same advice helps still gives them their answer", async () => {
+    const t = app();
+    await seed(t);
+    ai.disguise = {};
+    await ask(t);
+    expect((await draft(t))!.three.every((x) => x.startsWith("Starter"))).toBe(true);
+    expect(await say(t, 1, "Say it once, clearly and kindly")).toBeNull();
+    await settle(t);
+    expect((await draft(t))!.reveal).toMatchObject({ real: true, mine: [], yours: YOURS });
+  });
+
+  test("real ones where their advice wouldn't help are left out while there are enough disguises", async () => {
+    const t = app();
+    await seed(t);
+    ai.score = (p) => (MADE.includes(p) ? 5 : 3);
+    await ask(t);
+    const { three } = (await draft(t))!;
+    expect([...three].sort()).toEqual([...MADE].sort());
+    // Never more than five pairs, because every pair costs a part of the free AI for the day.
+    ai.disguise = wrote(DISGUISE);
+    asked = [];
+    await ask(t, ASKED, BEN, secretOf("other"));
+    expect(asked.filter((a) => a.name === "disguise").length).toBeLessThanOrEqual(5);
+    expect((await draft(t, secretOf("other"), BEN))!.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
+  });
+
+  test("answering someone else's that doesn't fit posts a real answer there, then one of their own comes before the reveal", async () => {
+    const t = app();
+    await seed(t);
+    unfit();
     await ask(t);
     const { three } = (await draft(t))!;
     const mine = three.indexOf(DISGUISE);
@@ -277,6 +332,7 @@ describe("asking", () => {
   test("a real one that's refused can be tried again, and doesn't count", async () => {
     const t = app();
     await seed(t);
+    unfit();
     await ask(t);
     const { three } = (await draft(t))!;
     const mine = three.indexOf(DISGUISE);
@@ -293,6 +349,7 @@ describe("asking", () => {
   test("without a disguise that's good enough there's no second one and no reveal", async () => {
     const t = app();
     await seed(t);
+    ai.score = () => 2;
     ai.disguise = {};
     await ask(t);
     expect(await say(t, 0, "I would ask them to pay half")).toBeNull();
@@ -304,12 +361,13 @@ describe("asking", () => {
     expect(await publish(t)).toBe("posted");
   });
 
-  test("nobody waits longer than 12 seconds for their own: then all three are real, and theirs comes as an extra", async () => {
+  test("nobody waits longer than 14 seconds for their own: then all three are real, and theirs comes as an extra", async () => {
     const t = app();
     await seed(t);
     ai.slow = 20_000;
+    ai.score = (p) => (MADE.includes(p) ? 5 : 2);
     await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
-    for (let i = 0; i < 22; i++) await vi.advanceTimersByTimeAsync(500);
+    for (let i = 0; i < 26; i++) await vi.advanceTimersByTimeAsync(500);
     expect((await draft(t))!.step).toBe("working");
     for (let i = 0; i < 4; i++) await vi.advanceTimersByTimeAsync(500);
     const early = (await draft(t))!;
@@ -449,8 +507,7 @@ describe("asking", () => {
     expect(await draft(t)).toMatchObject({ own: "ready", choose: [0, 1, 2] });
     expect((await draft(t))!.three[3]).toBe(letter);
     expect(await say(t, 0, "I would ask them to pay half")).toBeNull();
-    // The card says it was made up before they answer it.
-    expect(await draft(t)).toMatchObject({ next: 3, written: true });
+    expect(await draft(t)).toMatchObject({ next: 3, reveal: null });
     expect(await say(t, 3, "Say it once, clearly and kindly")).toBeNull();
     await settle(t);
     // Nothing was changed in it, so there's no list of changes, and it isn't counted as their own problem.
@@ -609,6 +666,7 @@ describe("the newest answer", () => {
 });
 
 describe("the live number", () => {
+  beforeEach(elsewhere);
   const now = (t: App) => t.query(api.live.reveals, {});
   const say = (t: App, index: number) => t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text: "Say it once, clearly and kindly" });
 
@@ -616,6 +674,7 @@ describe("the live number", () => {
     const t = app();
     await seed(t);
     expect(await now(t)).toEqual({ count: 0, last: null });
+    [ai.disguise, ai.score] = [wrote(DISGUISE), (p) => (p === DISGUISE ? 5 : 2)];
     await ask(t);
     const { three } = (await draft(t))!;
     expect(await say(t, three.findIndex((x) => x !== DISGUISE))).toBeNull();
@@ -939,6 +998,7 @@ describe("when one part dies, the rest goes on", () => {
 
   test("when the numbers behind search hang, asking goes on by words alone", async () => {
     const t = app();
+    elsewhere();
     await seed(t);
     const told = listenIn();
     const pretend = globalThis.fetch;
@@ -1489,6 +1549,8 @@ describe("mature content", () => {
       await settle(t);
       return (await draft(t, slug, secret))!.three;
     };
+    // With no disguise at all, even the one about the same thing is better than nothing.
+    ai.disguise = {};
     expect(await offered(BEN, true)).toContain(PUBLIC);
     expect(await offered(OFF, false)).not.toContain(PUBLIC);
     expect(await answer(t, id, CAM)).toBeNull();
@@ -1593,6 +1655,7 @@ describe("finding", () => {
   test("a model nobody has measured never claims a match", async () => {
     const t = app();
     vi.stubEnv("AI_EMBEDDER", "some-new-model");
+    elsewhere();
     await seed(t);
     expect(await t.action(api.search.meaning, { text: "my friend borrows my things", secret: ANA, mature: true })).toMatchObject({ close: false, posts: [{}, {}, {}] });
     // Asking still gets real ones next to theirs.
@@ -1683,6 +1746,7 @@ describe("when the first AI is slow", () => {
 });
 
 describe("only disguises that kept everything", () => {
+  beforeEach(elsewhere);
   test("when none fits, the AI writes again and is told what was wrong", async () => {
     const t = app();
     await seed(t);
@@ -1850,6 +1914,8 @@ test("a starter that's already there gets its new words, and its answers and sum
 
 test("an older version can be put back: everything newer is taken out of the data, and nothing anyone posted", async () => {
   const t = app();
+  elsewhere();
+  [ai.disguise, ai.score] = [wrote(DISGUISE), (p) => (p === DISGUISE ? 5 : 2)];
   await seed(t);
   await ask(t);
   const mine = (await draft(t))!.three.indexOf(DISGUISE);
@@ -1864,7 +1930,7 @@ test("an older version can be put back: everything newer is taken out of the dat
   const [row, kept] = await t.run(async (ctx) => [await ctx.db.query("reveals").first(), await ctx.db.query("drafts").first()] as const);
   expect(Object.keys(row!).sort()).toEqual(["_creationTime", "_id", "count", "last"]);
   expect(Object.keys(kept!).sort()).toEqual(["_creationTime", "_id", "deleteAt", "owner", "picked", "ready", "second", "slug", "step", "text"]);
-  expect(Object.keys(kept!.ready!).sort()).toEqual(["closest", "embedding", "mature", "shortened", "text", "three", "title", "topic"]);
+  expect(Object.keys(kept!.ready!).sort()).toEqual(["embedding", "mature", "shortened", "text", "three", "title", "topic"]);
   expect(kept!.ready!.three.filter((x) => "mine" in x)).toEqual([{ mine: DISGUISE }]);
   expect(await t.run((ctx) => ctx.db.query("reading").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("posts").collect())).toEqual(posts);

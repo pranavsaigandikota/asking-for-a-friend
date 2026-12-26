@@ -60,7 +60,7 @@ export const get = query({
     const draft = await bySlug(ctx, slug);
     if (!draft || draft.owner !== (await ownerOf(secret))) return null;
     const { step, ready } = draft;
-    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, written: false, helped: null, reveal: null, said: null };
+    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, helped: null, reveal: null, said: null };
     const three = await Promise.all(
       ready.three.map(async (t) => {
         if ("mine" in t) return t.mine;
@@ -88,12 +88,10 @@ export const get = query({
       reword: draft.reword ? { step: draft.reword.step, text: draft.reword.text ?? "" } : null,
       // The one to answer after a real one. The page only says "one more", never why.
       next,
-      /** The one to answer now was made up for the app, and the page says so before they answer. */
-      written: next !== null && isBackup(ready.three[next]),
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
       /** What they tapped on the two questions after the reveal. */
       said: draft.said ?? null,
     };
@@ -112,13 +110,13 @@ const chooseFrom = ({ three, mixed }: { three: Three; mixed?: boolean }) => {
 };
 
 /**
- * Where someone is with the three. One answer is all it takes. Whoever answered a real person can do one more, which is their
- * own problem in disguise, or go straight to posting. `told` is what they said to themselves. Without any disguise there's no `next` and no `told`.
+ * Where someone is with the three. One answer is all it takes when what they picked asks for the same advice as their own,
+ * and that's nearly always so. After any other real one they can do one more, their own in disguise, or go straight to posting. `told` is what they said to themselves. Without any disguise there's no `next` and no `told`.
  */
 function turnOf({ ready, picked, second }: Doc<"drafts">) {
   const chosen = picked && ready?.three[picked.index];
   const helped = chosen && "post" in chosen ? chosen.post : null;
-  const told = (helped ? second : picked) ?? null;
+  const told = (chosen && "post" in chosen && !chosen.fits ? second : picked) ?? null;
   return { helped, told, next: helped && !told ? (disguisesIn(ready!.three)[0] ?? null) : null };
 }
 
@@ -147,8 +145,8 @@ export const answer = mutation({
     if ("mine" in chosen) {
       // A letter written ahead of time isn't their own problem, so it doesn't count as one.
       if (!chosen.backup) await countReveal(ctx);
-      await ctx.scheduler.runAfter(0, internal.drafts.compare, { id: draft._id, index: args.index });
     }
+    if ("mine" in chosen || chosen.fits) await ctx.scheduler.runAfter(0, internal.drafts.compare, { id: draft._id, index: args.index });
     return null;
   },
 });
@@ -285,20 +283,23 @@ const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
 /** With nothing real to answer first, they wait for theirs. This long after they asked it goes ahead without one. */
 const DISGUISE_MS = 18_000;
 /** With real posts next to it, theirs has this long from the moment they asked to be one of the three. */
-const MIX_MS = 12_000;
+const MIX_MS = 14_000;
 /** After that they get only real ones, and theirs can still come as an extra until this long after they asked. */
 const HIDE_MS = 45_000;
 /** When some came back and none was good enough, the AI writes again now and doesn't wait for the slow ones. */
 const FIRST_MS = 6_000;
 /** How often it may write again with what was wrong, and how often when it's only a pair at a time. */
 const [REWRITES, PAIR_REWRITES] = [3, 4];
+/** How many real posts the AI is asked about, to find ones where the same advice helps. */
+const ASK_ABOUT = 6;
 /** How many disguises back the next one can't be set in the same place. */
 const RECENT = 8;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s) && !isCruel(s);
 
 /**
- * One safety check, and the words stay theirs. Then three problems to pick from: their own in another life and two real
- * ones about something else. When theirs takes too long all three are real, and theirs is written while they answer.
+ * One safety check, and the words stay theirs. Then three problems to pick from, and the same advice helps with theirs
+ * whichever they pick: at least one is their own in another life, and the others are real ones the AI says it fits, or their
+ * own again when there are none. When theirs takes too long all three are real, and theirs is written while they answer.
  */
 export const work = internalAction({
   args: { id: v.id("drafts") },
@@ -321,21 +322,35 @@ export const work = internalAction({
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { posts, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen), draft.text, topic);
+      const { posts, other, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen), draft.text, topic);
       // Filled in as answers arrive, so whatever is ready when the time is up still counts.
       const made: Made = { mine: new Map(), against: [] };
       let done = false;
-      const making = disguised(draft.text, text, names, sorting, made, posts.length ? 1 : 3, draft.lives).finally(() => (done = true));
+      // Real ones where whatever they'd say helps them too.
+      const fitting: Id<"posts">[] = [];
+      const fitted = other.length
+        ? ask(env, adviceTask(draft.text, other.map((c) => c.text))).then(
+            (marks) => void fitting.push(...other.filter((_, i) => stands(marks[i]!)).map((c) => c.id)),
+            (e: unknown) => {
+              if (!(e instanceof AiError)) throw e;
+            },
+          )
+        : undefined;
+      const making = disguised(draft.text, text, names, sorting, made, () => 3 - Math.min(2, fitting.length), draft.lives, posts.length > 0, fitted).finally(() => (done = true));
       making.catch(() => {});
       const missing = () => made.failed ?? (done ? "unfit" : "late");
       const kind = () => (made.theirs ? { kind: { choice: made.theirs.choice, want: made.theirs.want } } : {});
       // With nothing real on the board, their own in a few lives is all there is to answer, so that is waited for longer.
       await Promise.race([making, wait(asked + (posts.length ? MIX_MS : DISGUISE_MS) - Date.now())]);
-      const mine = ownOf(made).slice(0, posts.length ? 1 : 3);
+      const fits = fitting.map((post) => ({ post, fits: true }));
+      const mine = ownOf(made).slice(0, 3 - Math.min(2, fits.length));
       const mixed = posts.length > 0 && mine.length > 0;
-      // One alone would be no secret at all.
-      const three: Three = posts.length ? posts.slice(0, mixed ? 2 : 3).map((post) => ({ post })) : mine.length > 1 ? mine : [];
-      if (mixed) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, mine[0]!);
+      const three: Three = [...mine, ...fits].slice(0, 3);
+      // One alone would be no secret at all, so then it goes between other people's.
+      if (three.length < (mixed ? 2 : 3)) three.push(...posts.filter((post) => !fitting.includes(post)).slice(0, 3 - three.length).map((post) => ({ post })));
+      if (three.length < 2 && !posts.length) three.length = 0;
+      if (mixed) shuffle(three);
+      made.over = mixed;
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -375,16 +390,21 @@ export const work = internalAction({
   },
 });
 
-const isBackup = (one: unknown) => !!one && typeof one === "object" && "mine" in one && !!(one as { backup?: boolean }).backup;
+function shuffle(three: Three): void {
+  for (let i = three.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [three[i], three[j]] = [three[j]!, three[i]!];
+  }
+}
 type Own = { mine: string; swaps?: Swap[]; fits?: boolean; life?: string; backup?: boolean };
-type Three = ({ post: Id<"posts"> } | Own)[];
+type Three = ({ post: Id<"posts">; fits?: boolean } | Own)[];
 const ownOf = (made: Made): Own[] => [...made.mine].map(([mine, life]) => ({ mine, fits: true, life }));
 const mostAgainst = ({ against }: Made) => against.toSorted((a, b) => against.filter((x) => x === b).length - against.filter((x) => x === a).length)[0];
 /**
  * Up to three real posts to go next to theirs, and the closest question that already has answers. One about the same thing
  * as theirs would give the whole idea away, so those only count when there's nothing else. They get to see it after.
  */
-function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>, typed: string, about: string): { posts: Id<"posts">[]; closest: Id<"posts"> | undefined } {
+function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>, typed: string, about: string): { posts: Id<"posts">[]; other: Found[]; closest: Id<"posts"> | undefined } {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null);
   const now = Date.now();
   const pick = (from: Found[], count: number) =>
@@ -395,7 +415,7 @@ function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>,
   const other = found.filter((c) => !close.has(c.id) && !echoes(typed, c.text).length);
   const elsewhere = other.filter((c) => c.topic !== about);
   for (const post of [unseen(elsewhere), elsewhere, unseen(other), other].flatMap((from) => pick(from.slice(0, 8), 3)).concat(...[unseen(found), found].map((from) => from.toReversed().map((c) => c.id)))) if (posts.length < 3 && !posts.includes(post)) posts.push(post);
-  return { posts, closest: near.slice(0, 4).find((c) => c.answers > 0)?.id };
+  return { posts, other: [...unseen(other), ...other.filter((c) => seen.has(c.id))].slice(0, ASK_ABOUT), closest: near.slice(0, 4).find((c) => c.answers > 0)?.id };
 }
 
 /**
@@ -419,14 +439,14 @@ export const compare = internalAction({
   handler: async (ctx, args): Promise<null> => {
     const both = await ctx.runQuery(internal.drafts.both, args);
     if (!both) return null;
-    const { text, disguise, advice, kind, backup } = both;
+    const { text, disguise, advice, kind, asIs } = both;
     const show = async () => {
       const yours = await ask(env, yoursTask(text, disguise, advice));
       if (yours && isClean(yours) && isTheirAdvice(text, disguise, advice, yours)) await ctx.runMutation(internal.drafts.showYours, { ...args, yours });
     };
     const list = async () => {
-      // Nothing was changed in a letter that was written ahead of time.
-      if (backup) return;
+      // Nothing was changed in a real post or a letter that was written ahead of time.
+      if (asIs) return;
       const swaps = await ask(env, swapsTask(text, disguise));
       if (swaps.every((s) => isClean(s.theirs) && isClean(s.became))) await ctx.runMutation(internal.drafts.showSwaps, { ...args, swaps });
     };
@@ -444,12 +464,14 @@ export const compare = internalAction({
 
 export const both = internalQuery({
   args: { id: v.id("drafts"), index: v.number() },
-  returns: v.union(v.null(), v.object({ text: v.string(), disguise: v.string(), advice: v.string(), kind: v.optional(labels), backup: v.boolean() })),
+  returns: v.union(v.null(), v.object({ text: v.string(), disguise: v.string(), advice: v.string(), kind: v.optional(labels), asIs: v.boolean() })),
   handler: async (ctx, { id, index }) => {
     const draft = await ctx.db.get("drafts", id);
     const chosen = draft?.ready?.three[index];
     const told = draft && turnOf(draft).told;
-    return told?.index === index && chosen && "mine" in chosen ? { text: draft!.ready!.text, disguise: chosen.mine, advice: told.advice, backup: !!chosen.backup, ...(draft!.ready!.kind ? { kind: draft!.ready!.kind } : {}) } : null;
+    if (told?.index !== index || !chosen) return null;
+    const disguise = "mine" in chosen ? chosen.mine : (await ctx.db.get("posts", chosen.post))?.text;
+    return disguise ? { text: draft!.ready!.text, disguise, advice: told.advice, asIs: !("mine" in chosen) || !!chosen.backup, ...(draft!.ready!.kind ? { kind: draft!.ready!.kind } : {}) } : null;
   },
 });
 
@@ -479,7 +501,7 @@ export const showSwaps = internalMutation({
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /** `mine` are the ones that can stand in for their problem, each with the part of life it's set in. `against` says what was wrong with the others. */
-type Made = { mine: Map<string, string>; against: Against[]; theirs?: Kind; failed?: AiError };
+type Made = { mine: Map<string, string>; against: Against[]; theirs?: Kind; failed?: AiError; /** They're answering already, so nothing more needs to be written. */ over?: boolean };
 /** What the AI is told before it writes again. */
 const WRONG: Record<Exclude<Against, Part>, string> = {
   words: "It had contact details or something unsafe in it.",
@@ -535,9 +557,10 @@ export const judge = internalAction({
 /**
  * Writes their own problem into other people's lives. One of those only counts when the same advice helps, it's hard for
  * the same reason and nothing in it gives them away. When none does, the AI writes again and is told what was wrong.
- * `need` is how many it takes, and `avoid` is where the last few were set.
+ * `need` is how many it takes, which can go down while real posts are looked at (`fitted`), and `avoid` is where the last few
+ * were set. With a `board` there are other people's posts to show, so it writes a pair at a time.
  */
-async function disguised(typed: string, text: string, names: string[], sorting: Promise<Kind[]>, made: Made, need: number, avoid: string[]): Promise<void> {
+async function disguised(typed: string, text: string, names: string[], sorting: Promise<Kind[]>, made: Made, need: () => number, avoid: string[], board: boolean, fitted?: Promise<void>): Promise<void> {
   // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
   const skip = (e: unknown) => {
     if (!(e instanceof AiError)) throw e;
@@ -569,25 +592,27 @@ async function disguised(typed: string, text: string, names: string[], sorting: 
       else made.mine.set(post, life);
     });
   };
-  const enough = () => made.mine.size >= need;
+  const enough = () => made.mine.size >= need();
   /** Over when there are enough good ones, or when all of these are back. */
   const until = (jobs: Promise<void>[]) =>
     new Promise<void>((over) => {
       let left = jobs.length;
       for (const job of jobs) void job.then(() => (enough() || --left === 0) && over());
     });
-  // Every pair costs a part of the free AI for the day, so when one good one is enough they're written a pair at a time.
-  const pairs = need > 1 ? 3 : 1;
-  let jobs = setsOfLives(avoid).slice(0, pairs).map((lives) => write(lives).catch(skip));
+  // Every pair costs a part of the free AI for the day, so when there's a board they're written a pair at a time.
+  const pairs = board ? 1 : 3;
+  let jobs = [...setsOfLives(avoid).slice(0, pairs).map((lives) => write(lives).catch(skip)), ...(fitted ? [fitted] : [])];
   await Promise.race([until(jobs), wait(FIRST_MS)]);
   const most = pairs === 1 ? PAIR_REWRITES : REWRITES;
   let rewrites = 0;
   for (let round = 0; round < most + 2 && !enough(); round++) {
-    if (made.failed?.code === "used_up") return;
+    if (made.over || made.failed?.code === "used_up") return;
     if ((tell.size || pairs === 1) && rewrites < most) {
-      rewrites++;
+      // Two pairs at once when more than one is missing, but never more than `most` in all.
+      const more = pairs > 1 ? 2 : Math.min(need() - made.mine.size > 1 ? 2 : 1, most - rewrites);
+      rewrites += pairs > 1 ? 1 : more;
       const fix = [...tell].slice(-4);
-      jobs = [...jobs, ...setsOfLives(avoid).slice(0, pairs === 1 ? 1 : 2).map((lives) => write(lives, fix.length ? fix : undefined).catch(skip))];
+      jobs = [...jobs, ...setsOfLives(avoid).slice(0, more).map((lives) => write(lives, fix.length ? fix : undefined).catch(skip))];
     }
     await until(jobs);
   }
@@ -677,7 +702,7 @@ export const finish = internalMutation({
     topic,
     mature: v.boolean(),
     embedding: v.optional(v.array(v.float64())),
-    three: v.array(v.union(v.object({ post: v.id("posts") }), own)),
+    three: v.array(v.union(v.object({ post: v.id("posts"), fits: v.optional(v.boolean()) }), own)),
     hiding: v.optional(v.boolean()),
     mixed: v.optional(v.boolean()),
     closest: v.optional(v.id("posts")),
