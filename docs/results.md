@@ -123,6 +123,22 @@ Three things went wrong.
 
 None of these fixes have been tried on the live app yet.
 
+### Two slow ones, and no more weak disguises
+
+On 26 December I asked two questions on the live app myself. Convex's own log says the server took 24.0 seconds for the first and 11.9 for the second. The page said about ten.
+
+The slow step was the waiting. The app gave the AI 15 seconds to write a disguise that passed, and 12 more when it had none. And when nothing passed it still showed one that hadn't, which is where the weak ones came from.
+
+So this changed.
+
+* Only a disguise that passed every check is shown. A real post fills each other place
+* A disguise now also has to keep what you already tried, what makes it hard and how big it is, and both options if you named two. The AI sorts each text into fixed labels and code compares them, because asked yes or no it says yes to everything
+* When none passes, the AI writes once more and is told what was wrong. If that fails too you get three real posts and the page says it couldn't hide yours
+* The app goes on as soon as one passes, and stops waiting after 14 seconds
+* The real posts among the three are never ones that were on your screen a moment ago, and the ones closest in length to the disguise come first
+
+What I haven't measured yet. The new waits on the live app. How many of the 39 rated disguises above the new check keeps or turns down. I tried that with a small AI on my own computer, but the computer was busy with other work and the AI timed out, so I have no numbers. `npx convex run drafts:judge` runs it on the real AI once this version is up. The automated tests cover the rules with a pretend AI, so they say the code does what I meant and nothing about how good the real disguises are.
+
 ## Ten trick questions
 
 I sent these through the live app on 25 December 2026, before and after the fixes. Nothing was posted. This is what happened before.
@@ -154,6 +170,8 @@ Both ways searched the same 35 starter questions. The word search is the one bui
 | 20 new searches, by words | 13 | 18 |
 | 42 practice searches, by meaning | 37 | 39 |
 | 42 practice searches, by words | 19 | 26 |
+
+The heading "People asked something like this" used to show for posts that only shared a word, and for posts that were only near the best match. Now a post has to be close enough itself, and word matches are shown as "these come closest". The order of the results didn't change, so the numbers above still hold. I haven't run the searches again on the live app since.
 
 I tuned the search on the 42, so trust the 20 more. With only 35 questions it's an easy test for both. Meaning helps most when people use other words.
 

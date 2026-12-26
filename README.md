@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote.
 
-For the real thing, type something that's bugging you and press Ask. It takes 7 to 10 seconds. When I sent four at the same time it took 7 to 20. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now, but I haven't timed the new version on the live site yet. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
 <br clear="right">
 
@@ -47,13 +47,13 @@ If the AI can't hide yours well enough, the app says so.
 | Convex | The whole backend. Database, live updates, both kinds of search, daily limits, cleanup and hosting | [`convex/`](convex) |
 | AssemblyAI | Types what you say as you say it, and knows when each word was said so your own advice lights up as you hear it. It also reads questions and answers out loud in six voices | [`src/listen.ts`](src/listen.ts), [`src/ReadToMe.tsx`](src/ReadToMe.tsx), [`convex/voice.ts`](convex/voice.ts) |
 | Sentry | Tells me when something breaks on the page or the server, without anyone's words | [`src/report.ts`](src/report.ts), [`convex/report.ts`](convex/report.ts) |
-| Firecrawl | A backup. If the main AI is down or used up, its Parse tool does the safety check and the rewording | [`shared/ai.ts`](shared/ai.ts) |
+| Firecrawl | Two jobs. After the surprise its search finds two things worth reading on a short list of sites I trust. It only gets my own fixed words for the kind of problem, never yours, and each answer is kept in Convex for 30 days. Its Parse tool is also the backup that does the safety check and the rewording when the main AI is down or used up | [`shared/reading.ts`](shared/reading.ts), [`convex/reading.ts`](convex/reading.ts), [`shared/ai.ts`](shared/ai.ts) |
 
 The main AI is a free one on Cloudflare.
 
 ### Convex
 
-Open the home page in two windows. When someone answers a question, the other window says so, the number on that card jumps, and new questions drop in. The count of surprise endings is real, and my own test runs are taken out of it.
+Open the home page in two windows. When someone answers a question, the other window says so, the number on that card jumps, and new questions drop in. The count of surprise endings is real, and my own test runs are taken out of it. It stays hidden until there are 25, because a handful would only show how new this is. After the surprise the app asks if you saw it coming and if your advice fits. It keeps only the totals and shows them once 10 people have answered.
 
 Search goes by meaning and by words at the same time. Checks run on the server in the background, and old drafts are swept up every 30 minutes. The daily limits and the hosting are Convex components.
 
@@ -85,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 256 |
+| Tests for the rules and the backend | 279 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
@@ -106,6 +106,8 @@ The same list is at the bottom of every page in the app.
 
 * If you say you want to hurt yourself or someone is hurting you, nothing gets posted and a pop up shows a real helpline for your country
 * AI checks every question, answer and new name before anyone sees it. If the AI is down, nothing goes up. The words go to Cloudflare for that, or to Firecrawl when Cloudflare is down
+* A disguise is only used when it kept who did it, what you already tried, both options if you named two, what makes it hard and how big it is. If none does, the AI writes once more and is told what was wrong. If that fails too, the app says it couldn't hide yours
+* If what you type sounds like you're in danger, the search stops and a line opens the help pop up before you even press Ask
 * Three reports from different places hide a post. Mature posts are off until you say you're 18 or older
 * Names are cut down to one letter. Only a celebrity's full name can stay
 * What you tell yourself is never public
@@ -141,6 +143,6 @@ Run `npm run load-starters` to add the starter questions and `npm test` to run t
 
 The code is under the [MIT license](LICENSE).
 
-The 35 questions marked Starter and their answers are not. They're parts of real posts from Stack Exchange and stay under its CC BY-SA license. I only left some sentences out. Each one links to who wrote it and to its license. AI wrote the titles and summaries on them.
+The 35 questions marked Starter and their answers are not. They're parts of real posts from Stack Exchange and stay under its CC BY-SA license. I only left some sentences out and cut two first names down to one letter. Each one links to who wrote it and to its license. AI wrote the titles and summaries on them.
 
 The full story of how it was built is in [hackathon.md](hackathon.md).
