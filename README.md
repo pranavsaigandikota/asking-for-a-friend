@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote.
 
-For the real thing, type something that's bugging you and press Ask. The last two I timed took 8 and 10 seconds. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. The last 15 I timed took 10 to 20 seconds, and the 20 before that took 7 to 15. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
 <br clear="right">
 
@@ -82,7 +82,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 242 |
+| Tests for the rules and the backend | 249 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
