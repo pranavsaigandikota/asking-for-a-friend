@@ -24,6 +24,7 @@ async function walk(one) {
   const { problem: text, advice = ADVICE } = typeof one === "string" ? { problem: one } : one;
   const [slug, secret] = [random(), random()];
   const at = Date.now();
+  const since = () => Math.round((Date.now() - at) / 100) / 10;
   const started = await app.mutation("drafts:start", { slug, secret, text, mature: true });
   if (!started.ok) return { problem: text, went: started.why };
   let draft;
@@ -31,27 +32,35 @@ async function walk(one) {
     await wait(300);
     draft = await app.query("drafts:get", { slug, secret });
   } while (draft.step === "working");
-  const seconds = Math.round((Date.now() - at) / 100) / 10;
+  // This is the only wait a person sits through. Their own is written while they answer.
+  const seconds = since();
   if (draft.step !== "ready") return { problem: text, seconds, went: draft.stop };
-  const real = draft.three.findIndex((t) => isReal.has(t));
   const say = async (index) => {
     const refused = await app.mutation("drafts:answer", { slug, secret, index, text: advice });
     if (refused) throw new Error(refused);
     return app.query("drafts:get", { slug, secret });
   };
-  let after = await say(Math.max(real, 0));
-  const oneMore = after.next !== null;
+  const first = draft.choose[0];
+  const others = draft.choose.map((i) => draft.three[i]);
+  let after = await say(first);
   if (after.helped) await takeBack(after.helped, secret);
+  // A person takes longer to answer than this script does, so here it waits for theirs.
+  while (after.own === "working" && since() < 70) {
+    await wait(300);
+    after = await app.query("drafts:get", { slug, secret });
+  }
+  const hidden = since();
+  const oneMore = after.next !== null;
   if (oneMore) after = await say(after.next);
   // Their advice for their own problem and the list of what AI changed come a moment after the reveal, in any order. There's
   // not always something to reword, so that one isn't waited for as long.
-  for (let i = 0; i < 25 && after.reveal && (!after.reveal.swaps.length || (after.reveal.yours === null && i < 15)); i++) {
+  for (let i = 0; i < 25 && after.reveal && ((!after.reveal.backup && !after.reveal.swaps.length) || (after.reveal.yours === null && i < 15)); i++) {
     await wait(400);
     after = await app.query("drafts:get", { slug, secret });
   }
   await app.mutation("drafts:forget", { slug, secret });
-  const mine = after.reveal?.mine ?? [];
-  return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, swaps: after.reveal?.swaps ?? [], advice, yours: after.reveal?.yours ?? null, others: draft.three.filter((_, i) => !mine.includes(i)) };
+  const { reveal } = after;
+  return { problem: text, seconds, hidden, went: !reveal ? "no reveal" : reveal.backup ? "backup" : "reveal", oneMore, shown: reveal ? after.three[reveal.index] : null, swaps: reveal?.swaps ?? [], advice, yours: reveal?.yours ?? null, others };
 }
 
 const problems = JSON.parse(readFileSync(from, "utf8"));
@@ -59,5 +68,5 @@ const results = [];
 // A few at a time, like a busy minute.
 for (let i = 0; i < problems.length; i += 4) results.push(...(await Promise.all(problems.slice(i, i + 4).map((p) => walk(p).catch((e) => ({ problem: p.problem ?? p, went: `error: ${e.message}` }))))));
 writeFileSync(to, JSON.stringify(results, null, 2));
-for (const r of results) console.log(`\n${r.went} after ${r.seconds}s, ${r.oneMore ? "real one first, then one more" : "disguise at once"}\n  THEIRS   ${r.problem}\n  DISGUISE ${r.shown}${(r.disguises ?? []).filter((d) => d !== r.shown).map((d) => `\n  also     ${d}`).join("")}${(r.others ?? []).map((d) => `\n  real     ${d.slice(0, 110)}`).join("")}`);
-console.log(`\n${results.filter((r) => r.went === "reveal").length} of ${results.length} got the reveal`);
+for (const r of results) console.log(`\n${r.went}, waited ${r.seconds}s for the three, theirs was ready after ${r.hidden}s\n  THEIRS   ${r.problem}\n  DISGUISE ${r.shown}${(r.others ?? []).map((d) => `\n  real     ${d.slice(0, 110)}`).join("")}`);
+console.log(`\n${results.filter((r) => r.went === "reveal").length} of ${results.length} got the reveal, ${results.filter((r) => r.went === "backup").length} a letter written ahead of time`);

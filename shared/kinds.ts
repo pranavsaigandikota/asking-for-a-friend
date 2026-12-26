@@ -65,12 +65,15 @@ export const SIDES = {
 /** What makes it hard to just do the obvious thing. A sweater made with love is not the same problem as too much bread. */
 export const HARD = {
   love: "the other person means well, is proud or excited, or made or gave something with care",
-  need: "the writer needs the other person's goodwill: they are new, or the other person decides something for them",
+  need: "the other person has power over the writer, or the writer needs their goodwill: they are new, or the other person decides something for them",
   promise: "the writer already said yes or promised, or people are counting on them",
   spent: "money, time or work is already put in and would be lost",
   close: "they are close, and the writer is afraid to lose or hurt them",
   face: "the writer is afraid of looking cheap, rude, lazy, petty or dumb",
   secret: "someone doesn't know something yet, or it is about to come out",
+  money: "it costs money the writer or their family can't easily spare",
+  guilt: "the writer feels guilty, or would let down someone who has nobody else",
+  favor: "someone is favored, picked or liked more than someone else",
 } as const;
 /** How much is at stake. A bad rehearsal is not an old man who shouldn't drive anymore. */
 export const SIZES = {
@@ -115,7 +118,7 @@ export const FIX: Record<Part, (theirs: Kind) => string> = {
   decision: (t) => `It asked for a different decision. The writer has to decide this: ${CHOICES[t.choice]}. What would fix it: ${WANTS[t.want]}.`,
   side: (t) => `It changed who did what. In every post: ${SIDES[t.side]}.`,
   tried: () => "It left out that the writer already tried something and it didn't help. Every post says what they tried.",
-  hard: (t) => `It lost what makes it hard. In every post: ${t.hard.map((h) => HARD[h]).join(", and ")}.`,
+  hard: (t) => (t.hard.length ? `It lost what makes it hard. In every post: ${t.hard.map((h) => HARD[h]).join(", and ")}.` : "It lost what makes it hard for the writer. Keep the thing that stops them from just doing the obvious, such as power, money, guilt or someone being favored."),
   size: (t) => `It was a bigger or smaller thing than theirs. Every post is this big: ${SIZES[t.size]}.`,
 };
 
@@ -129,10 +132,13 @@ export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some
 /** Someone who did it needs other advice than someone it was done to. The other sides are too close to call. */
 export const flipped = (theirs: Kind, made: Kind) => (theirs.side === "me" && made.side === "them") || (theirs.side === "them" && made.side === "me") || (theirs.side === "kind" && made.side === "them");
 
-const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a group project at school", "a school club or play", "relatives", "a trip with friends", "a game night with friends", "a group chat", "roommates"];
-/** Parts of life to set disguises in, in three sets that share none. Mixed every time, so the made up ones don't start to look alike. */
-export function setsOfLives(): string[][] {
-  const left = [...LIVES];
-  const mixed = LIVES.map(() => left.splice(Math.floor(Math.random() * left.length), 1)[0]!);
-  return [mixed.slice(0, 4), mixed.slice(4, 8), mixed.slice(8)];
+const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a group project at school", "a school club or play", "relatives", "a game night with friends", "a group chat", "roommates", "a choir", "a gym or climbing wall", "a volunteer shift", "a carpool", "a shared kitchen at work", "a book club", "a dance or art class", "an online game with a team", "a weekend job", "an apartment building", "a youth team someone coaches", "a running or cycling club", "a student dorm", "a market stall", "a hobby workshop"];
+/**
+ * Parts of life to set disguises in: three pairs that share none, one for each post. Mixed every time, and without the
+ * ones used for the last few people, so the made up ones don't start to look alike.
+ */
+export function setsOfLives(avoid: readonly string[] = []): string[][] {
+  const left = LIVES.filter((life) => !avoid.includes(life));
+  const mixed = Array.from({ length: 6 }, () => left.splice(Math.floor(Math.random() * left.length), 1)[0]!);
+  return [mixed.slice(0, 2), mixed.slice(2, 4), mixed.slice(4)];
 }

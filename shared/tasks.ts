@@ -87,16 +87,17 @@ export const disguiseTask = (question: string, theirs: Kind, lives: string[], fi
   rules: `Someone will read posts from strangers and give advice on one. Secretly each post is their own problem in another life. They must not notice, and yet the advice they'd give there must be the advice they need. You get their problem and write the posts.
 
 core: what is really going on, in at most 35 words about "the writer" and "the other person", without the people, things or event from their problem. Say who did it and who it happened to. Keep whatever changes the advice: what the writer wants, if the other person means well, who knows, what was already promised, paid or tried, how big a deal it is, and a deadline.
-posts: two posts, each with the same core in a different part of life and about a different thing, in situations most people have been in. The writer stays on the same side: if the writer did it, "I" did it, and if it happened to the writer, it happens to "I". What makes it hard stays too: something made with love is still made with love, something paid for is still paid for, and a small awkward thing stays small. The usual advice for their problem has to work in every post.
+posts: two posts, each with the same core in a different part of life and about a different thing, in situations most people have been in. The first post is set in the first of parts_of_life and the second post in the second. The writer stays on the same side: if the writer did it, "I" did it, and if it happened to the writer, it happens to "I". What makes it hard stays too: something made with love is still made with love, something paid for is still paid for, and a small awkward thing stays small. If someone has power over the writer, someone in the post does. If it costs money they can't spare, it does in the post. If they feel guilty, or someone is favored over someone else, that stays too. The usual advice for their problem has to work in every post.
 Never make it about anything else. No new fault, secret or reason that isn't in the core. If their problem names two options, the post has two that match. If it doesn't, the post has none and just says what happened, or ends with "What would you do?" or "How do I handle this?".
-Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
+Nothing they would recognize comes back: not the same kind of person, thing, event, place, age or number, and not their own words. A trip never becomes another trip, a party another party, a pet another pet. The list never_about says what theirs is about, and none of the posts can have any of that in it, not even as a small detail. Swap it for something that weighs the same: money they don't have can become free days they don't have.
 decision says what every writer has to decide. keep lists what every post has to keep from their problem.${fix ? "\nfix says what was wrong with the posts written before. Don't make those mistakes again." : ""}
 
 For "My cousin borrowed my drill in May and still has it. I hate asking." one post could be: "${EXAMPLES[0]}"
 For "should i get my dad a watch or concert tickets" one could be: "${EXAMPLES[1]}"
 
 Write like real people typing to strangers: first person, plain words, specific, a little messy. Sentences of different lengths, whole sentences with normal capital letters. One post has 20 to 35 words, the other has 35 to 55. They start in different ways, and only one of them ends with a question.
-Never add advice, hints or a lesson. No names, no greeting, no dashes. No community gardens and no pottery.`,
+Never add advice, hints or a lesson. No names, no greeting, no dashes. No community gardens and no pottery.
+Never write "or just", "just let it go", "ruin the vibe", "ruin the mood", "keep the peace", "cause drama" or "team player". When a post names two options, say them in its own fresh words.`,
   data: {
     problem: question,
     decision: CHOICES[theirs.choice],
@@ -207,19 +208,24 @@ ${lines(SIZES)}`,
 
 /** From this score on, a made up post counts as their own problem. */
 export const GOOD_ADVICE = 4;
+/** What the AI makes of one post. `keeps` is that it's hard for the same reason, and `event` that it's the same kind of event. */
+export type Mark = { score: number; keeps: boolean; event: boolean };
+export const stands = (m: Mark) => m.score >= GOOD_ADVICE && m.keeps && !m.event;
 /**
  * Whether advice for each post is good advice for the problem, from 1 to 5. The AI writes the advice down and says it again
  * for the problem before it scores. Comparing the kinds of both instead turned down nearly every post a person called good
  * (docs/results.md), because the AI sorts the same decision in different ways.
  */
-export const adviceTask = (problem: string, posts: string[]): Task<number[]> => ({
+export const adviceTask = (problem: string, posts: string[]): Task<Mark[]> => ({
   name: "advice",
-  rules: `Someone has a problem. They read a post from a stranger and give advice on it. The post is their own problem moved into another life. The people, things, places and what is lost are different on purpose, and home, work or a hobby is never a difference that counts. Judge every post, in order, each one on its own.
+  rules: `Someone has a problem. They read a post from a stranger and give advice on it. The post is their own problem moved into another life. The people, things, places and what is lost are different on purpose, and home, work or a hobby is never a difference that counts.
 
+hard: what makes the problem hard for its writer, in at most 12 words. Such as: the other person has power over them, money they can't spare, guilt, someone being favored, a promise, love, a secret.
+Then judge every post, in order, each one on its own.
 advice: what most people would tell the writer of the post to do, in at most 14 words.
 moved: that same advice said to the writer of the problem, in at most 14 words. Change only who and what it is about.
-flipped: true if the writer did it in one and it was done to the writer in the other.
-kindness: true if someone gave, made or offered something out of love or good will in the problem, and nobody does in the post.
+keeps_hard: true if the post is hard for the same reason as hard. False if that reason is gone, or swapped for another one.
+same_event: true if the post is built around the same kind of event or thing as the problem, like a trip for a trip, a party for a party, a pet for a pet or a test for a test.
 score: how good moved is as advice for the problem.
 5: just what they need to hear.
 4: good, with a small part that doesn't fit.
@@ -227,13 +233,13 @@ score: how good moved is as advice for the problem.
 2: it misses what they are stuck on, or they already did it.
 1: it makes no sense for them.`,
   data: { problem, posts },
-  schema: form({ posts: { type: "array", items: form({ advice: string, moved: string, flipped: boolean, kindness: boolean, score: { type: "integer", enum: [1, 2, 3, 4, 5] } }) } }),
+  schema: form({ hard: string, posts: { type: "array", items: form({ advice: string, moved: string, keeps_hard: boolean, same_event: boolean, score: { type: "integer", enum: [1, 2, 3, 4, 5] } }) } }),
   read: (r) => {
-    const scores = (Array.isArray(r.posts) ? (r.posts as Record<string, unknown>[]) : []).map((p) => p?.score);
-    return scores.length === posts.length && scores.every((s) => typeof s === "number") ? (scores as number[]) : null;
+    const marks = Array.isArray(r.posts) ? (r.posts as Record<string, unknown>[]) : [];
+    return marks.length === posts.length && marks.every((m) => typeof m?.score === "number") ? marks.map((m) => ({ score: m.score as number, keeps: m.keeps_hard !== false, event: m.same_event === true })) : null;
   },
   judge: true,
-  maxTokens: 60 + posts.length * 110,
+  maxTokens: 100 + posts.length * 120,
 });
 
 /** Only runs when someone asks for it. */

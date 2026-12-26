@@ -15,6 +15,10 @@ export const strip = internalMutation({
       await ctx.db.delete("reading", row._id);
       changed++;
     }
+    for (const row of await ctx.db.query("recent").take(10)) {
+      await ctx.db.delete("recent", row._id);
+      changed++;
+    }
     for (const row of await ctx.db.query("reveals").take(10)) {
       await ctx.db.patch("reveals", row._id, { surprised: undefined, expected: undefined, fit: undefined, unfit: undefined });
       changed++;
@@ -23,7 +27,7 @@ export const strip = internalMutation({
     for (const draft of await ctx.db.query("drafts").take(2000)) {
       const { kind: _, ...ready } = draft.ready ?? { three: [] };
       const three = ready.three.map((t) => ("mine" in t ? { mine: t.mine, ...(t.swaps ? { swaps: t.swaps } : {}) } : t));
-      await ctx.db.patch("drafts", draft._id, { seen: undefined, said: undefined, ...(draft.ready ? { ready: { ...draft.ready, kind: undefined, three } } : {}) });
+      await ctx.db.patch("drafts", draft._id, { seen: undefined, said: undefined, ...(draft.ready ? { ready: { ...draft.ready, kind: undefined, hiding: undefined, three } } : {}) });
       changed++;
     }
     return changed;

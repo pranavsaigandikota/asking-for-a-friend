@@ -86,10 +86,12 @@ export function Ask({ slug }: { slug: string }) {
   };
   const { next } = draft;
   if (next !== null) return <OneMore text={draft.three[next]!} onSend={(text, voice) => send(next, text, voice)} />;
-  if (draft.helped) return <Helped post={draft.helped} onPost={onPost} />;
+  // Theirs is written while they answer. It's nearly always there by now.
+  if (draft.helped) return draft.own === "working" ? <Coming /> : <Helped post={draft.helped} onPost={onPost} />;
+  const { choose } = draft;
   return (
     <main className="page narrow">
-      <Pick three={draft.three} onSend={send} onSkip={onPost} />
+      <Pick three={choose.map((i) => draft.three[i]!)} onSend={(i, text, voice) => send(choose[i]!, text, voice)} onSkip={onPost} />
     </main>
   );
 }
@@ -167,6 +169,17 @@ function OneMore({ text, onSend }: { text: string; onSend: (text: string, voice:
         </div>
       </div>
       <AnswerBox onSend={onSend} />
+    </main>
+  );
+}
+
+/** They answered faster than the next one could be found. */
+function Coming() {
+  return (
+    <main className="page narrow center" aria-live="polite">
+      <Liquid state="working" />
+      <h1>Your answer was sent.</h1>
+      <p className="quiet">One more is on its way.</p>
     </main>
   );
 }
@@ -250,7 +263,7 @@ function useVoice(takes: Take[]) {
 
 const TURN_MS = 1100;
 /** Their own problem with what they just said to do about it. It starts as the disguise they answered and turns into theirs. */
-export function Mirror({ problem, disguise, advice, yours, note, swaps = [], same = false, voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; /** The app checked that the disguise asks for the same decision. */ same?: boolean; voice?: Take[] }) {
+export function Mirror({ problem, disguise, advice, yours, note, swaps = [], same = false, picked = false, voice = [] }: { problem: string; disguise: string; advice: string; yours?: string | null; note?: string; swaps?: { theirs: string; became: string }[]; /** The app checked that the disguise asks for the same decision. */ same?: boolean; /** It's a letter written ahead of time, so AI hid nothing. */ picked?: boolean; voice?: Take[] }) {
   const [own, setOwn] = useState(false);
   const { heard, toggle } = useVoice(voice);
   const words = voice.flatMap((take) => take.words);
@@ -266,7 +279,7 @@ export function Mirror({ problem, disguise, advice, yours, note, swaps = [], sam
           <span className="pool c-tide f-lava words">{disguise}</span>
           <span className="pool c-honey f-lava words">{problem}</span>
         </button>
-        <p className="quiet">{own ? "Tap it to see how AI hid it." : "Tap it to see yours."}</p>
+        <p className="quiet">{!own ? "Tap it to see yours." : picked ? "Tap it to see the one you answered." : "Tap it to see how AI hid it."}</p>
       </section>
       <section>
         <h2>{own ? "What you told yourself" : "What you told them"}</h2>
@@ -358,12 +371,12 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
   const all = reveal.mine.length === draft.three.length;
   return (
     <main className="page narrow">
-      <h1>{!all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
+      <h1>{reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        {reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we wrote for problems like yours, and checked that the same advice fits. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours

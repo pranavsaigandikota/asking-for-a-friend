@@ -1,9 +1,10 @@
 import { again } from "../shared/again";
-import { adviceTask, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
+import { adviceTask, stands, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
 import { readingKey, readingQuery, trustedLinks } from "../shared/reading";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
+import { BACKUPS, closestBackups } from "../shared/backups";
 import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode, sharesPerson } from "../shared/disguise";
 import { fits, FIX, flipped, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
@@ -184,7 +185,8 @@ describe("hiding a problem in another life", () => {
   });
   test("a score has to come back for every post", () => {
     const { read } = adviceTask("x", ["a", "b"]);
-    expect(read({ posts: [{ score: 5 }, { score: 2 }] })).toEqual([5, 2]);
+    expect(read({ posts: [{ score: 5, keeps_hard: true, same_event: false }, { score: 5, keeps_hard: false, same_event: true }] })).toEqual([{ score: 5, keeps: true, event: false }, { score: 5, keeps: false, event: true }]);
+    expect([{ score: 4, keeps: true, event: false }, { score: 3, keeps: true, event: false }, { score: 5, keeps: false, event: false }, { score: 5, keeps: true, event: true }].map(stands)).toEqual([true, false, false, false]);
     expect(read({ posts: [{ score: 5 }] })).toBeNull();
   });
   test("whoever did it stays whoever did it", () => {
@@ -229,7 +231,32 @@ describe("hiding a problem in another life", () => {
     expect(isWorn("I run the community garden plot with a friend")).toBe(true);
     expect(isWorn("My neighbor sits in his garden all day")).toBe(false);
   });
-  test("the parts of life never repeat", () => expect(new Set(setsOfLives().flat()).size).toBe(12));
+  test("the parts of life never repeat, one for each post, and the last few are left out", () => {
+    const sets = setsOfLives();
+    expect(sets.map((set) => set.length)).toEqual([2, 2, 2]);
+    expect(new Set(sets.flat()).size).toBe(6);
+    const used = setsOfLives().flat();
+    for (let i = 0; i < 20; i++) expect(setsOfLives(used).flat().some((life) => used.includes(life))).toBe(false);
+  });
+  test("worn endings are turned down", () => {
+    for (const worn of ["Should I say something or just leave?", "I don't want to ruin the vibe.", "Do I bring it up or just let it go?", "I'd rather keep the peace."]) expect(isWorn(worn)).toBe(true);
+    expect(isWorn("Do I tell him, or wait until after the game?")).toBe(false);
+  });
+  test("the letters written ahead of time are all different, the right length, and give nothing worn", () => {
+    expect(BACKUPS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(BACKUPS.map((b) => b.text)).size).toBe(BACKUPS.length);
+    for (const b of BACKUPS) {
+      expect(giveaways("x", b.text, [], { phrase: true, numbers: true, min: 15, max: 75 })).toEqual([]);
+      expect([isWorn(b.text), hasName(b.text), !!findDanger(b.text), hasContact(b.text)]).toEqual([false, false, false, false]);
+    }
+  });
+  test("the closest letters ask for the same thing and are never about the same thing", () => {
+    const theirs: Kind = { about: ["roommate", "food"], choice: "confront", want: "stop", side: "them", real: true, tried: true, hard: [], size: "small" };
+    const close = closestBackups(theirs);
+    expect(close.length).toBeGreaterThan(2);
+    expect(close[0]).toMatchObject({ choice: "confront", want: "stop", side: "them" });
+    expect(close.some((b) => b.about.includes("food") || b.about.includes("roommate"))).toBe(false);
+  });
 });
 
 describe("tricks", () => {

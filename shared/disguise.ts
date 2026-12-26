@@ -160,7 +160,9 @@ export const addsOptions = (before: string, after: string) => OPTIONS.test(after
 /** And someone who did name two needs both in the post, or their advice only answers half. */
 export const dropsOptions = (before: string, after: string) => OPTIONS.test(before) && !/\bor\b/i.test(after);
 /** The AI puts everything in one of these when it can. After the third one nobody believes it's a real person. */
-export const isWorn = (text: string) => /\b(community garden|garden (plot|club|group|committee|project)|pottery|irrigation)/i.test(text);
+export const isWorn = (text: string) => /\b(community garden|garden (plot|club|group|committee|project)|pottery|irrigation)/i.test(text) || STOCK.test(text);
+/** The same few endings on every post. Seen twice, they stop sounding like a person. */
+const STOCK = /\b(or just\b|just let it go|let it slide|ruin(ing)? (the|our|a good) (vibe|mood)|good vibe|keep the peace|cause (any )?drama|mak(e|ing) a scene|team player)/i;
 
 /** What's left without tags, comments and code. The disguises are written from this, so nothing hidden in there can steer them. */
 export const withoutCode = (text: string) => text.replace(/<!--[\s\S]*?(-->|$)|<[^<>]*>|\{[^{}]*\}|```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim() || text;
