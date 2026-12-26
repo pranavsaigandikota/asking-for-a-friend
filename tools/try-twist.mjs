@@ -51,6 +51,8 @@ async function walk(one) {
   }
   const hidden = since();
   const oneMore = after.next !== null;
+  // Read before the answer goes in, because that's when the page has to say a letter was made up.
+  const labeled = after.written;
   if (oneMore) after = await say(after.next);
   // Their advice for their own problem and the list of what AI changed come a moment after the reveal, in any order. There's
   // not always something to reword, so that one isn't waited for as long.
@@ -60,7 +62,7 @@ async function walk(one) {
   }
   await app.mutation("drafts:forget", { slug, secret });
   const { reveal } = after;
-  return { problem: text, seconds, hidden, went: !reveal ? "no reveal" : reveal.backup ? "backup" : "reveal", oneMore, shown: reveal ? after.three[reveal.index] : null, swaps: reveal?.swaps ?? [], advice, yours: reveal?.yours ?? null, others };
+  return { problem: text, seconds, hidden, went: !reveal ? "no reveal" : reveal.backup ? "backup" : "reveal", oneMore, labeled, shown: reveal ? after.three[reveal.index] : null, swaps: reveal?.swaps ?? [], advice, yours: reveal?.yours ?? null, others };
 }
 
 const problems = JSON.parse(readFileSync(from, "utf8"));
