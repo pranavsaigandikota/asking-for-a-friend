@@ -241,7 +241,7 @@ I tuned the search on the 42, so trust the 20 more. With only 35 questions it's 
 
 ## Does talking work
 
-A computer voice was played into the microphone to answer a disguise. Every word came through, and all 21 lit up in time with the sound when it played back. It hasn't been tried with a real person's voice yet.
+A computer voice was played into the microphone to answer a disguise. Every word came through, and all 21 lit up in time with the sound when it played back. On 26 December I talked into it myself on the live site, and it worked well.
 
 This test found a real bug. The first two seconds of talking were lost while the line to AssemblyAI opened. Now the page keeps them and sends them once it's open.
 

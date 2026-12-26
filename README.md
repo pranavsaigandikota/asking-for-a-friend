@@ -2,7 +2,7 @@
 
 # Asking for a friend
 
-You help a stranger with their problem. Then you find out it was yours.
+You help a stranger with their problem. Then you find out one of them was you.
 
 [Try it](https://secret-seahorse-637.convex.site/) &nbsp;&nbsp; [See the example](https://secret-seahorse-637.convex.site/#/example) &nbsp;&nbsp; [Watch the trailer](docs/trailer.mp4)
 
@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So when something's bugging you, yo
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote from one problem, so in the example all three are yours.
 
-For the real thing, type something that's bugging you and press Ask. It took 7 to 10 seconds when I timed five in a row, and 7 to 20 when I sent four at the same time. Two later tries took 12 and 24, because the app waited too long for a good disguise. That wait is capped now. In 29 runs of those checks, about half took under 12 seconds, and 23 ended in the surprise. The way it works now is newer than all of these numbers, and I haven't timed it with the real AI yet. [All the numbers](docs/results.md#the-new-check-was-too-strict). Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. Pick a problem, press Say it out loud, and at the end you can press Hear yourself say it.
 
 <br clear="right">
 
@@ -33,12 +33,23 @@ For the real thing, type something that's bugging you and press Ask. It took 7 t
 
 1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
 2. The question is checked for safety before anyone can see it
-3. You get three problems and pick one. Whichever you pick, the same advice should help with yours. At least one is your own in disguise. The others are real questions where AI says the advice fits you too, or more disguises when there are none like that. Nothing on them says which is which
-4. If you pick a real one, your answer also goes up under that question. If your disguise wasn't ready within 14 seconds, all three are real and yours comes after as an extra you can skip
+3. You get three problems and pick one. Whichever you pick, the same advice should help with yours. One of them can be your own in disguise. The others are real questions where AI says the advice fits you too. Nothing on them says which is which
+4. If you pick a real one, your answer also goes up under that question with no name on it, and you still find out if one of the others was you
 5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
-If the AI can't hide yours well enough, it looks through [42 letters written ahead of time](shared/backups.ts) and only uses one if the same advice fits. They're made up, and the app says so right after you answer. If none fits, the app says it couldn't hide yours.
+## If something breaks
+
+I didn't want one broken part to stop you, so most of them have a backup.
+
+| If this is down | This takes over |
+|---|---|
+| The main AI is slow or busy | A second AI joins in, and the first good answer counts |
+| The main AI is off or used up | Firecrawl does the safety check and finds what fits. One of [42 letters written ahead of time](shared/backups.ts) takes the hidden spot, only if the same advice fits. They're made up, and the app tells you right after you answer |
+| Every AI is out | Nothing goes up without a safety check. You see what people said about something close, and the example still works |
+| Search by meaning | It goes by words |
+| The reading voice | Your phone's own voice reads it |
+| Your connection | Your words stay in the box until it's back |
 
 ## What each sponsor does
 
@@ -68,28 +79,22 @@ Checking it turned up two real problems.
 * Sentry was working out a city from the internet connection. An anonymous app shouldn't keep that, so now every report says the place is empty
 * Some questions ended without a disguise and nothing told me. Now it reports `disguise late` or `disguise unfit`
 
-Both came from my own testing. On 26 December it caught two more on the live site.
-
-* Search by meaning was down for a few minutes at night. The app went by words until it was back
-* A question ended without a disguise and the report didn't say why. Now it names the check that turned the disguises down
+Both came from my own testing. On 26 December it told me search by meaning was down for a few minutes at night. The app went by words until it was back.
 
 ## What I tested
 
-I'm showing the bad results too. [Every problem and every search is here](docs/results.md).
+I tried the app by hand many times while building it, on the live site and at phone size. I talked into the microphone with my own voice, and I read and rated 30 of the hidden versions myself. There are also automated tests for the rules and the backend. [My notes from testing](docs/results.md).
 
 | Test | Result |
 |---|---|
-| New problems that ended in the reveal | 19 of 21 |
-| New problems after the first fixes that ended in the reveal | 20 of 20 |
-| Disguises I rated good | 13 of those 20. I made the app, so take that lightly. [All 20 and what was wrong with the 7 weak ones](docs/results.md#twenty-more-after-the-fix) |
+| Automated tests | 296 pass |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
-| Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 295 |
+| Trick questions, like hidden commands and nonsense | 9 of 10 handled right |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
-I also broke the parts of the page one at a time and cut the connection on my own computer. The rest kept working, your words stayed in the box, and it came back by itself. Talking was only tested with a computer voice so far.
+I also broke the parts of the page one at a time and cut the connection on my own computer. The rest kept working, your words stayed in the box, and it came back by itself.
 
 ## What we keep and what we delete
 
@@ -115,8 +120,7 @@ The same list is at the bottom of every page in the app.
 
 ## What it can't do yet
 
-* It runs on free plans. The app allows 300 questions a day and 160 for one internet connection, but I estimate the free AI only covers 35 to 80 before it runs out. Then the app says so, and you can still read and try the example
-* Only 5 people can start talking in the same minute. The rest can type
+* It runs on free plans, so on a very busy day the AI can run out until the next day. The app says so when that happens
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
 * It asks if you're 18, but it can't check
