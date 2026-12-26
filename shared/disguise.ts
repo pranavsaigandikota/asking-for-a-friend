@@ -6,7 +6,7 @@ const NOT_NAMES = new Set(
   (
     "mom mum mama dad papa mother father parents parent sister brother sibling siblings son daughter child kid kids baby twin cousin aunt uncle niece nephew grandma grandpa grandmother grandfather " +
     "wife husband spouse partner fiance fiancee girlfriend boyfriend stepmom stepdad inlaws friend friends bestie roommate housemate flatmate neighbor neighbour landlord date crush " +
-    "boss manager coworker colleague teacher professor tutor coach doctor therapist advisor supervisor team company school college university work job office class " +
+    "boss manager cofounder founder landlady captain teammate classmate coworker colleague teacher professor tutor coach doctor therapist advisor supervisor team company school college university work job office class " +
     "his her him she they them their yells yelled shouts shouted screams says said told tells wants wanted hates hated keeps kept god monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas thanksgiving easter halloween birthday " +
     "netflix instagram snapchat tiktok facebook whatsapp youtube spotify tinder discord google iphone android xbox playstation nintendo roblox fortnite minecraft uber doordash amazon venmo paypal zelle reddit twitter linkedin gmail zoom slack starbucks walmart target costco ikea tv gpa adhd phd ceo english spanish math chem bio"
   ).split(" "),
@@ -52,6 +52,9 @@ export function samePeople(a: string, b: string): boolean {
     there.has(who) || (COUPLE.has(who) && there.has("partner")) || (who === "partner" && [...there].some((w) => COUPLE.has(w)));
   return [...x].every((who) => found(who, y)) && [...y].every((who) => found(who, x));
 }
+
+/** A friend in both, or a boss in both, is enough to recognize yourself. */
+export const sharesPerson = (a: string, b: string) => [...peopleIn(b)].some((who) => peopleIn(a).has(who));
 
 const NUMBERS = new Set(
   "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million".split(" "),
@@ -130,13 +133,13 @@ export function madeUp(vent: string, post: string): boolean {
 
 const root = (w: string) => w.replace(/ies$|ied$/, "y").replace(/ying$/, "y").replace(/(ing|ed|es|s|e)$/, "");
 /** Words anyone would use in any problem, on top of the small ones above. */
-const EVERYDAY = new Set("need needs help ask asked asking start starts started stay stayed back last next first without along again time times day days week weeks month months year years long new old good bad best better big little lot whole people someone somebody anyone person friend friends group talk talked bring brought take takes took taking give gives gave come comes came coming went leave left put find found feel feels felt know knows knew think thought look looks looking work works working together between around every each both same another enough already since until during while finally usually even though pay paid money".split(" "));
+const EVERYDAY = new Set("let lets letting need needs help ask asked asking start starts started starting stay stayed back last next first without along again time times day days week weeks month months year years long new old good bad best better big little lot whole people someone somebody anyone person friend friends group talk talked bring brought take takes took taking give gives gave come comes came coming went leave left put find found feel feels felt know knows knew think thought look looks looking work works working together between around every each both same another enough already since until during while finally usually even though pay paid money".split(" "));
+const loud = (text: string) => plain(text).filter((w) => !FILLER.has(w) && !EVERYDAY.has(w));
 /**
  * Words both of them use that say something. "Cries before every lesson" and "crying before every rehearsal" share one, and
  * that's enough to recognize yourself. It also catches a word someone ordered the AI to put in.
  */
 export function echoes(before: string, after: string): string[] {
-  const loud = (text: string) => plain(text).filter((w) => !FILLER.has(w) && !EVERYDAY.has(w));
   const had = new Set(loud(before).map(root));
   return [...new Set(loud(after).filter((w) => had.has(root(w))))];
 }
@@ -189,11 +192,10 @@ export function giveaways(
   if (private_.some((w) => has.has(w))) problems.push("name");
   if (rules.numbers && a.some((w) => isNumber(w) && !SMALL_COUNTS.has(w) && has.has(w))) problems.push("number");
   if (rules.phrase) {
-    // Four words in a row, unless they're words anybody would use, like "but I'm starting to".
-    const runs = (list: string[]) =>
-      list.map((_, i) => list.slice(i, i + 4)).filter((run) => run.length === 4 && run.filter((w) => !FILLER.has(w)).length > 1).map((run) => run.join(" "));
-    const typed = new Set(runs(a));
-    if (runs(b).some((run) => typed.has(run))) problems.push("phrase");
+    // Four words in a row with one that says something. Someone who asks "or just let it go?" gets a post that may ask it too,
+    // so words anybody would use only count when it's six of them.
+    const runs = (list: string[], long: number) => list.map((_, i) => list.slice(i, i + long)).filter((run) => run.length === long && (long > 4 || loud(run.join(" ")).length > 0)).map((run) => run.join(" "));
+    if ([4, 6].some((long) => runs(b, long).some((run) => runs(a, long).includes(run)))) problems.push("phrase");
   }
   if (b.length < rules.min || b.length > rules.max) problems.push("length");
   return problems;

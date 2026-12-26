@@ -1,11 +1,11 @@
 import { again } from "../shared/again";
-import { disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
+import { adviceTask, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
 import { readingKey, readingQuery, trustedLinks } from "../shared/reading";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import starters from "../starters/starters.json";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
-import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
-import { fits, FIX, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
+import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode, sharesPerson } from "../shared/disguise";
+import { fits, FIX, flipped, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
 import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
@@ -172,6 +172,21 @@ describe("hiding a problem in another life", () => {
     expect(fits(trip, { ...trip, about: [], want: "stop" })).toBe(false);
     expect(fits(trip, { ...trip, about: [], choice: "truth" })).toBe(false);
   });
+  test("a post with the same kind of person in it gives them away, and wide labels alone don't", () => {
+    expect(sharesPerson("My friend jokes about my weight", "Two friends of mine keep teasing me")).toBe(true);
+    expect(sharesPerson("My friend jokes about my weight", "My teammate makes sharp comments")).toBe(false);
+    expect(hides({ ...gift, about: ["friendship"] }, { ...gift, about: ["friendship"] })).toBe(true);
+  });
+  test("only a clear change of who did it counts as another side", () => {
+    expect(flipped({ ...gift, side: "me" }, { ...gift, side: "them" })).toBe(true);
+    expect(flipped({ ...gift, side: "kind" }, { ...gift, side: "them" })).toBe(true);
+    expect(flipped({ ...gift, side: "them" }, { ...gift, side: "nobody" })).toBe(false);
+  });
+  test("a score has to come back for every post", () => {
+    const { read } = adviceTask("x", ["a", "b"]);
+    expect(read({ posts: [{ score: 5 }, { score: 2 }] })).toEqual([5, 2]);
+    expect(read({ posts: [{ score: 5 }] })).toBeNull();
+  });
   test("whoever did it stays whoever did it", () => {
     const broke: Kind = { about: ["neighbor"], choice: "truth", want: "own_up", side: "me", real: true, tried: false, hard: [], size: "medium" };
     expect(fits(broke, { ...broke, about: [] })).toBe(true);
@@ -189,6 +204,13 @@ describe("hiding a problem in another life", () => {
     // Someone who tried nothing can still get a post where the writer did.
     expect(lost({ ...dog, tried: false, hard: [] }, made)).toBeNull();
     for (const part of PARTS) expect(FIX[part](dog)).toMatch(/^It /);
+  });
+  test("the choice they named can come back in everyday words, and their own story can't", () => {
+    const rules = { phrase: true, numbers: true, min: 5, max: 75 };
+    const typed = "My manager gave away my project. Do I bring it up or just let it go?";
+    expect(giveaways(typed, "The director picked someone new for the lead. Do I say something or just let it go?", [], rules)).toEqual([]);
+    expect(giveaways(typed, "The director gave away my project too and nobody said a word about it.", [], rules)).toContain("phrase");
+    expect(shortenNames("My cofounder wants to quit", ["cofounder"])).toBe("My cofounder wants to quit");
   });
   test("someone who named two ways out needs both of them in the post", () => {
     const asked = "My roommate keeps eating my food. Should I bring it up again or just buy a mini fridge?";
@@ -481,6 +503,7 @@ describe("worth reading", () => {
       { url: "https://www.helpguide.org/a", title: "Setting healthy boundaries", site: "helpguide.org" },
       { url: "https://greatergood.berkeley.edu/c", title: "How to say a hard thing kindly", site: "greatergood.berkeley.edu" },
     ]);
+    expect(trustedLinks([{ url: "https://www.helpguide.org/mental-health/addiction/helping", title: "Helping someone you love" }, { url: "https://psycnet.apa.org/record/1", title: "Mispredicting the truth" }])).toEqual([]);
     expect(trustedLinks(null)).toEqual([]);
     expect(trustedLinks({ web: [] })).toEqual([]);
   });
@@ -491,6 +514,9 @@ describe("their own advice, said again", () => {
   const whole = { parts: [{ said: "Say it once", now: "Tell him once" }, { said: "then let it go", now: "then drop it" }], yours: "Tell him once, then drop it.", picks: "none_named", again: false, fits: true };
   test("it's shown when every part made it across", () => expect(read("My roommate eats my food.", whole)).toBe("Tell him once, then drop it."));
   test("a part that got lost means they only see their own words", () => expect(read("My roommate eats my food.", { ...whole, parts: [whole.parts[0], { said: "then let it go", now: "" }] })).toBe(""));
+  test("stopping, or one last time, isn't doing it again", () => {
+    for (const yours of ["Stop asking your roommate.", "Tell your roommate one last time."]) expect(read("My roommate eats my food.", { ...whole, yours, again: true })).toBe(yours);
+  });
   test("it never tells them to do what already didn't help", () => expect(read("My roommate eats my food.", { ...whole, again: true })).toBe(""));
   test("someone who asked this or that gets one of them", () => {
     const asked = "My roommate eats my food. Should I bring it up again or buy a mini fridge?";

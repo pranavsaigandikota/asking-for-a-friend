@@ -122,8 +122,12 @@ export const FIX: Record<Part, (theirs: Kind) => string> = {
 /** A real post that is like theirs: the same decision, about something they have in common. "Anything else" can't promise that. */
 export const isLike = (a: Kind, b: Kind) => a.choice === b.choice && a.choice !== "other" && a.about.some((x) => b.about.includes(x));
 export const fits = (theirs: Kind, made: Kind) => lost(theirs, made) === null;
+/** Too wide to give anyone away. The AI calls half of all problems one of these, and `echoes` still catches the same words. */
+const WIDE: About[] = ["friendship", "privacy", "career"];
 /** Nothing in it would remind them of their own problem. */
-export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x));
+export const hides = (theirs: Kind, made: Kind) => made.real && !made.about.some((x) => theirs.about.includes(x) && !WIDE.includes(x));
+/** Someone who did it needs other advice than someone it was done to. The other sides are too close to call. */
+export const flipped = (theirs: Kind, made: Kind) => (theirs.side === "me" && made.side === "them") || (theirs.side === "them" && made.side === "me") || (theirs.side === "kind" && made.side === "them");
 
 const LIVES = ["an office", "a shop or cafe job", "a sports team", "neighbors", "a band", "a group project at school", "a school club or play", "relatives", "a trip with friends", "a game night with friends", "a group chat", "roommates"];
 /** Parts of life to set disguises in, in three sets that share none. Mixed every time, so the made up ones don't start to look alike. */

@@ -36,7 +36,7 @@ const YOURS = "Tell your friend once, clearly and kindly";
 const said = (yours: string, more: object = {}) => ({ parts: [{ said: "Say it once, clearly and kindly", now: yours }], yours, picks: "none_named", again: false, fits: true, ...more });
 
 /** What the pretend AI says. Tests change one part at a time. */
-let ai: { check: object; disguise: object; swaps: object; yours: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; summary: object; vent: object; true: object; star: object; down: boolean; /** The free AI has nothing left for today. */ spent: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
+let ai: { check: object; disguise: object; swaps: object; yours: object; reword: object; kept: object; name: object; answer: object; kinds: (texts: string[]) => object[]; /** How good advice for a made up post is for them, 1 to 5. */ score: (post: string) => number; summary: object; vent: object; true: object; star: object; down: boolean; /** The free AI has nothing left for today. */ spent: boolean; similar: number; /** How long writing disguises takes, in ms. */ slow: number };
 let asked: { name: string; data: string }[];
 
 /** Every text is as close to the question as `similar` says, and points somewhere of its own. */
@@ -60,6 +60,7 @@ beforeEach(() => {
     yours: said(YOURS),
     // Every real post asks for the same decision, and so does every disguise.
     kinds: (texts) => texts.map((t) => ({ about: MADE.includes(t) ? [] : ["money"], choice: "confront", want: "stop", side: "them", real: true })),
+    score: () => 5,
     reword: { reworded: REWORDED },
     kept: { changed: [], same_people: true, same_events: true, same_question: true, nothing_added: true },
     name: { kind: "nickname" },
@@ -84,6 +85,7 @@ beforeEach(() => {
     asked.push({ name, data: body.messages[1].content });
     const says = (): object => {
       if (name === ("kinds" as string)) return { kinds: ai.kinds(JSON.parse(body.messages[1].content).texts) };
+      if (name === ("advice" as string)) return { posts: (JSON.parse(body.messages[1].content).posts as string[]).map((p) => ({ advice: "x", moved: "x", flipped: false, kindness: false, score: ai.score(p) })) };
       const { posts } = ai.disguise as { posts?: string[] };
       if (name !== ("disguise" as string) || !posts) return ai[name];
       // Two for each set, and all of them after two sets.
@@ -263,14 +265,15 @@ describe("asking", () => {
   });
 
   test.each([
-    // None of them asks for the same decision, so none is used, however long it takes. The AI is asked once more first.
-    ["ones that don't fit never will do", [3_000, 3_000, 3_000, 3_000, 3_000], "truth", "manners", 9, 0],
+    // None of them asks for the same decision, so none is used, however long it takes. The AI is asked twice more first.
+    ["ones that don't fit never will do", [3_000, 3_000, 3_000, 3_000, 3_000, 3_000, 3_000], "truth", "manners", 12, 0],
     // Two real posts are like theirs, so one disguise fills the last place.
     ["real posts count too", [2_000, 14_000, 14_000], "confront", "confront", 4, 1],
   ] as const)("nobody waits for the slowest set: %s", async (_, slow, made, real, seconds, disguises) => {
     const t = app();
     await seed(t);
     ai.kinds = (texts) => texts.map((x) => ({ about: MADE.includes(x) ? [] : ["money"], choice: MADE.includes(x) ? made : x === ASKED ? "confront" : real, want: "stop", side: "them", real: true }));
+    if (!disguises) ai.score = () => 2;
     const pretend = globalThis.fetch;
     let sets = 0;
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
@@ -286,8 +289,8 @@ describe("asking", () => {
     await settle(t);
   });
 
-  test("a slow AI gets 14 seconds, and after that they go on without the twist", async () => {
-    for (const [slow, disguises] of [[11_000, 1], [20_000, 0]] as const) {
+  test("a slow AI gets 18 seconds, and after that they go on without the twist", async () => {
+    for (const [slow, disguises] of [[16_000, 1], [20_000, 0]] as const) {
       const t = app();
       await seed(t);
       ai.slow = slow;
@@ -363,11 +366,9 @@ describe("asking", () => {
     ai.kinds = (texts) => before(texts).map((k, i) => ({ ...k, ...change(texts[i]!) }));
   };
   test.each([
-    ["asks for another decision", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { choice: "pick" } : {}))())],
-    ["needs other advice", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { want: "pay_less" } : {}))())],
+    ["needs other advice", () => ((ai.disguise = wrote(DISGUISE, SECOND)), (ai.score = (p) => (p === DISGUISE ? 3 : 4)))],
     ["repeats a word that stands out", () => ((ai.disguise = wrote(`${DISGUISE} It's like borrowing.`, SECOND)), sorted((t) => (t.endsWith("borrowing.") ? { about: [] } : {}))())],
     ["puts them on the other side", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { side: "me" } : {}))())],
-    ["makes up two choices", () => ((ai.disguise = wrote(`${DISGUISE} Do I tell her or just leave it?`, SECOND)), sorted((t) => (t.endsWith("leave it?") ? { about: [] } : {}))())],
     ["is one more community garden", () => ((ai.disguise = wrote("The community garden runs out of tools because one person never brings any back.", SECOND)), sorted((t) => (t.startsWith("The community") ? { about: [] } : {}))())],
     ["is about the same thing", sorted((t) => (t === DISGUISE ? { about: ["money"] } : {}))],
     ["makes no sense", sorted((t) => (t === DISGUISE ? { real: false } : {}))],
@@ -1618,7 +1619,7 @@ describe("when the first AI is slow", () => {
 });
 
 describe("only disguises that kept everything", () => {
-  test("when none fits, the AI writes once more and is told what was wrong", async () => {
+  test("when none fits, the AI writes again and is told what was wrong", async () => {
     const t = app();
     await seed(t);
     // The first ones put them on the other side. The ones written after that are fine.
@@ -1640,15 +1641,15 @@ describe("only disguises that kept everything", () => {
     expect(written[0].keep).toContain("how much is at stake: money that matters, trust, or a friendship");
   });
 
-  test("and when the second try is no better, they get three real ones and no reveal", async () => {
+  test("and when two more tries are no better, they get three real ones and no reveal", async () => {
     const t = app();
     await seed(t);
-    ai.kinds = (texts) => texts.map((x) => ({ about: MADE.includes(x) ? [] : ["money"], choice: "confront", want: "stop", side: "them", real: true, size: MADE.includes(x) ? "big" : "small" }));
+    ai.score = () => 3;
     const told = listenIn();
     await ask(t);
     const { three } = (await draft(t))!;
     expect(three.filter((x) => x.startsWith("Starter"))).toHaveLength(3);
-    expect(asked.filter((a) => a.name === "disguise")).toHaveLength(5);
+    expect(asked.filter((a) => a.name === "disguise")).toHaveLength(7);
     expect(told).toEqual(["disguise_unfit"]);
   });
 

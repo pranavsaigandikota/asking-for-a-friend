@@ -37,6 +37,10 @@ export const readingQuery = (choice: Choice, want: Want) => `${CHOICE_WORDS[choi
 export const readingKey = (choice: Choice, want: Want) => `${choice} ${want}`;
 
 export type Link = { url: string; title: string; site: string };
+/** The sites are about health, so a search for "asking someone to stop" finds pages on addiction. Nobody asked about that. */
+const HEAVY = /addict|alcohol|drink|drug|substance|suicid|self-harm|abus|violen|disorder|depress|dementia|cancer|gambl|eating|grief/i;
+/** Papers behind a paywall aren't worth reading for anyone here. */
+const PAPERS = "psycnet.apa.org";
 /** Keeps only links to the trusted sites, with a plain title. Anything else in the answer is thrown away. */
 export function trustedLinks(results: unknown, most = 2): Link[] {
   const out: Link[] = [];
@@ -49,7 +53,7 @@ export function trustedLinks(results: unknown, most = 2): Link[] {
       continue;
     }
     const site = TRUSTED.find((t) => at.hostname === t || at.hostname.endsWith(`.${t}`));
-    if (at.protocol !== "https:" || !site || title.length < 8 || title.length > 140 || /[<>]/.test(title) || out.some((l) => l.url === at.href)) continue;
+    if (at.protocol !== "https:" || !site || title.length < 8 || title.length > 140 || /[<>]/.test(title) || HEAVY.test(`${title} ${at.pathname}`) || at.hostname === PAPERS || out.some((l) => l.url === at.href)) continue;
     out.push({ url: at.href, title, site });
     if (out.length === most) break;
   }

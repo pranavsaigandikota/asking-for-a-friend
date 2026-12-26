@@ -1,13 +1,13 @@
 import { v } from "convex/values";
 import { ask, AiError, unchecked } from "../shared/ai";
 import { closeOnes } from "../shared/closeness";
-import { addsOptions, dropsOptions, echoes, giveaways, hasName, isMash, isTheirAdvice, isWorn, sameNumbers, samePeople, shortenNames, withoutCode } from "../shared/disguise";
-import { FIX, hides, isLike, lost, setsOfLives, type Kind, type Part } from "../shared/kinds";
+import { addsOptions, dropsOptions, echoes, giveaways, hasName, isMash, isTheirAdvice, isWorn, sameNumbers, samePeople, sharesPerson, shortenNames, withoutCode } from "../shared/disguise";
+import { FIX, flipped, hides, isLike, lost, setsOfLives, type Kind, type Part } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
 import { findDanger, hasContact, isCruel, isMature, type Danger } from "../shared/safety";
-import { checkTask, disguiseTask, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, yoursTask, type Swap } from "../shared/tasks";
+import { adviceTask, checkTask, disguiseTask, GOOD_ADVICE, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, yoursTask, type Swap } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -267,10 +267,12 @@ export const read = internalQuery({
 });
 
 const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
-/** They are waiting. After this it goes ahead without a disguise, and says so. */
-const DISGUISE_MS = 14_000;
+/** They are waiting. This long after they asked it goes ahead without a disguise, and says so. */
+const DISGUISE_MS = 18_000;
 /** When some came back and none was good enough, the AI writes again now and doesn't wait for the slow ones. */
 const FIRST_MS = 6_000;
+/** How often it may write again with what was wrong. The time runs out first when the AI is slow. */
+const REWRITES = 2;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s) && !isCruel(s);
 
 /** One safety check, and the words stay theirs. Then up to two posts with the same decision to make, and their own problem in other lives for the rest. */
@@ -278,6 +280,7 @@ export const work = internalAction({
   args: { id: v.id("drafts") },
   returns: v.null(),
   handler: async (ctx, { id }): Promise<null> => {
+    const until = Date.now() + DISGUISE_MS;
     const draft = await ctx.runQuery(internal.drafts.read, { id });
     if (!draft || draft.step !== "working") return null;
     // What kind of problem it is doesn't depend on the safety check, so both run at once and nobody waits for the second.
@@ -293,7 +296,7 @@ export const work = internalAction({
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { three, closest, kind, missing, against } = await pickThree(draft.text, text, names, found, byMeaning, sorting, new Set<string>(draft.seen));
+      const { three, closest, kind, missing, against } = await pickThree(draft.text, text, names, found, byMeaning, sorting, new Set<string>(draft.seen), until);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -324,15 +327,16 @@ const count = (text: string) => words(text).length;
  * part of their problem. Real posts they haven't just seen fill the other places, because one they saw a minute ago would
  * point straight at the new one. Without a disguise it's three real ones, and the page says so.
  */
-async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>, seen: ReadonlySet<string>): Promise<{ three: Three; closest: Id<"posts"> | undefined; kind?: Kind; missing?: AiError | Why; against?: Against }> {
+async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>, seen: ReadonlySet<string>, until: number): Promise<{ three: Three; closest: Id<"posts"> | undefined; kind?: Kind; missing?: AiError | Why; against?: Against }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   const unseen = found.filter((c) => !seen.has(c.id));
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
   const made: Made = { like: near, mine: new Set(), against: [] };
   let done = false;
   const making = disguised(typed, text, names, near, sorting, made, Math.max(1, 3 - unseen.length)).finally(() => (done = true));
-  await Promise.race([making, wait(DISGUISE_MS)]);
-  const mine = [...made.mine];
+  await Promise.race([making, wait(until - Date.now())]);
+  // One that gives them two options they never named comes last.
+  const mine = [...made.mine].toSorted((a, b) => Number(addsOptions(typed, a)) - Number(addsOptions(typed, b)));
   const now = Date.now();
   const pick = (from: Found[], count: number) =>
     pickSimilar(from.map((c) => ({ id: c.id, similarity: c.score, answers: c.answers, ageDays: (now - c.at) / 86_400_000 })), count) as Id<"posts">[];
@@ -433,12 +437,17 @@ const WRONG: Record<Exclude<Against, Part>, string> = {
   about: "It was about the same thing as theirs. Nothing from never_about can be in a post.",
   worn: "It was set in a community garden or a pottery class again.",
   echo: "It used words that stand out from their problem. Use other words for everything.",
-  adds: "It gave the writer two options they never named. Say what happened, or end with one open question.",
   drops: "It left out the two options they named. Every post names two options that match theirs.",
 };
 /** Why a made up post can't stand in for theirs, or null when it can. */
-const wrongWith = (typed: string, post: string, theirs: Kind, kind: Kind): Against | null =>
-  !kind.real ? "kind" : !hides(theirs, kind) ? "about" : isWorn(post) ? "worn" : (lost(theirs, kind) ?? (echoes(typed, post).length ? "echo" : addsOptions(typed, post) ? "adds" : dropsOptions(typed, post) ? "drops" : null));
+const wrongWith = (typed: string, post: string, theirs: Kind, kind: Kind, score: number): Against | null => {
+  if (!kind.real) return "kind";
+  if (!hides(theirs, kind) || sharesPerson(typed, post)) return "about";
+  if (flipped(theirs, kind)) return "side";
+  // The kinds only say which part to fix. They don't decide.
+  if (score < GOOD_ADVICE) return lost(theirs, kind) ?? "decision";
+  return echoes(typed, post).length ? "echo" : dropsOptions(typed, post) ? "drops" : isWorn(post) ? "worn" : null;
+};
 
 /**
  * What the checks make of disguises that are already written. It writes nothing and saves nothing. This is how the checks
@@ -453,9 +462,9 @@ export const judge = internalAction({
       out.push(
         ...(await Promise.all(
           pairs.slice(i, i + 4).map(async ({ problem, disguise }) => {
-            const [theirs, kind] = await ask(env, kindsTask([problem, disguise])).catch(() => []);
-            if (!theirs || !kind) return "failed";
-            return giveaways(problem, disguise, [], DISGUISE)[0] ?? wrongWith(problem, disguise, theirs, kind) ?? "kept";
+            const [[theirs], [kind], [score]] = await Promise.all([ask(env, kindsTask([problem])), ask(env, kindsTask([disguise])), ask(env, adviceTask(problem, [disguise]))]).catch(() => [[], [], []]);
+            if (!theirs || !kind || !score) return "failed";
+            return giveaways(problem, disguise, [], DISGUISE)[0] ?? wrongWith(problem, disguise, theirs, kind, score) ?? "kept";
           }),
         )),
       );
@@ -465,8 +474,8 @@ export const judge = internalAction({
 
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
- * those only counts when it kept every part of theirs and nothing in it gives them away. When none does, the AI writes
- * once more and is told what was wrong. `need` is how many it takes to fill the three.
+ * those only counts when the same advice helps and nothing in it gives them away. When none does, the AI writes up to
+ * twice more and is told what was wrong. `need` is how many it takes to fill the three.
  */
 async function disguised(typed: string, text: string, names: string[], near: Found[], sorting: Promise<Kind[]>, made: Made, need: number): Promise<void> {
   // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
@@ -497,9 +506,9 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
       if (wrong) no(wrong);
       return !wrong;
     });
-    const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
+    const [kinds, scores] = clean.length ? await Promise.all([ask(env, kindsTask(clean)), ask(env, adviceTask(typed, clean))]) : [[], []];
     clean.forEach((post, i) => {
-      const wrong = wrongWith(typed, post, theirs, kinds[i]!);
+      const wrong = wrongWith(typed, post, theirs, kinds[i]!, scores[i]!);
       if (wrong) no(wrong);
       else made.mine.add(post);
     });
@@ -514,11 +523,11 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   let jobs = setsOfLives().map((lives) => write(lives).catch(skip));
   const compared = compare();
   await Promise.race([until(jobs), wait(FIRST_MS)]);
-  let again = false;
-  for (let round = 0; round < 3 && !enough(); round++) {
-    if (tell.size && !again) {
-      again = true;
-      const fix = [...tell].slice(0, 4);
+  let rewrites = 0;
+  for (let round = 0; round < 4 && !enough(); round++) {
+    if (tell.size && rewrites < REWRITES) {
+      rewrites++;
+      const fix = [...tell].slice(-4);
       jobs = [...jobs, ...setsOfLives().slice(0, 2).map((lives) => write(lives, fix).catch(skip))];
     }
     await until(jobs);

@@ -157,7 +157,9 @@ For the problem "My cousin borrowed my drill in May and still has it", the post 
     const whole = r.parts.length > 0 && (r.parts as Record<string, unknown>[]).every((p) => text(p?.said) && text(p?.now));
     // Someone who asked "this or that" gets an answer to that, and nobody is told to do what already didn't help.
     const answers = !namesOptions(problem) || r.picks === "first" || r.picks === "second" || r.picks === "both";
-    return r.fits && whole && answers && r.again !== true && yours.length <= 400 && !same(yours, advice) ? yours : "";
+    // The AI calls "stop asking" and "one last time" doing it again too, and those are good advice.
+    const again = r.again === true && !/\b(stop|(one|a) (last|final) time)\b/i.test(yours);
+    return r.fits && whole && answers && !again && yours.length <= 400 && !same(yours, advice) ? yours : "";
   },
   judge: true,
   maxTokens: 320,
@@ -201,6 +203,37 @@ ${lines(SIZES)}`,
   },
   judge: true,
   maxTokens: 60 + texts.length * 110,
+});
+
+/** From this score on, a made up post counts as their own problem. */
+export const GOOD_ADVICE = 4;
+/**
+ * Whether advice for each post is good advice for the problem, from 1 to 5. The AI writes the advice down and says it again
+ * for the problem before it scores. Comparing the kinds of both instead turned down nearly every post a person called good
+ * (docs/results.md), because the AI sorts the same decision in different ways.
+ */
+export const adviceTask = (problem: string, posts: string[]): Task<number[]> => ({
+  name: "advice",
+  rules: `Someone has a problem. They read a post from a stranger and give advice on it. The post is their own problem moved into another life. The people, things, places and what is lost are different on purpose, and home, work or a hobby is never a difference that counts. Judge every post, in order, each one on its own.
+
+advice: what most people would tell the writer of the post to do, in at most 14 words.
+moved: that same advice said to the writer of the problem, in at most 14 words. Change only who and what it is about.
+flipped: true if the writer did it in one and it was done to the writer in the other.
+kindness: true if someone gave, made or offered something out of love or good will in the problem, and nobody does in the post.
+score: how good moved is as advice for the problem.
+5: just what they need to hear.
+4: good, with a small part that doesn't fit.
+3: it helps with some of it.
+2: it misses what they are stuck on, or they already did it.
+1: it makes no sense for them.`,
+  data: { problem, posts },
+  schema: form({ posts: { type: "array", items: form({ advice: string, moved: string, flipped: boolean, kindness: boolean, score: { type: "integer", enum: [1, 2, 3, 4, 5] } }) } }),
+  read: (r) => {
+    const scores = (Array.isArray(r.posts) ? (r.posts as Record<string, unknown>[]) : []).map((p) => p?.score);
+    return scores.length === posts.length && scores.every((s) => typeof s === "number") ? (scores as number[]) : null;
+  },
+  judge: true,
+  maxTokens: 60 + posts.length * 110,
 });
 
 /** Only runs when someone asks for it. */

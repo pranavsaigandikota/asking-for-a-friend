@@ -1,6 +1,7 @@
 /**
  * Takes problems through the running app the way a person would: ask, answer a real question when there is one, answer
  * the disguise that comes after it, get the reveal. Test answers are taken back at once and nothing is posted.
+ * A problem is a text, or { problem, advice } to answer the disguise with something that fits.
  * Run: npm run try-twist -- problems.json results.json
  */
 import { ConvexHttpClient } from "convex/browser";
@@ -19,7 +20,8 @@ async function takeBack(post, secret) {
   for (const a of [...thread.waiting, ...thread.list.filter((x) => x.mine)]) await app.mutation("answers:remove", { id: a.id, secret });
 }
 
-async function walk(text) {
+async function walk(one) {
+  const { problem: text, advice = ADVICE } = typeof one === "string" ? { problem: one } : one;
   const [slug, secret] = [random(), random()];
   const at = Date.now();
   const started = await app.mutation("drafts:start", { slug, secret, text, mature: true });
@@ -33,7 +35,7 @@ async function walk(text) {
   if (draft.step !== "ready") return { problem: text, seconds, went: draft.stop };
   const real = draft.three.findIndex((t) => isReal.has(t));
   const say = async (index) => {
-    const refused = await app.mutation("drafts:answer", { slug, secret, index, text: ADVICE });
+    const refused = await app.mutation("drafts:answer", { slug, secret, index, text: advice });
     if (refused) throw new Error(refused);
     return app.query("drafts:get", { slug, secret });
   };
@@ -49,13 +51,13 @@ async function walk(text) {
   }
   await app.mutation("drafts:forget", { slug, secret });
   const mine = after.reveal?.mine ?? [];
-  return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, swaps: after.reveal?.swaps ?? [], yours: after.reveal?.yours ?? null, others: draft.three.filter((_, i) => !mine.includes(i)) };
+  return { problem: text, seconds, went: after.reveal ? "reveal" : "no reveal", pickedReal: real >= 0, oneMore, disguises: mine.map((i) => draft.three[i]), shown: after.reveal ? draft.three[after.reveal.index] : null, swaps: after.reveal?.swaps ?? [], advice, yours: after.reveal?.yours ?? null, others: draft.three.filter((_, i) => !mine.includes(i)) };
 }
 
 const problems = JSON.parse(readFileSync(from, "utf8"));
 const results = [];
 // A few at a time, like a busy minute.
-for (let i = 0; i < problems.length; i += 4) results.push(...(await Promise.all(problems.slice(i, i + 4).map((p) => walk(p).catch((e) => ({ problem: p, went: `error: ${e.message}` }))))));
+for (let i = 0; i < problems.length; i += 4) results.push(...(await Promise.all(problems.slice(i, i + 4).map((p) => walk(p).catch((e) => ({ problem: p.problem ?? p, went: `error: ${e.message}` }))))));
 writeFileSync(to, JSON.stringify(results, null, 2));
 for (const r of results) console.log(`\n${r.went} after ${r.seconds}s, ${r.oneMore ? "real one first, then one more" : "disguise at once"}\n  THEIRS   ${r.problem}\n  DISGUISE ${r.shown}${(r.disguises ?? []).filter((d) => d !== r.shown).map((d) => `\n  also     ${d}`).join("")}${(r.others ?? []).map((d) => `\n  real     ${d.slice(0, 110)}`).join("")}`);
 console.log(`\n${results.filter((r) => r.went === "reveal").length} of ${results.length} got the reveal`);
