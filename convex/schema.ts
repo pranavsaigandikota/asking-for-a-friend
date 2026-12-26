@@ -139,6 +139,8 @@ export default defineSchema({
         three: v.array(v.union(v.object({ post: v.id("posts") }), v.object({ mine: v.string(), swaps: v.optional(v.array(v.object({ theirs: v.string(), became: v.string() }))), fits: v.optional(v.boolean()), /** The part of life it was set in. */ life: v.optional(v.string()), /** Written ahead of time, not for them. */ backup: v.optional(v.boolean()) }))),
         /** Their own is still being written while they answer someone else. */
         hiding: v.optional(v.boolean()),
+        /** Their own was ready in time and is one of the three. */
+        mixed: v.optional(v.boolean()),
         closest: v.optional(v.id("posts")),
         /** Our own labels for the kind of problem. They pick the "Worth reading" links. */
         kind: v.optional(v.object({ choice: v.string(), want: v.string() })),

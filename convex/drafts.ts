@@ -75,8 +75,8 @@ export const get = query({
       stop: draft.stop ?? null,
       posted: draft.posted ?? null,
       three,
-      /** The ones to pick from first. Strangers' when there are any, so their own always comes last. */
-      choose: chooseFrom(ready.three),
+      /** The ones to pick from first. Their own is one of them when it was ready in time, and the page never says so. */
+      choose: chooseFrom(ready),
       /** Their own is still being written, is there, or couldn't be hidden. The page never says which one it is. */
       own: ready.hiding ? ("working" as const) : disguisesIn(ready.three).length ? ("ready" as const) : ("none" as const),
       title: ready.title ?? "",
@@ -104,14 +104,16 @@ const swapsOf = (t: Three[number] | undefined) => (t && "mine" in t && t.swaps) 
 /** True when the disguise kept every part of their problem, so the page may say the decision is the same. */
 const fitsOf = (t: Three[number] | undefined) => !!(t && "mine" in t && t.fits);
 const disguisesIn = (three: Three) => three.flatMap((t, i) => ("mine" in t ? [i] : []));
-const chooseFrom = (three: Three) => {
+/** When their own came too late to be among the three, it can only be the extra one after a real one. */
+const chooseFrom = ({ three, mixed }: { three: Three; mixed?: boolean }) => {
+  if (mixed) return three.map((_, i) => i);
   const real = three.flatMap((t, i) => ("post" in t ? [i] : []));
   return real.length ? real : three.map((_, i) => i);
 };
 
 /**
- * Where someone is with the three. Everyone who answers also answers a disguise of their own problem, so after a real
- * person's there's one more. `told` is what they said to themselves. Without any disguise there's no `next` and no `told`.
+ * Where someone is with the three. One answer is all it takes. Whoever answered a real person can do one more, which is their
+ * own problem in disguise, or go straight to posting. `told` is what they said to themselves. Without any disguise there's no `next` and no `told`.
  */
 function turnOf({ ready, picked, second }: Doc<"drafts">) {
   const chosen = picked && ready?.three[picked.index];
@@ -128,7 +130,7 @@ export const answer = mutation({
     const chosen = draft?.ready?.three[args.index];
     if (!draft || !chosen || draft.owner !== owner) return "gone";
     // The second time it can only be the disguise they were shown.
-    if (draft.picked ? turnOf(draft).next !== args.index : !chooseFrom(draft.ready!.three).includes(args.index)) return "gone";
+    if (draft.picked ? turnOf(draft).next !== args.index : !chooseFrom(draft.ready!).includes(args.index)) return "gone";
     const advice = tidy(args.text);
     if ("post" in chosen) {
       const refused = await addAnswer(ctx, chosen.post, owner, advice);
@@ -282,19 +284,21 @@ export const read = internalQuery({
 const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
 /** With nothing real to answer first, they wait for theirs. This long after they asked it goes ahead without one. */
 const DISGUISE_MS = 18_000;
-/** With real posts to answer first nobody waits for theirs, so it gets this long from the moment they asked. */
+/** With real posts next to it, theirs has this long from the moment they asked to be one of the three. */
+const MIX_MS = 12_000;
+/** After that they get only real ones, and theirs can still come as an extra until this long after they asked. */
 const HIDE_MS = 45_000;
 /** When some came back and none was good enough, the AI writes again now and doesn't wait for the slow ones. */
 const FIRST_MS = 6_000;
-/** How often it may write again with what was wrong. */
-const REWRITES = 3;
+/** How often it may write again with what was wrong, and how often when it's only a pair at a time. */
+const [REWRITES, PAIR_REWRITES] = [3, 4];
 /** How many disguises back the next one can't be set in the same place. */
 const RECENT = 8;
 const isClean = (s: string) => !hasContact(s) && !findDanger(s) && !isCruel(s);
 
 /**
- * One safety check, and the words stay theirs. Then real posts to answer, right away. Their own problem in another life is
- * written while they answer one of those, so nobody waits for it, and it's the last one they get.
+ * One safety check, and the words stay theirs. Then three problems to pick from: their own in another life and two real
+ * ones about something else. When theirs takes too long all three are real, and theirs is written while they answer.
  */
 export const work = internalAction({
   args: { id: v.id("drafts") },
@@ -317,7 +321,7 @@ export const work = internalAction({
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { posts, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen));
+      const { posts, closest } = realOnes(found, byMeaning, new Set<string>(draft.seen), draft.text, topic);
       // Filled in as answers arrive, so whatever is ready when the time is up still counts.
       const made: Made = { mine: new Map(), against: [] };
       let done = false;
@@ -325,11 +329,13 @@ export const work = internalAction({
       making.catch(() => {});
       const missing = () => made.failed ?? (done ? "unfit" : "late");
       const kind = () => (made.theirs ? { kind: { choice: made.theirs.choice, want: made.theirs.want } } : {});
-      // With nothing real on the board, their own in a few lives is all there is to answer, so that is waited for.
-      if (!posts.length) await Promise.race([making, wait(asked + DISGUISE_MS - Date.now())]);
-      const mine = posts.length ? [] : ownOf(made).slice(0, 3);
+      // With nothing real on the board, their own in a few lives is all there is to answer, so that is waited for longer.
+      await Promise.race([making, wait(asked + (posts.length ? MIX_MS : DISGUISE_MS) - Date.now())]);
+      const mine = ownOf(made).slice(0, posts.length ? 1 : 3);
+      const mixed = posts.length > 0 && mine.length > 0;
       // One alone would be no secret at all.
-      const three: Three = posts.length ? posts.map((post) => ({ post })) : mine.length > 1 ? mine : [];
+      const three: Three = posts.length ? posts.slice(0, mixed ? 2 : 3).map((post) => ({ post })) : mine.length > 1 ? mine : [];
+      if (mixed) three.splice(Math.floor(Math.random() * (three.length + 1)), 0, mine[0]!);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -338,14 +344,14 @@ export const work = internalAction({
         topic,
         mature: verdict === "adult" || isMature(draft.text),
         three,
-        ...(posts.length ? { hiding: true } : kind()),
+        ...(mixed ? { mixed, ...kind() } : posts.length ? { hiding: true } : kind()),
         ...(vector ? { embedding: vector } : {}),
         ...(closest ? { closest } : {}),
       });
       if (!posts.length) {
         // They can still go on, but without the surprise.
         if (!mine.length) await trouble(ctx, "disguise", missing(), mostAgainst(made));
-      } else
+      } else if (!mixed)
         hide = async () => {
           await Promise.race([making, wait(asked + HIDE_MS - Date.now())]);
           let own: Own | undefined = ownOf(made)[0];
@@ -375,18 +381,21 @@ type Three = ({ post: Id<"posts"> } | Own)[];
 const ownOf = (made: Made): Own[] => [...made.mine].map(([mine, life]) => ({ mine, fits: true, life }));
 const mostAgainst = ({ against }: Made) => against.toSorted((a, b) => against.filter((x) => x === b).length - against.filter((x) => x === a).length)[0];
 /**
- * Up to three real posts to answer first, and the closest question that already has answers. The closest ones they
- * haven't just seen come first.
+ * Up to three real posts to go next to theirs, and the closest question that already has answers. One about the same thing
+ * as theirs would give the whole idea away, so those only count when there's nothing else. They get to see it after.
  */
-function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>): { posts: Id<"posts">[]; closest: Id<"posts"> | undefined } {
-  const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
+function realOnes(found: Found[], byMeaning: boolean, seen: ReadonlySet<string>, typed: string, about: string): { posts: Id<"posts">[]; closest: Id<"posts"> | undefined } {
+  const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null);
   const now = Date.now();
   const pick = (from: Found[], count: number) =>
     pickSimilar(from.map((c) => ({ id: c.id, similarity: c.score, answers: c.answers, ageDays: (now - c.at) / 86_400_000 })), count) as Id<"posts">[];
   const unseen = (from: Found[]) => from.filter((c) => !seen.has(c.id));
   const posts: Id<"posts">[] = [];
-  for (const post of [...pick(unseen(near), 2), ...pick(unseen(found).slice(0, 8), 3), ...pick(found.slice(0, 6), 3)]) if (posts.length < 3 && !posts.includes(post)) posts.push(post);
-  return { posts, closest: near.find((c) => c.answers > 0)?.id };
+  const close = new Set(near.map((c) => c.id));
+  const other = found.filter((c) => !close.has(c.id) && !echoes(typed, c.text).length);
+  const elsewhere = other.filter((c) => c.topic !== about);
+  for (const post of [unseen(elsewhere), elsewhere, unseen(other), other].flatMap((from) => pick(from.slice(0, 8), 3)).concat(...[unseen(found), found].map((from) => from.toReversed().map((c) => c.id)))) if (posts.length < 3 && !posts.includes(post)) posts.push(post);
+  return { posts, closest: near.slice(0, 4).find((c) => c.answers > 0)?.id };
 }
 
 /**
@@ -567,14 +576,18 @@ async function disguised(typed: string, text: string, names: string[], sorting: 
       let left = jobs.length;
       for (const job of jobs) void job.then(() => (enough() || --left === 0) && over());
     });
-  let jobs = setsOfLives(avoid).map((lives) => write(lives).catch(skip));
+  // Every pair costs a part of the free AI for the day, so when one good one is enough they're written a pair at a time.
+  const pairs = need > 1 ? 3 : 1;
+  let jobs = setsOfLives(avoid).slice(0, pairs).map((lives) => write(lives).catch(skip));
   await Promise.race([until(jobs), wait(FIRST_MS)]);
+  const most = pairs === 1 ? PAIR_REWRITES : REWRITES;
   let rewrites = 0;
-  for (let round = 0; round < REWRITES + 2 && !enough(); round++) {
-    if (tell.size && rewrites < REWRITES) {
+  for (let round = 0; round < most + 2 && !enough(); round++) {
+    if (made.failed?.code === "used_up") return;
+    if ((tell.size || pairs === 1) && rewrites < most) {
       rewrites++;
       const fix = [...tell].slice(-4);
-      jobs = [...jobs, ...setsOfLives(avoid).slice(0, 2).map((lives) => write(lives, fix).catch(skip))];
+      jobs = [...jobs, ...setsOfLives(avoid).slice(0, pairs === 1 ? 1 : 2).map((lives) => write(lives, fix.length ? fix : undefined).catch(skip))];
     }
     await until(jobs);
   }
@@ -643,16 +656,17 @@ export const hidden = internalMutation({
     if (!draft?.ready?.hiding || draft.step === "posted") return null;
     const { hiding: _, ...ready } = draft.ready;
     await ctx.db.patch("drafts", id, { ready: { ...ready, three: own ? [...ready.three, own] : ready.three, ...(kind ? { kind } : {}) } });
-    if (own?.life) {
-      // Only where it was set is kept, so the next ones are set somewhere else.
-      const row = await ctx.db.query("recent").first();
-      const lives = [...(row?.lives ?? []).filter((life) => life !== own.life), own.life].slice(-RECENT);
-      if (row) await ctx.db.patch("recent", row._id, { lives });
-      else await ctx.db.insert("recent", { lives });
-    }
+    if (own?.life) await remember(ctx, own.life);
     return null;
   },
 });
+/** Only where a disguise was set is kept, so the next ones are set somewhere else. */
+async function remember(ctx: MutationCtx, life: string): Promise<void> {
+  const row = await ctx.db.query("recent").first();
+  const lives = [...(row?.lives ?? []).filter((x) => x !== life), life].slice(-RECENT);
+  if (row) await ctx.db.patch("recent", row._id, { lives });
+  else await ctx.db.insert("recent", { lives });
+}
 
 export const finish = internalMutation({
   args: {
@@ -665,6 +679,7 @@ export const finish = internalMutation({
     embedding: v.optional(v.array(v.float64())),
     three: v.array(v.union(v.object({ post: v.id("posts") }), own)),
     hiding: v.optional(v.boolean()),
+    mixed: v.optional(v.boolean()),
     closest: v.optional(v.id("posts")),
     kind: v.optional(labels),
   },
@@ -672,7 +687,10 @@ export const finish = internalMutation({
   handler: async (ctx, { id, ...ready }) => {
     const draft = await ctx.db.get("drafts", id);
     // Only the version without names is kept from here on.
-    if (draft?.step === "working") await ctx.db.patch("drafts", id, { step: "ready", text: "", seen: undefined, ready });
+    if (draft?.step !== "working") return null;
+    await ctx.db.patch("drafts", id, { step: "ready", text: "", seen: undefined, ready });
+    const own = ready.mixed && ready.three.find((t) => "mine" in t);
+    if (own && own.life) await remember(ctx, own.life);
     return null;
   },
 });

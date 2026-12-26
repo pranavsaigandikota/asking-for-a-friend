@@ -72,7 +72,7 @@ export function Ask({ slug }: { slug: string }) {
     return (
       <main className="page narrow center" aria-live="polite">
         <Liquid state="working" />
-        <h1>Finding problems like yours</h1>
+        <h1>Finding three problems</h1>
         <Patience />
       </main>
     );
@@ -85,9 +85,9 @@ export function Ask({ slug }: { slug: string }) {
     return refused;
   };
   const { next } = draft;
-  if (next !== null) return <OneMore text={draft.three[next]!} written={draft.written} onSend={(text, voice) => send(next, text, voice)} />;
-  // Theirs is written while they answer. It's nearly always there by now.
-  if (draft.helped) return draft.own === "working" ? <Coming /> : <Helped post={draft.helped} onPost={onPost} />;
+  if (next !== null) return <OneMore text={draft.three[next]!} written={draft.written} onSend={(text, voice) => send(next, text, voice)} onSkip={onPost} />;
+  // Theirs wasn't ready in time to be one of the three, so it's still being written.
+  if (draft.helped) return draft.own === "working" ? <Coming onSkip={onPost} /> : <Helped post={draft.helped} onPost={onPost} />;
   const { choose } = draft;
   return (
     <main className="page narrow">
@@ -97,7 +97,7 @@ export function Ask({ slug }: { slug: string }) {
 }
 
 const STUCK_MS = 75_000;
-/** Most take a few seconds. When it's slower, it says so instead of looking stuck. When it is stuck, there's a way back. */
+/** Most take about ten seconds. When it's slower, it says so instead of looking stuck. When it is stuck, there's a way back. */
 function Patience() {
   const [wait, setWait] = useState<"normal" | "slow" | "stuck">("normal");
   useEffect(() => {
@@ -114,7 +114,7 @@ function Patience() {
         This is taking too long. <a href="#/">Go back and ask again</a>, your words are still there.
       </p>
     );
-  return <p className="quiet">{wait === "slow" ? "Almost there. This one takes a bit longer." : "This takes a few seconds."}</p>;
+  return <p className="quiet">{wait === "slow" ? "Almost there. This one takes a bit longer." : "This takes about ten seconds."}</p>;
 }
 
 type Send = (index: number, text: string, voice: Take[]) => Promise<keyof typeof SAY | null>;
@@ -158,10 +158,10 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
 }
 
 /** After helping a real person. The one they get now is their own, and it doesn't say so until they've answered. */
-function OneMore({ text, written, onSend }: { text: string; written: boolean; onSend: (text: string, voice: Take[]) => ReturnType<Send> }) {
+function OneMore({ text, written, onSend, onSkip }: { text: string; written: boolean; onSend: (text: string, voice: Take[]) => ReturnType<Send>; onSkip: () => void }) {
   return (
     <main className="page narrow">
-      <h1>One more, then yours goes up.</h1>
+      <h1>Got one more in you?</h1>
       <p className="quiet">Your answer was sent. What would you tell this one?</p>
       <div className="three">
         <div className="card pool c-tide f-lava t-round drop">
@@ -170,17 +170,23 @@ function OneMore({ text, written, onSend }: { text: string; written: boolean; on
         </div>
       </div>
       <AnswerBox onSend={onSend} />
+      <button className="plain more" onClick={onSkip}>
+        Skip, just post mine
+      </button>
     </main>
   );
 }
 
 /** They answered faster than the next one could be found. */
-function Coming() {
+function Coming({ onSkip }: { onSkip: () => void }) {
   return (
     <main className="page narrow center" aria-live="polite">
       <Liquid state="working" />
       <h1>Your answer was sent.</h1>
       <p className="quiet">One more is on its way.</p>
+      <button className="plain more" onClick={onSkip}>
+        Skip, just post mine
+      </button>
     </main>
   );
 }

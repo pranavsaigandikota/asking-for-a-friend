@@ -233,14 +233,14 @@ export function About({ at }: { at: string }) {
         <h2>So we built it into the app</h2>
         <div className="points">
           <Point look="c-rose p-bubbles" words="Help someone first">
-            Before you see what people said, we show you three problems like yours. You pick one and answer it.
+            Before you see what people said, we show you three problems. You pick one and answer it.
           </Point>
         </div>
         <details>
           <summary>Spoiler: how the twist works</summary>
           <div className="points">
             <Point look="c-lilac p-lava" words="It might be you">
-              Your answer goes to the person you picked, and then you get one more. That last one is secretly your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If AI can't hide yours, you may get a letter we made up instead, and it says so on the card.
+              One of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. If you pick someone else's, your answer goes to them and you can do one more, which is yours. If AI can't hide yours, you may get a letter we made up instead, and it says so on the card.
             </Point>
           </div>
         </details>

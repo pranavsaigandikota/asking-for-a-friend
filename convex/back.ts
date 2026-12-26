@@ -27,7 +27,7 @@ export const strip = internalMutation({
     for (const draft of await ctx.db.query("drafts").take(2000)) {
       const { kind: _, ...ready } = draft.ready ?? { three: [] };
       const three = ready.three.map((t) => ("mine" in t ? { mine: t.mine, ...(t.swaps ? { swaps: t.swaps } : {}) } : t));
-      await ctx.db.patch("drafts", draft._id, { seen: undefined, said: undefined, ...(draft.ready ? { ready: { ...draft.ready, kind: undefined, hiding: undefined, three } } : {}) });
+      await ctx.db.patch("drafts", draft._id, { seen: undefined, said: undefined, ...(draft.ready ? { ready: { ...draft.ready, kind: undefined, hiding: undefined, mixed: undefined, three } } : {}) });
       changed++;
     }
     return changed;

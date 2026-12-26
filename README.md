@@ -12,7 +12,7 @@ Free, with no login and no real names.
 
 </div>
 
-Everyone gives better advice than they take. So before you can post what's bugging you, you help a stranger with theirs. Then you get one more, and that one is secretly your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
+Everyone gives better advice than they take. So when something's bugging you, you get three problems and answer one. One of them can secretly be your own, moved into someone else's life by AI. You find out after you've told yourself what to do.
 
 ## See it in 30 seconds
 
@@ -33,8 +33,8 @@ For the real thing, type something that's bugging you and press Ask. It took 7 t
 
 1. You type what's going on, or press Vent and talk. While you type, it finds people who asked something close
 2. The question is checked for safety before anyone can see it
-3. You get three real questions from the board that are close to yours. Pick one, and your answer goes up under it
-4. While you answer, AI writes your problem into someone else's life. That's the one you get last
+3. You get three problems and pick one. One is yours in disguise and two are real questions from the board about something else. If the disguise takes longer than 12 seconds, all three are real
+4. If you pick a real one, your answer goes up under that question. You can post yours right then, or do one more, which is yours in disguise
 5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
@@ -85,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 282 |
+| Tests for the rules and the backend | 291 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
@@ -115,7 +115,7 @@ The same list is at the bottom of every page in the app.
 
 ## What it can't do yet
 
-* It runs on free plans, so the whole app takes up to 300 questions a day and one internet connection up to 160. The free AI can run out before that. Then the app says so, and you can still read and try the example
+* It runs on free plans. The app allows 300 questions a day and 160 for one internet connection, but I estimate the free AI only covers 50 to 100 before it runs out. Then the app says so, and you can still read and try the example
 * Only 5 people can start talking in the same minute. The rest can type
 * It only understands English well
 * The safety check can miss things, and it can stop things that were fine
