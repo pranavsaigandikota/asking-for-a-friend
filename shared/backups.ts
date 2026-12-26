@@ -3,7 +3,7 @@ import { hides, type About, type Choice, type Kind, type Side, type Want } from 
 /**
  * Letters written ahead of time, for when the AI can't hide someone's problem. Each is a common kind of problem in a life
  * of its own. One is only ever shown when the AI says the same advice helps with the real problem too, and the page says
- * it was picked, not written for them. The owner of the app read and approved every one.
+ * it was picked, not written for them. No real person sent these, and the page says so as soon as the answer is in.
  */
 export type Backup = { text: string; choice: Choice; want: Want; side: Side; about: About[] };
 export const BACKUPS: Backup[] = [
