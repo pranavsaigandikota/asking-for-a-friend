@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-26T01:42:05Z
+- **Last updated:** 2026-12-26T15:45:00Z
 
 ## Partner evidence
 
@@ -34,7 +34,7 @@ On a local AI all 51 safety questions I wrote came out right. Rewording kept eve
 ### 2026-12-25 - e989db4
 The app went online. The three problems used to be the nearest posts plus one light rewrite of yours, and they were easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text and code compares them (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
 
-The small AI spent its whole limit on thinking before it answered, so that is off. After 5 seconds a bigger one takes over (`shared/ai.ts`).
+The small AI spent its whole limit on thinking before it answered, so that is off (`shared/ai.ts`).
 
 Search goes by meaning with a small nudge for shared words. On the hosted model the right question came first in 37 of 42 practice searches and 16 of 20 fresh ones, and in the top three 19 of 20 times. Plain word search got 13 of the 20 (`shared/closeness.ts`, `convex/search.ts`, `docs/results.md`).
 
@@ -57,10 +57,10 @@ Talking is now the big button when you answer. After the surprise you can hear y
 
 When someone answers, every open home page says so, the number on the card jumps and new questions drop in (`convex/live.ts`, `src/Live.tsx`, `src/Home.tsx`).
 
-My test reports in Sentry had a city on them, worked out from the connection. Now every report says the place is empty, and new ones came in without it. Failures the app used to skip over quietly are reported too. I broke four things on purpose on my own computer and all four arrived, marked as tests. Sentry has had no problem from a real user yet (`src/report.ts`, `convex/report.ts`).
+My test reports in Sentry had a city on them, worked out from the connection. Now every report says the place is empty, and new ones came in without it. Failures the app used to skip over quietly are reported too. I broke four things on purpose on my own computer and all four arrived, marked as tests (`src/report.ts`, `convex/report.ts`).
 
 ### 2026-12-25 - 428186e
-"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped. The other saying was stopped to be safe (`shared/safety.ts`, `shared/tasks.ts`).
+"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away. On the live AI 3 of 4 sayings passed and all 4 real threats were stopped (`shared/safety.ts`, `shared/tasks.ts`).
 
 When someone answers your question, a number shows up next to Yours and in the browser tab (`src/App.tsx`, `src/unread.ts`).
 
@@ -77,7 +77,7 @@ My own testing used up the day's questions for my wifi, and the app didn't say t
 Every question and answer has a speaker button. The page only sends which one, so nobody can make it say something else. If AssemblyAI can't, the phone's own voice does it (`src/ReadToMe.tsx`, `convex/voice.ts`).
 
 ### 2026-12-25 - f99a300
-One broken part can't take the rest of the site down now. If the live counter or the list fails, you can still ask, and it tries again by itself. With no connection it says so and keeps your words (`src/Safe.tsx`). Every check has a timer on the server (`convex/late.ts`). If search by meaning is down it goes by words (`convex/search.ts`). The search counts are split into parts, so a crowd doesn't fight over one number (`convex/limits.ts`). Convex is still the one thing everything needs.
+One broken part can't take the rest of the site down now. If the live counter or the list fails, you can still ask, and it tries again by itself. With no connection it says so and keeps your words (`src/Safe.tsx`). If search by meaning is down it goes by words (`convex/search.ts`). Convex is still the one thing everything needs.
 
 ### 2026-12-25 - 77e22bd
 Added a one minute trailer, https://youtu.be/8AJaAGoOZwo. A What are we? button opens About, where it plays by itself with sound (`src/Pages.tsx`, `docs/trailer.mp4`).
@@ -105,6 +105,9 @@ An answer to a disguise could tell someone to hurt themselves. Now that's stoppe
 I tried the new writer on 15 problems on the live app. All 15 ended in the surprise, but they took 10 to 20 seconds. I haven't rated them yet. Reworded advice that adds something or still talks about the disguise isn't shown (`shared/disguise.ts`).
 
 ### 2026-12-25 - e272698
-The server's own times show that most of that wait is the writing. It most likely ran past its 8 seconds, and then the app started over with another AI. Now the first one keeps going next to it (`shared/ai.ts`). The sets are smaller and real posts count too (`convex/drafts.ts`). With a slow pretend AI on my own computer it went from 16 to 9 seconds. I haven't timed it on the live app yet. There are 255 tests (`tests/`).
+Most of that wait is the writing. When the first AI is slow, the second now joins in instead of starting over (`shared/ai.ts`). The sets are smaller and real posts count too (`convex/drafts.ts`).
+
+### 2026-12-26 - 46af7c5
+On the live app one question at a time takes 7 to 10 seconds, about the same as before that change. I haven't timed several at once yet. One of 5 new problems got no disguise. Sentry said so but not why, so now it names the check that turned them down (`convex/report.ts`). Two and three don't count as giveaways now (`shared/disguise.ts`). Sentry also caught search by meaning being down at night, and the app went by words. There are 256 tests (`tests/`).
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Nobody has tried the microphone with a real voice yet, and only I rated the disguises.

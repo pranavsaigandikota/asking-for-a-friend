@@ -1,6 +1,6 @@
 # What Sentry gets
 
-One report from the page and one from the server, both from 25 December 2026. They're tests I made on my own computer. Sentry hasn't had one from a real user yet.
+One report from the page and one from the server, both from 25 December 2026. They're tests I made on my own computer. The first real one came on 26 December, when search by meaning was down on the live site for a few minutes.
 
 This is the whole list in Sentry that day. I caused all six on purpose to see if they arrive.
 
@@ -66,7 +66,7 @@ This is what `npx convex run report:check` sends. The id and the time here are e
 }
 ```
 
-A real one looks the same with other words in it, like `question used_up` or `disguise late`.
+A real one looks the same with other words in it, like `question used_up` or `disguise late`. When no disguise was good enough there's one more tag, `against`, with the name of the check that turned down the most, like `number` or `phrase`.
 
 ## A real problem it showed me
 

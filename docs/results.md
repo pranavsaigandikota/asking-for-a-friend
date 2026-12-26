@@ -1,6 +1,6 @@
 # What I tested
 
-All of this ran on 25 December 2026 on the live app with the real AI. I'm showing the bad ones too.
+All of this ran on 25 and 26 December 2026 on the live app with the real AI. I'm showing the bad ones too.
 
 ## Can the AI hide your problem
 
@@ -97,7 +97,31 @@ And the community garden came up again and again. 11 of the 55 disguises had a g
 
 So the AI now has to keep who did it, keep what makes it hard and add nothing. Code checks who did what to whom, and a disguise with two made up choices or one more community garden goes to the back of the line. School projects and nights with friends are in the mix now.
 
-I put 15 problems through the live app after that, the seven weak ones again and 8 new ones. All 15 got the reveal, but the waits were 10 to 20 seconds. The server's own times show that most of the wait was the writing. It most likely ran past the 8 seconds it gets, and then the app started over with another AI. I changed that, but I haven't timed the change on the live app yet. I haven't rated those 15 yet, so I can't say that they're better.
+I put 15 problems through the live app after that, the seven weak ones again and 8 new ones. All 15 got the reveal, but the waits were 10 to 20 seconds. The server's own times show that most of the wait was the writing. I haven't rated those 15 yet, so I can't say that they're better.
+
+### Why that was slow, and five more
+
+I thought the writing ran past the 8 seconds it gets and the app then started over with another AI. So now the first AI keeps going and the second one joins in. With a slow pretend AI on my own computer that went from 16 to 9 seconds.
+
+Then I looked at one question at a time on the live app, and it was never slow. The version before the change took 7 to 8 seconds for four questions, and the new one took 7 to 10 for five. So one person waits about the same as before. The 15 slow ones were sent four at a time in one evening. The 20 before them were sent the same way and took 7 to 15, so the AI may just have been busy that evening. I haven't timed the new version with several people at once yet.
+
+These are the five, from 26 December 2026. Claude wrote the problems and the advice. I haven't rated them.
+
+| What was typed | The one that was secretly theirs | Wait | The advice given to it | The same advice for their own problem |
+|---|---|---|---|---|
+| My lab partner does none of the work and tells the teacher we split it. We have two more projects together. | No disguise | 9 s |  |  |
+| I told my parents I passed my chemistry midterm and I actually failed it. Report cards come out in two weeks. | I told my roommates I already paid my portion of the utility bill. I actually haven't. They think everything is settled, but the deadline is Friday. Should I just come clean now? | 7 s | Tell them tonight. Say you haven't paid it yet and that you'll pay by Thursday. It's way worse if they find out from a late notice. | Tell them now. Say you actually failed it and that you'll tell them the truth when report cards come out. It's way worse if they find out from the report card. |
+| My best friend and I both tried out for the school play and only I got a part. She says she's fine but she stopped sitting with me. | I made the varsity roster but my teammate didn't. She says she isn't upset, but she won't sit with me at lunch anymore. How do I handle this? | 10 s | Don't act like nothing happened. Ask her to get food after practice and tell her you miss sitting with her. Don't bring up the team unless she does. | Don't act like nothing happened. Ask her to get food after school and tell her you miss sitting with her. Don't bring up the play unless she does. |
+| My friend copies my homework every morning and I'm scared we'll both get in trouble. | I have been handling all the inventory logs at the shop while my partner just watches. They are sweet, but I am terrified I will get blamed for their mistakes during the monthly audit. Should I bring up how they never actually do the paperwork, or just keep quiet? | 9 s | Tell your partner you're only doing your half of the logs from now on. Do it before the audit so nobody gets blamed. | Nothing |
+| My mom reads my texts when I leave my phone out and she thinks I don't know. | I've been letting my roommate use my desk for their snacks, but they keep moving my stuff around to make room. It's a small thing, but it's happened three times now. Should I just ignore it or say something? | 9 s | Say something now while it's still small. Tell them they can use one drawer but they can't touch your stuff. | Nothing |
+
+Three things went wrong.
+
+* The first one got no disguise. The AI wrote some, but the app's own checks turned all of them down, and nothing said which check. My best guess is the "two" in "two more projects", because a disguise couldn't have the same number in it. Now two and three are fine, and Sentry gets the name of the check
+* The second one's advice came back wrong. You can't tell them now that you'll tell them later. The AI now has to leave out a part that doesn't fit. I tried that on 19 pieces of advice with a small AI on my own computer. It helped with a few and made none worse, but this one still came out wrong there
+* The last disguise lost the point. Snacks on a desk aren't the same as somebody reading your texts
+
+None of these fixes have been tried on the live app yet.
 
 ## Ten trick questions
 

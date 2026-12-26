@@ -25,7 +25,7 @@ Everyone gives better advice than they take. So before you can post what's buggi
 
 The example runs without any AI, so it works even if the AI is down. The three problems in it are what the app's AI really wrote.
 
-For the real thing, type something that's bugging you and press Ask. The last 15 I timed took 10 to 20 seconds, and the 20 before that took 7 to 15. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
+For the real thing, type something that's bugging you and press Ask. It takes 7 to 10 seconds. When I sent four at the same time it took 7 to 20. Then press Say it out loud, and when you find out it was yours, press Hear yourself say it.
 
 <br clear="right">
 
@@ -68,7 +68,10 @@ Checking it turned up two real problems.
 * Sentry was working out a city from the internet connection. An anonymous app shouldn't keep that, so now every report says the place is empty
 * Some questions ended without a disguise and nothing told me. Now it reports `disguise late` or `disguise unfit`
 
-Both came from my own testing. Sentry hasn't caught anything from a real user yet.
+Both came from my own testing. On 26 December it caught two more on the live site.
+
+* Search by meaning was down for a few minutes at night. The app went by words until it was back
+* A question ended without a disguise and the report didn't say why. Now it names the check that turned the disguises down
 
 ## What I tested
 
@@ -82,7 +85,7 @@ I'm showing the bad results too. [Every problem and every search is here](docs/r
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Searches at the same moment on the live site | 29 of 30 worked |
 | Trick questions, like hidden commands and nonsense | 9 of 10 went right, up from 7 before I fixed two holes. [Nonsense made of real words](docs/results.md#ten-trick-questions) still gets through |
-| Tests for the rules and the backend | 255 |
+| Tests for the rules and the backend | 256 |
 
 Every page and all 130 card designs have readable contrast, every button has a name for screen readers, nothing moves if you turn motion off, and nothing depends on color alone. [How I checked](docs/results.md#can-everyone-use-it).
 
