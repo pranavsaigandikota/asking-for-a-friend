@@ -382,7 +382,7 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
   const sent = reveal.starter ? "You answered a real question from Stack Exchange, and your answer goes up under it here. " : "Your answer goes to the person who asked. ";
   return (
     <main className="page narrow">
-      <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "It works for you too." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
+      <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "Now try it on yours." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
         {reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{!reveal.real && !all && others ? " One of the others was yours too." : ""}
