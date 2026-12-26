@@ -112,6 +112,7 @@ Never write "or just", "just let it go", "ruin the vibe", "ruin the mood", "keep
     const posts = list(r.posts).map(dashless).filter((p) => p && !EXAMPLES.some((e) => same(p, e)));
     return posts.length ? posts.slice(0, 3) : null;
   },
+  mainOnly: true,
   maxTokens: 420,
   patience: 8_000,
 });
@@ -131,6 +132,7 @@ pairs: three pairs, the ones that matter most. theirs is one part of the problem
     return good.length > 1 ? good.slice(0, 4) : null;
   },
   judge: true,
+  mainOnly: true,
   maxTokens: 220,
 });
 

@@ -6,10 +6,11 @@ import { suggestName } from "../shared/names";
 import { surprise, type Look } from "../shared/style";
 import type { Topic } from "../shared/topics";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
-import { tilt } from "./Card";
+import { Cards, tilt } from "./Card";
 import { Dress } from "./Dress";
 import { Home } from "./Home";
 import { mySecret } from "./ids";
+import { useMature } from "./mature";
 import { Invite } from "./Invite";
 import { Liquid } from "./Liquid";
 import type { Take } from "./listen";
@@ -17,7 +18,8 @@ import { hush, useReading } from "./ReadToMe";
 import { Live } from "./Live";
 import { PlayIcon } from "./Mic";
 import { report } from "./report";
-import { SAY, saveTyped } from "./say";
+import { Safe, useExtra } from "./Safe";
+import { SAY, saveTyped, typedBefore } from "./say";
 import { needsHelp, Support } from "./Support";
 import { offerUndo } from "./Toast";
 
@@ -66,6 +68,11 @@ export function Ask({ slug }: { slug: string }) {
             Edit and try again
           </a>
         </p>
+        {(draft.stop === "unchecked" || draft.stop === "limit_all") && (
+          <Safe part="meanwhile" instead={null}>
+            <Meanwhile />
+          </Safe>
+        )}
       </main>
     );
   if (draft.step === "working")
@@ -93,6 +100,26 @@ export function Ask({ slug }: { slug: string }) {
     <main className="page narrow">
       <Pick three={choose.map((i) => draft.three[i]!)} onSend={(i, text, voice) => send(choose[i]!, text, voice)} onSkip={onPost} />
     </main>
+  );
+}
+
+/** The AI couldn't do its part, so nobody can answer theirs right now. What people said about something close doesn't need any AI. */
+function Meanwhile() {
+  const [text] = useState(typedBefore);
+  const mature = useMature();
+  const posts = useExtra(api.search.instant, text.trim().length >= 3 ? { text, mature } : "skip");
+  return (
+    <section>
+      {!!posts?.length && (
+        <>
+          <h2>What people said about something close</h2>
+          <Cards posts={posts.slice(0, 3)} />
+        </>
+      )}
+      <p>
+        <a href="#/example">See how it works in an example</a>
+      </p>
+    </section>
   );
 }
 
@@ -385,7 +412,7 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
       <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "Now try it on yours." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
         {reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
-        See if your own advice fits.{!reveal.real && !all && others ? " One of the others was yours too." : ""}
+        See if your own advice fits.{reveal.real && reveal.letter ? " AI couldn't hide yours this time, so one of the others was a letter we made up for this app." : ""}{!reveal.real && !all && others ? " One of the others was yours too." : ""}
       </p>
       <Mirror problem={draft.text} disguise={draft.three[missed ?? reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || (reveal.real && missed === undefined)} elsewhere={reveal.real} voice={voice} />
       <div className="row">

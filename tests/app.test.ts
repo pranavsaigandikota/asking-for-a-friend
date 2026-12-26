@@ -534,6 +534,46 @@ describe("asking", () => {
     expect(await t.run((ctx) => ctx.db.query("reveals").first())).toBeNull();
   });
 
+  test("when the main AI is used up, the backup one only does what matters and a letter takes the hidden place", async () => {
+    vi.stubEnv("FIRECRAWL_API_KEY", "fc-test");
+    const t = app();
+    await seed(t);
+    const letter = BACKUPS.find((b) => b.choice === "confront" && b.want === "stop")!.text;
+    ai.score = (post) => (post === letter || post.startsWith("Starter") ? 4 : 2);
+    ai.spent = true;
+    const pretend = globalThis.fetch;
+    const sent: string[] = [];
+    let [now, most] = [0, 0];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url !== "https://api.firecrawl.dev/v2/parse") return pretend(url, init);
+      const form = init.body as FormData;
+      const { formats } = JSON.parse(String(form.get("options"))) as { formats: { schema: { properties: object } }[] };
+      const has = Object.keys(formats[0]!.schema.properties);
+      const name = ["kinds", "advice", "check", "disguise", "yours", "swaps"][[has.includes("kinds"), has.includes("hard"), has.includes("topic"), has.includes("core"), has.includes("yours"), has.includes("pairs")].indexOf(true)]!;
+      sent.push(name);
+      most = Math.max(most, ++now);
+      // The real one takes a few seconds.
+      await new Promise((done) => setTimeout(done, 4_000));
+      now--;
+      const page = await (form.get("file") as Blob).text();
+      const data = page.replace(/^.*<pre>|<\/pre>.*$/gs, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+      ai.spent = false;
+      const reply = pretend("https://ai.test/v1/chat/completions", { body: JSON.stringify({ messages: [{}, { content: data }], response_format: { json_schema: { name } } }) });
+      ai.spent = true;
+      const said = (await (await reply).json()) as { choices: { message: { content: string } }[] };
+      return Response.json({ data: { json: JSON.parse(said.choices[0]!.message.content) } });
+    });
+    await ask(t);
+    expect(sent.toSorted()).toEqual(["advice", "advice", "check", "kinds"]);
+    expect(most).toBe(2);
+    const { three, choose } = (await draft(t))!;
+    expect(choose).toEqual([0, 1, 2]);
+    expect(three).toContain(letter);
+    // Whoever picks a real one isn't told that the letter was theirs.
+    expect(await say(t, three.findIndex((x) => x !== letter), "Say it once, clearly and kindly")).toBeNull();
+    expect((await draft(t))!.reveal).toMatchObject({ real: true, mine: [], letter: true });
+  });
+
   test("a letter written ahead of time is never used when the same advice doesn't help, it's hard for another reason, or theirs is about someone getting hurt or for adults", async () => {
     const worried = () => void ((ai.score = () => 5), (ai.kinds = (texts) => texts.map(() => ({ about: ["money"], choice: "confront", want: "safe", side: "them", real: true }))));
     const grown = () => void ((ai.score = () => 5), (ai.check = { ...ai.check, verdict: "adult" }));

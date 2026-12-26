@@ -91,7 +91,7 @@ export const get = query({
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: disguisesIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: theirsIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** A letter written ahead of time was next to it. */ letter: !!ready.mixed && ready.three.some((t) => "mine" in t && t.backup), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
       /** What they tapped on the two questions after the reveal. */
       said: draft.said ?? null,
     };
@@ -102,6 +102,8 @@ const swapsOf = (t: Three[number] | undefined) => (t && "mine" in t && t.swaps) 
 /** True when the disguise kept every part of their problem, so the page may say the decision is the same. */
 const fitsOf = (t: Three[number] | undefined) => !!(t && "mine" in t && t.fits);
 const disguisesIn = (three: Three) => three.flatMap((t, i) => ("mine" in t ? [i] : []));
+/** Without the letters written ahead of time, because those were never about them. */
+const theirsIn = (three: Three) => disguisesIn(three).filter((i) => !(three[i] as Own).backup);
 /** When their own came too late to be among the three, it can only be the extra one after a real one. */
 const chooseFrom = ({ three, mixed }: { three: Three; mixed?: boolean }) => {
   if (mixed) return three.map((_, i) => i);
@@ -285,6 +287,8 @@ const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
 const DISGUISE_MS = 18_000;
 /** With real posts next to it, theirs has this long from the moment they asked to be one of the three. */
 const MIX_MS = 14_000;
+/** When nothing can be written, the letter has this long to be checked. The backup AI takes a few seconds for each thing. */
+const LETTER_MS = 22_000;
 /** After that they get only real ones, and theirs can still come as an extra until this long after they asked. */
 const HIDE_MS = 45_000;
 /** When some came back and none was good enough, the AI writes again now and doesn't wait for the slow ones. */
@@ -347,8 +351,17 @@ export const work = internalAction({
       const kind = () => (made.theirs ? { kind: { choice: made.theirs.choice, want: made.theirs.want, side: made.theirs.side } } : {});
       // With nothing real on the board, their own in a few lives is all there is to answer, so that is waited for longer.
       await Promise.race([making, wait(asked + (posts.length ? MIX_MS : DISGUISE_MS) - Date.now())]);
+      // Asked for once, even when it's late and only comes as the extra one.
+      let looked: Promise<Own | undefined> | undefined;
+      const letter = () => (looked ??= verdict === "adult" || isMature(draft.text) || findDanger(draft.text) ? Promise.resolve(undefined) : backupFor(draft.text, names, made.theirs));
+      let ahead: Own | undefined;
+      if (posts.length && !made.mine.size && isOut(made.failed)) {
+        // The main AI is used up or off, so nothing can be written. A letter written ahead of time takes that place right away.
+        const found = Promise.all([letter().then((x) => void (ahead = x), () => undefined), fitted]);
+        await Promise.race([found, wait(asked + LETTER_MS - Date.now())]);
+      }
       const fits = fitting.map((post) => ({ post, fits: true }));
-      const mine = ownOf(made).slice(0, 3 - Math.min(2, fits.length));
+      const mine = ahead ? [ahead] : ownOf(made).slice(0, 3 - Math.min(2, fits.length));
       const mixed = posts.length > 0 && mine.length > 0;
       const three: Three = [...mine, ...fits].slice(0, 3);
       // One alone would be no secret at all, so then it goes between other people's.
@@ -377,7 +390,7 @@ export const work = internalAction({
           let own: Own | undefined = ownOf(made)[0];
           if (!own) {
             await trouble(ctx, "disguise", missing(), mostAgainst(made));
-            own = verdict === "adult" || isMature(draft.text) || findDanger(draft.text) ? undefined : await backupFor(draft.text, names, made.theirs);
+            own = await letter();
           }
           await ctx.runMutation(internal.drafts.hidden, { id, ...(own ? { own } : {}), ...kind() });
         };
@@ -401,6 +414,8 @@ function shuffle(three: Three): void {
     [three[i], three[j]] = [three[j]!, three[i]!];
   }
 }
+/** It won't work again today, so there's no use in asking once more. */
+const isOut = (e: AiError | undefined) => e?.code === "used_up" || e?.code === "off";
 type Own = { mine: string; swaps?: Swap[]; fits?: boolean; life?: string; backup?: boolean };
 type Three = ({ post: Id<"posts">; fits?: boolean } | Own)[];
 const ownOf = (made: Made): Own[] => [...made.mine].map(([mine, life]) => ({ mine, fits: true, life }));
@@ -625,7 +640,7 @@ async function disguised(typed: string, text: string, names: string[], sorting: 
   const most = pairs === 1 ? PAIR_REWRITES : REWRITES;
   let rewrites = 0;
   for (let round = 0; round < most + 2 && !enough(); round++) {
-    if (made.over || made.failed?.code === "used_up") return;
+    if (made.over || isOut(made.failed)) return;
     if ((tell.size || pairs === 1) && rewrites < most) {
       // Two pairs at once when more than one is missing, but never more than `most` in all.
       const more = pairs > 1 ? 2 : Math.min(need() - made.mine.size > 1 ? 2 : 1, most - rewrites);

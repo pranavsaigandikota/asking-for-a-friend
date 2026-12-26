@@ -33,6 +33,8 @@ export type Task<T> = {
   maxTokens?: number;
   /** How long the first model gets before the second one joins in, when this one needs longer than usual. */
   patience?: number;
+  /** Only the main AI does this one. The backup is slow and has few tries, so it's kept for safety and for what fits. */
+  mainOnly?: true;
 };
 
 const TIMEOUT = 25_000;
@@ -116,7 +118,7 @@ const isOver = (e: unknown) => e instanceof AiError && (e.code === "off" || e.co
 
 /** Runs one task. Each AI gets two tries, then the next one is asked. Throws if none of them can do it. */
 export async function ask<T>(env: AiEnv, task: Task<T>): Promise<T> {
-  const ways = [...(env.AI_URL && env.AI_MODEL ? [chat] : []), ...(env.FIRECRAWL_API_KEY ? [firecrawl] : [])];
+  const ways = [...(env.AI_URL && env.AI_MODEL ? [chat] : []), ...(env.FIRECRAWL_API_KEY && !(task.mainOnly && env.AI_URL) ? [firecrawl] : [])];
   let problem = new AiError("off");
   for (const way of ways) {
     const stops: AbortController[] = [];
