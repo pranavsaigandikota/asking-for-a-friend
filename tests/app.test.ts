@@ -298,10 +298,11 @@ describe("asking", () => {
   });
 
   test.each([
-    ["was too slow", () => void (ai.slow = 40_000), "disguise_late"],
-    ["wrote nothing good enough", () => void (ai.disguise = wrote(ASKED)), "disguise_unfit"],
-    ["had one ready", () => undefined, null],
-  ])("Sentry hears about it only when the AI %s", async (_, change, code) => {
+    ["was too slow", () => void (ai.slow = 40_000), "disguise_late", undefined],
+    // And it says which check turned them down, so the reason doesn't have to be guessed.
+    ["wrote nothing good enough", () => void (ai.disguise = wrote(ASKED)), "disguise_unfit", "name"],
+    ["had one ready", () => undefined, null, undefined],
+  ])("Sentry hears about it only when the AI %s", async (_, change, code, against) => {
     vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
     const pretend = globalThis.fetch;
     const told: string[] = [];
@@ -311,7 +312,8 @@ describe("asking", () => {
     change();
     await ask(t);
     expect((await draft(t))!.three).toHaveLength(3);
-    expect(told.map((body) => JSON.parse(body.split("\n")[2]!).tags.code)).toEqual(code ? [code] : []);
+    const tags = told.map((body) => JSON.parse(body.split("\n")[2]!).tags);
+    expect(tags).toEqual(code ? [{ code, side: "server", ...(against ? { against } : {}) }] : []);
     for (const word of ["Maya", "car", "gas", "Starter"]) expect(told.join()).not.toContain(word);
   });
 

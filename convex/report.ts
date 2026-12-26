@@ -12,13 +12,16 @@ export type Where = (typeof WHERE)[number];
 const OURS = ["late", "unfit", "test"] as const;
 const WHY = ["off", "used_up", "busy", "unreadable", "broke", ...OURS] as const;
 export type Why = (typeof WHY)[number];
+/** Which of our own checks turned down the most disguises, when none was good enough. "words" is contact details, danger or cruelty. */
+const AGAINST = ["words", "name", "number", "phrase", "length", "empty", "kind"] as const;
+export type Against = (typeof AGAINST)[number];
 const whyOf = (error: unknown): Why => (error instanceof AiError ? error.code : (OURS.find((why) => why === error) ?? "broke"));
 
 /**
  * Builds what goes to Sentry when the server gives up on something: what failed, a one word reason and the time.
  * No question, answer, name or address can be in it, because none of them are ever passed in.
  */
-export function envelope(dsn: string, where: Where, why: Why, id: string, now: number, environment: "production" | "test"): { url: string; key: string; body: string } | null {
+export function envelope(dsn: string, where: Where, why: Why, id: string, now: number, environment: "production" | "test", against?: Against): { url: string; key: string; body: string } | null {
   let to: URL;
   try {
     to = new URL(dsn);
@@ -34,7 +37,7 @@ export function envelope(dsn: string, where: Where, why: Why, id: string, now: n
     level: "error",
     logger: "convex",
     environment,
-    tags: { code: `${where}_${why}`, side: "server" },
+    tags: { code: `${where}_${why}`, side: "server", ...(against ? { against } : {}) },
     // One issue for each thing that can fail, however often it does.
     fingerprint: ["server", where, why],
     exception: { values: [{ type: "ServerGaveUp", value: `${where} ${why}` }] },
@@ -55,20 +58,20 @@ const isLocal = (address: string) => /\/\/(127\.0\.0\.1|localhost)\b/.test(addre
  * Tells Sentry the server gave up, so the AI being down or used up doesn't go unnoticed. It's sent on its own, so Sentry
  * being slow or down can't hold up or break what someone is doing.
  */
-export const tell = async (ctx: Pick<ActionCtx | MutationCtx, "scheduler">, where: Where, why: Why): Promise<void> => {
-  if (env.SENTRY_DSN) await ctx.scheduler.runAfter(0, internal.report.send, { where, why });
+export const tell = async (ctx: Pick<ActionCtx | MutationCtx, "scheduler">, where: Where, why: Why, against?: Against): Promise<void> => {
+  if (env.SENTRY_DSN) await ctx.scheduler.runAfter(0, internal.report.send, { where, why, ...(against ? { against } : {}) });
 };
 /** The same from an action, where a report that can't be sent is dropped. */
-export const trouble = (ctx: ActionCtx, where: Where, error: unknown): Promise<void> => tell(ctx, where, whyOf(error)).catch(() => {});
+export const trouble = (ctx: ActionCtx, where: Where, error: unknown, against?: Against): Promise<void> => tell(ctx, where, whyOf(error), against).catch(() => {});
 
 /** Returns whether Sentry took it. */
 export const send = internalAction({
-  args: { where: oneOf(WHERE), why: oneOf(WHY) },
+  args: { where: oneOf(WHERE), why: oneOf(WHY), against: v.optional(oneOf(AGAINST)) },
   returns: v.boolean(),
-  handler: async (ctx, { where, why }) => {
+  handler: async (ctx, { where, why, against }) => {
     if (!env.SENTRY_DSN || !(await mayTell(ctx, where))) return false;
     const id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const out = envelope(env.SENTRY_DSN, where, why, id, Date.now(), where === "check" || isLocal(env.CONVEX_CLOUD_URL) ? "test" : "production");
+    const out = envelope(env.SENTRY_DSN, where, why, id, Date.now(), where === "check" || isLocal(env.CONVEX_CLOUD_URL) ? "test" : "production", against);
     if (!out) return false;
     const response = await fetch(out.url, {
       method: "POST",

@@ -133,7 +133,7 @@ export const yoursTask = (problem: string, disguise: string, advice: string): Ta
   name: "yours",
   rules: `Someone gave advice on a post. The post was secretly their own problem, moved into another life. Say their advice again, for their real problem.
 
-yours: the same advice in one or two short sentences, to "you". Put the people and things from the problem where the ones from the post were. Keep their own words wherever they still fit, and keep it just as blunt or as soft. Never add a step, a reason, a tip or a feeling they didn't give. No dashes.
+yours: the same advice in one or two short sentences, to "you". Put the people and things from the problem where the ones from the post were. Keep their own words wherever they still fit, and keep it just as blunt or as soft. Never add a step, a reason, a tip or a feeling they didn't give. When a part of it has nothing to stand for in the problem, leave that part out. What's left has to make sense to someone with that problem. No dashes.
 fits: false if the advice says nothing that can be done about the problem.
 
 For the problem "My cousin borrowed my drill in May and still has it", the post "He was supposed to drive every second week and it's always me" and the advice "just tell him it's his turn to drive", yours is "Just tell your cousin it's time to give the drill back."`,

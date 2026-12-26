@@ -228,6 +228,13 @@ describe("disguise checks", () => {
     expect(check("A coworker here in Orlando uses up my supplies")).toContain("name");
     expect(check("A coworker used up supplies worth 40 of mine")).toContain("number");
   });
+  test("two and three are too common to give anyone away, but a post without them goes first", () => {
+    const lab = "My lab partner does none of the work. We have two more projects together.";
+    const gigs = "Our drummer lets me carry everything and there are two more gigs to go.";
+    expect(giveaways(lab, gigs, [], rules)).toEqual([]);
+    expect(echoes(lab, gigs)).toEqual(["two"]);
+    expect(giveaways("I lent him twelve dollars twice", "She still has twelve of my books and says nothing", [], rules)).toContain("number");
+  });
   test("a lowercase name the AI spotted is caught", () =>
     expect(giveaways("my friend sarah never pays me back", "I know a sarah who never returns a favor", ["sarah"], rules)).toContain("name"));
   test("four words in a row are caught, three aren't", () => {

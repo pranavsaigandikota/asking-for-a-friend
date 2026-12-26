@@ -19,7 +19,7 @@ import { countReveal } from "./live";
 import { numbersFor } from "./numbers";
 import { checkSecret, ownerOf, today } from "./people";
 import { oneLine, saveVector, titleFor, unfit, type Unfit } from "./posts";
-import { trouble, type Why } from "./report";
+import { trouble, type Against, type Why } from "./report";
 import { look, stop, topic } from "./schema";
 import { find, type Found } from "./search";
 
@@ -275,7 +275,7 @@ export const work = internalAction({
       const text = shortenNames(draft.text, names, famous);
       const vector = await numbersFor(ctx, text);
       const { found, byMeaning } = await find(ctx, text, vector, !draft.hideMature, draft.owner);
-      const { three, closest, missing } = await pickThree(draft.text, text, names, found, byMeaning, sorting);
+      const { three, closest, missing, against } = await pickThree(draft.text, text, names, found, byMeaning, sorting);
       await ctx.runMutation(internal.drafts.finish, {
         id,
         title: titleFor(text, checked),
@@ -288,7 +288,7 @@ export const work = internalAction({
         ...(closest ? { closest } : {}),
       });
       // They can still go on, but without the surprise.
-      if (missing) await trouble(ctx, "disguise", missing);
+      if (missing) await trouble(ctx, "disguise", missing, against);
     } catch (e) {
       await ctx.runMutation(internal.drafts.halt, { id, stop: unchecked(e) });
       await trouble(ctx, "question", e);
@@ -300,10 +300,10 @@ export const work = internalAction({
 
 type Three = ({ post: Id<"posts"> } | { mine: string; swaps?: Swap[] })[];
 /** The three to pick from, and the closest question that already has answers. */
-async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why }> {
+async function pickThree(typed: string, text: string, names: string[], found: Found[], byMeaning: boolean, sorting: Promise<Kind[]>): Promise<{ three: Three; closest: Id<"posts"> | undefined; missing?: AiError | Why; against?: Against }> {
   const near = closeOnes(found, byMeaning ? (env.AI_EMBEDDER ?? null) : null).slice(0, 4);
   // Filled in as answers arrive, so whatever is ready when the time is up still counts.
-  const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set() };
+  const made: Made = { like: near, mine: new Set(), spare: new Set(), last: new Set(), against: [] };
   let done = false;
   const making = disguised(typed, text, names, near, sorting, made).finally(() => (done = true));
   await Promise.race([making, wait(DISGUISE_MS)]);
@@ -325,7 +325,9 @@ async function pickThree(typed: string, text: string, names: string[], found: Fo
     // One alone would be no secret at all. Two still are, on a board with nothing else on it.
     if (three.length > 1) return { three, closest };
   }
-  return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest, missing: made.failed ?? (done ? "unfit" : "late") };
+  const missing = made.failed ?? (done ? "unfit" : "late");
+  const [against] = missing === "unfit" ? made.against.toSorted((a, b) => made.against.filter((x) => x === b).length - made.against.filter((x) => x === a).length) : [];
+  return { three: pick(found.slice(0, 6), 3).map((post) => ({ post })), closest, missing, ...(against ? { against } : {}) };
 }
 
 /** Their advice said about their real problem, and the list of what was changed. Both come a moment after the surprise, and it's fine without them. */
@@ -392,9 +394,9 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /**
  * `spare` hides their problem too, but may need slightly different advice, or it repeats a word of theirs. Still closer than
  * a post about something else. `last` is about the same thing as theirs, so it's easier to spot. It's only used when there's
- * nothing better.
+ * nothing better. `against` says what was wrong with the others.
  */
-type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string>; failed?: AiError };
+type Made = { like: Found[]; mine: Set<string>; spare: Set<string>; last: Set<string>; against: Against[]; failed?: AiError };
 /**
  * Finds the real posts with the same decision in them, and writes their own problem into other people's lives. One of
  * those is only used when nothing in it gives them away, and the ones that ask for the same decision go first.
@@ -417,12 +419,17 @@ async function disguised(typed: string, text: string, names: string[], near: Fou
   // A few sets at once, because some don't fit. One can fail or be late without losing the others.
   const write = async (lives: string[]) => {
     const posts = await ask(env, disguiseTask(withoutCode(text), theirs, lives));
-    const clean = posts.filter((p) => isClean(p) && !hasName(p) && !giveaways(typed, p, names, DISGUISE).length);
+    const clean = posts.filter((p) => {
+      const wrong = !isClean(p) ? "words" : hasName(p) ? "name" : giveaways(typed, p, names, DISGUISE)[0];
+      if (wrong) made.against.push(wrong);
+      return !wrong;
+    });
     const kinds = clean.length ? await ask(env, kindsTask(clean)) : [];
     clean.forEach((post, i) => {
       const good = fits(theirs, kinds[i]!) && !echoes(typed, post).length && !addsOptions(typed, post);
       if (hides(theirs, kinds[i]!) && !isWorn(post)) (good ? made.mine : made.spare).add(post);
       else if (kinds[i]!.real) made.last.add(post);
+      else made.against.push("kind");
     });
   };
   const began = Date.now();

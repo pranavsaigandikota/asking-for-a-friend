@@ -57,6 +57,8 @@ const NUMBERS = new Set(
   "two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million".split(" "),
 );
 const isNumber = (w: string) => /\d/.test(w) || NUMBERS.has(w);
+/** "Two more projects" needs its two, and everybody counts to three. A post that repeats one still comes after the ones that don't, because of `echoes`. */
+const SMALL_COUNTS = new Set(["two", "three"]);
 
 /** Capitalised words inside a sentence are nearly always names. A new line starts a new sentence, and "NEVER" is only loud. */
 function capitalised(text: string): string[] {
@@ -182,7 +184,7 @@ export function giveaways(
   if (!b.length) return ["empty"];
   const private_ = [...capitalised(before), ...names.flatMap(words).filter((w) => a.includes(w))].filter((w) => w.length > 2 && !NOT_NAMES.has(w) && !FILLER.has(w));
   if (private_.some((w) => has.has(w))) problems.push("name");
-  if (rules.numbers && a.some((w) => isNumber(w) && has.has(w))) problems.push("number");
+  if (rules.numbers && a.some((w) => isNumber(w) && !SMALL_COUNTS.has(w) && has.has(w))) problems.push("number");
   if (rules.phrase) {
     // Four words in a row, unless they're words anybody would use, like "but I'm starting to".
     const runs = (list: string[]) =>
