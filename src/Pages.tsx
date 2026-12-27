@@ -340,11 +340,8 @@ export function About({ at }: { at: string }) {
             </li>
             <li>To stop spam, we count how much comes from one internet connection in a day. We never store the address, only a scrambled code that stops working the next day.</li>
             <li>If something breaks, Sentry gets the kind of error and where in our code it happened. It never gets your words or where you are.</li>
+            <li>Questions marked Stack Exchange are parts of real posts from there, used under its open license. We kept only some of the sentences, cut first names down to one letter and added the titles. Each one links to its writer and the full post.</li>
           </ul>
-        </details>
-        <details>
-          <summary>Starter questions</summary>
-          <p>Questions marked Starter are excerpts from real posts on Stack Exchange, used under its open license. We kept only some of the sentences, cut first names down to one letter and added the titles. Each one links to its writer and the full post.</p>
         </details>
         <p className="quiet">Built with Convex, AssemblyAI, Firecrawl and Sentry.</p>
       </section>

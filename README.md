@@ -151,6 +151,6 @@ Run `npm run load-starters` to add the starter questions and `npm test` to run t
 
 The code is under the [MIT license](LICENSE).
 
-The 112 questions marked Starter and their answers are not. They're parts of real posts from Stack Exchange and stay under its CC BY-SA license. I only left some sentences out and cut four first names down to one letter. Each one links to who wrote it and to its license. AI wrote the titles and summaries on them.
+The 112 questions marked Stack Exchange and their answers are not. They're parts of real posts from Stack Exchange and stay under its CC BY-SA license. I only left some sentences out and cut four first names down to one letter. Each one links to who wrote it and to its license. AI wrote the titles and summaries on them.
 
 The full story of how it was built is in [hackathon.md](hackathon.md).

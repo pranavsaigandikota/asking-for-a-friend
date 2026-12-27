@@ -24,8 +24,14 @@ import { useSearch } from "./useSearch";
 import { Vent } from "./Vent";
 
 /** Popular ones on top. Votes can come in while you read, so the order only changes when you come back. */
-function Feed({ topic, starters }: { topic: Topic | null; starters: boolean }) {
-  const { results, status, loadMore } = usePaginatedQuery(api.posts.feed, { mature: useMature(), starters, ...(topic ? { topic } : {}) }, { initialNumItems: 12 });
+function Feed({ topic }: { topic: Topic | null }) {
+  const which = { mature: useMature(), ...(topic ? { topic } : {}) };
+  const people = usePaginatedQuery(api.posts.feed, { ...which, starters: false }, { initialNumItems: 12 });
+  const others = usePaginatedQuery(api.posts.feed, { ...which, starters: true }, { initialNumItems: 12 });
+  // What people posted here comes first, and the ones from Stack Exchange fill in after the last of those.
+  const all = people.status === "Exhausted";
+  const results = all ? [...people.results, ...others.results] : people.results;
+  const { status, loadMore } = all ? others : people;
   const order = useRef<string[]>([]);
   /** Posted while this page was open. */
   const fresh = useRef(new Set<string>());
@@ -37,9 +43,8 @@ function Feed({ topic, starters }: { topic: Topic | null; starters: boolean }) {
   const posts = new Map<string, (typeof results)[number]>(results.map((p) => [p.id, p]));
   return (
     <>
-      {starters && results.length > 0 && <h2 className="starters">Starter questions</h2>}
       <Cards posts={order.current.map((id) => posts.get(id)!)} fresh={fresh.current} />
-      {starters && status === "Exhausted" && !results.length && <p className="quiet">Nothing here yet. Yours could be the first.</p>}
+      {status === "Exhausted" && !results.length && <p className="quiet">Nothing here yet. Yours could be the first.</p>}
       {status === "CanLoadMore" && (
         <button className="plain more" onClick={() => loadMore(12)}>
           Show more
@@ -259,8 +264,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
           </div>
           <Topics topic={topic} />
           <Safe part="feed" at={topic ?? "all"} instead={<p className="quiet">The questions didn't load, so we're trying again. You can still ask yours.</p>}>
-            <Feed key={`${topic ?? "all"} people`} topic={topic} starters={false} />
-            <Feed key={`${topic ?? "all"} starters`} topic={topic} starters />
+            <Feed key={topic ?? "all"} topic={topic} />
           </Safe>
         </section>
       )}

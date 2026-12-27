@@ -414,7 +414,6 @@ form { display: grid; gap: 1.125rem; }
 .calm { text-align: center; color: var(--quiet); }
 .calm .plain { color: var(--ink); text-decoration: underline; }
 .others { display: grid; gap: 0.25rem; margin-top: 0.5rem; }
-h2.starters { font-size: 1rem; color: var(--quiet); font-weight: 600; margin-top: 1.5rem; }
 .proof { display: grid; gap: 0.5rem; }
 .proof .row { gap: 0.5rem 0.75rem; }
 .proof .row > span:first-child { min-width: 11.5rem; }

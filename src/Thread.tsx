@@ -203,7 +203,7 @@ export function Thread({ id }: { id: string }) {
           <AnswerCount n={thread.answers} />
           {thread.mature && <span>Mature</span>}
           {thread.edited && <span>Edited</span>}
-          <span className="by">{thread.source ? <Credit source={thread.source} what="Starter. Excerpt from" /> : <a href={`#/u/${thread.name}`}>@{thread.name}</a>}</span>
+          <span className="by">{thread.source ? <Credit source={thread.source} what="Excerpt from" /> : <a href={`#/u/${thread.name}`}>@{thread.name}</a>}</span>
         </p>
       </article>
 

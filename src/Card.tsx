@@ -96,7 +96,7 @@ export function Card({ post, fresh = false, news }: { post: Post; fresh?: boolea
         <Vote post={post} />
         <AnswerCount n={post.answers} news={news} />
         {post.mature && <span>Mature</span>}
-        {(post.source || post.name) && <span className="by">{post.source ? "Starter" : `@${post.name}`}</span>}
+        {(post.source || post.name) && <span className="by">{post.source ? "Stack Exchange" : `@${post.name}`}</span>}
       </p>
     </article>
   );
