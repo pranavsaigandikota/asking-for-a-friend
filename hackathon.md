@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-27T17:41:00Z
+- **Last updated:** 2026-12-27T18:34:00Z
 
 ## Partner evidence
 
@@ -25,14 +25,14 @@
 ## Log
 
 ### 2026-12-25 - before Git
-It started as a private tool where you pasted a problem. By the first commit it was a public board where you help someone before you post. You type a problem, get three like it, and one can be your own in disguise. You answer one, pick a look and a name, and post (`convex/drafts.ts`, `shared/disguise.ts`, `src/Ask.tsx`).
+It started as a private tool where you pasted a problem. By the first commit it was a public board where you help someone before you post. You type a problem, get three like it, and one can be your own in disguise. You answer one, pick a look and a name, and post (`convex/drafts.ts`, `src/Ask.tsx`).
 
-Everything is checked before it goes public. Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help (`shared/safety.ts`, `src/Support.tsx`). It already had vent mode, votes, reports, AI summaries, undo, private links to edit or delete, and a switch for mature content (`convex/voice.ts`, `convex/answers.ts`, `convex/posts.ts`). The 35 starter questions have 100 real answers from Stack Exchange, each with its credit and license (`starters/starters.json`).
+Everything is checked before it goes public. Questions are only stopped for violence, hate, pure rage or danger, and then a pop up shows where to get help (`shared/safety.ts`, `src/Support.tsx`). It already had vent mode, votes, reports, AI summaries, undo, private links to edit or delete, and a switch for mature content (`convex/answers.ts`, `convex/posts.ts`). The 35 starter questions have 100 real answers from Stack Exchange, each with its credit and license (`starters/starters.json`).
 
 ### 2026-12-25 - e989db4
-The app went online. The three used to be the nearest posts plus a light rewrite of yours, which was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text and code compares them (`shared/kinds.ts`, `shared/tasks.ts`, `convex/drafts.ts`).
+The app went online. The three used to be the nearest posts plus a light rewrite of yours, which was easy to spot. Now a real post is picked when it has the same decision in it and shares a topic with yours. The rest are your problem in other lives. The AI sorts each text and code compares them (`shared/kinds.ts`, `shared/tasks.ts`).
 
-Search goes by meaning with a small nudge for shared words. The right question came first in 37 of 42 practice searches and 16 of 20 fresh ones. Plain word search got 13 of the 20 (`shared/closeness.ts`, `convex/search.ts`, `docs/results.md`).
+Search goes by meaning with a small nudge for shared words. The right question came first in 37 of 42 practice searches and 16 of 20 fresh ones. Plain word search got 13 of the 20 (`shared/closeness.ts`, `docs/results.md`).
 
 Names are cut to one letter in answers too. A celebrity's full name can stay when two AI checks agree (`shared/disguise.ts`, `convex/answers.ts`).
 
@@ -47,20 +47,20 @@ An example runs with no AI and no server, using three disguises the real AI wrot
 I ran 21 new problems through the live app. 19 ended in the surprise, and 6 of those 19 disguises were weak. The AI was too slow or too strict on the other two, so now it waits longer when it has nothing and uses the best one it has (`docs/results.md`).
 
 ### 2026-12-25 - f4eb686
-Talking is now the big button when you answer. After the surprise you can hear yourself say it. The recording you hear never leaves the tab. The first two seconds used to get lost, and now they're sent (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`).
+Talking is now the big button when you answer. After the surprise you can hear yourself say it. The recording you hear never leaves the tab. The first two seconds used to get lost, and now they're sent (`src/listen.ts`, `src/Ask.tsx`).
 
 When someone answers, every open home page says so (`src/Live.tsx`).
 
 My test reports in Sentry had a city on them. Now reports say the place is empty (`src/report.ts`).
 
 ### 2026-12-25 - 428186e
-"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away (`shared/safety.ts`, `shared/tasks.ts`).
+"My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away (`shared/safety.ts`).
 
 ### 2026-12-25 - 9202dbc
 Sorting the problem used to wait for the safety check. Now both run at once.
 
 ### 2026-12-25 - b482d5a
-30 searches at once and only 11 worked, because they all changed one count. Now it tries again, and 29 of 30 worked (`shared/again.ts`, `convex/search.ts`).
+30 searches at once and only 11 worked, because they all changed one count. Now it tries again, and 29 of 30 worked (`shared/again.ts`).
 
 ### 2026-12-25 - 04784f8
 The app now says why when a limit is reached. The limits are 300 questions a day for the whole app, 160 for one connection and 20 for one browser. The free AI can run out before that (`shared/limits.ts`, `src/say.ts`).
@@ -119,7 +119,7 @@ Every post has a label for what kind of problem it is, so code picks four likely
 If you pick someone else's, you now see which of the others was you. It also says where your answer goes before you send it (`src/Ask.tsx`). The microphone works with my own voice.
 
 ### 2026-12-26 - 44c2ccd
-When the main AI is used up, one question sent the backup AI 14 requests in my test. Now it's 4, and a letter takes the hidden place (`shared/ai.ts`, `convex/drafts.ts`).
+When the main AI is used up, one question sent the backup AI 14 requests in my test. Now it's 4, and a letter takes the hidden place (`shared/ai.ts`).
 
 ### 2026-12-26 - 876c082
 If every AI is out you still get three real posts to answer. My own matching finds the closest ones by words and clues (`shared/alike.ts`). It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back (`convex/late.ts`).
@@ -138,5 +138,8 @@ Renamed the app to WDYT, with a new trailer and new pictures (`index.html`).
 
 ### 2026-12-27 - 7074829
 Where you answer, the app now asks what do you think, like its name (`src/Ask.tsx`). The trailer does too, https://youtu.be/nJYQrmVcT0o.
+
+### 2026-12-27 - b44d608
+The empty box now types out what you can ask (`src/typing.ts`). A heading over the list says it's what others are asking (`src/Home.tsx`).
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Only I rated the disguises.
