@@ -2,7 +2,7 @@
 
 - **Project:** WDYT
 - **Event:** Build Break
-- **What it does:** You answer one of three problems, and the same advice helps with yours. One of them can secretly be your own. Then you can post yours and ask strangers what they would do.
+- **What it does:** You answer one of three problems, and the same advice helps with yours. One of them can secretly be your own. Then you can post yours and ask strangers what they think.
 - **Live app:** https://secret-seahorse-637.convex.site
 - **Repo:** https://github.com/pranavsaigandikota/wdyt
 - **Frontend:** Convex static hosting
@@ -13,14 +13,14 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-27T17:15:00Z
+- **Last updated:** 2026-12-27T17:41:00Z
 
 ## Partner evidence
 
 - **Convex:** database, live queries on every page, vector and word search, scheduled checks, daily limits, cleanup and hosting (`convex/schema.ts`, `convex/drafts.ts`, `convex/live.ts`, `convex/search.ts`, `convex/limits.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** search finds two links to read after the surprise, from our own fixed labels and never from what someone typed (`shared/reading.ts`, `convex/reading.ts`). Parse checks and rewords posts when the main AI is off or used up (`shared/ai.ts`)
 - **AssemblyAI:** types what you say, in vent mode and in every answer. It also says when each word came, so your own advice lights up as you hear it. Its text to speech reads questions and answers out loud in six voices. The microphone sound goes straight to AssemblyAI (`src/listen.ts`, `src/ReadToMe.tsx`, `src/Mic.tsx`, `src/Answers.tsx`, `src/Ask.tsx`, `src/Vent.tsx`, `convex/voice.ts`)
-- **Sentry:** errors from the page and the server with nothing anyone typed and no place in them. The rules are in `src/report.ts` and `convex/report.ts`. The page reports from places like `src/main.tsx`, `src/Ask.tsx`, `src/Mic.tsx` and `src/ReadToMe.tsx`. The server reports from `convex/drafts.ts`, `convex/answers.ts`, `convex/posts.ts`, and `convex/voice.ts`, and `convex/limits.ts` caps it
+- **Sentry:** errors from the page and the server with nothing anyone typed and no place in them. The rules are in `src/report.ts` and `convex/report.ts`. The page reports from places like `src/Ask.tsx`, `src/Mic.tsx` and `src/ReadToMe.tsx`. The server reports from `convex/drafts.ts`, `convex/answers.ts`, `convex/posts.ts`, and `convex/voice.ts`, and `convex/limits.ts` caps it
 
 ## Log
 
@@ -49,21 +49,21 @@ I ran 21 new problems through the live app. 19 ended in the surprise, and 6 of t
 ### 2026-12-25 - f4eb686
 Talking is now the big button when you answer. After the surprise you can hear yourself say it. The recording you hear never leaves the tab. The first two seconds used to get lost, and now they're sent (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`).
 
-When someone answers, every open home page says so (`convex/live.ts`, `src/Live.tsx`).
+When someone answers, every open home page says so (`src/Live.tsx`).
 
-My test reports in Sentry had a city on them. Now reports say the place is empty (`src/report.ts`, `convex/report.ts`).
+My test reports in Sentry had a city on them. Now reports say the place is empty (`src/report.ts`).
 
 ### 2026-12-25 - 428186e
 "My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away (`shared/safety.ts`, `shared/tasks.ts`).
 
 ### 2026-12-25 - 9202dbc
-Sorting the problem used to wait for the safety check. Now both run at once (`convex/drafts.ts`).
+Sorting the problem used to wait for the safety check. Now both run at once.
 
 ### 2026-12-25 - b482d5a
 30 searches at once and only 11 worked, because they all changed one count. Now it tries again, and 29 of 30 worked (`shared/again.ts`, `convex/search.ts`).
 
 ### 2026-12-25 - 04784f8
-The app now says why when a limit is reached. The limits are 300 questions a day for the whole app, 160 for one connection and 20 for one browser. The free AI can run out before that (`shared/limits.ts`, `shared/ai.ts`, `src/say.ts`).
+The app now says why when a limit is reached. The limits are 300 questions a day for the whole app, 160 for one connection and 20 for one browser. The free AI can run out before that (`shared/limits.ts`, `src/say.ts`).
 
 ### 2026-12-25 - 44898cf
 Every question and answer has a speaker button. If AssemblyAI can't, the phone's own voice does it (`src/ReadToMe.tsx`, `convex/voice.ts`).
@@ -125,15 +125,18 @@ When the main AI is used up, one question sent the backup AI 14 requests in my t
 If every AI is out you still get three real posts to answer. My own matching finds the closest ones by words and clues (`shared/alike.ts`). It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back (`convex/late.ts`).
 
 ### 2026-12-26 - dd3e626
-When only the main AI is out, the closest real posts fill the open places (`convex/drafts.ts`).
+When only the main AI is out, the closest real posts fill the open places.
 
 ### 2026-12-27 - 9d7bc47
 The AI missed some names, so code looks for first names too (`shared/firstNames.ts`). You see which names get cut before you post and can keep them (`src/Ask.tsx`). Summaries read like one answer (`shared/tasks.ts`).
 
 ### 2026-12-27 - 8306586
-Every post gets a summary from its first answer on (`convex/answers.ts`). 321 tests.
+Every post gets a summary from its first answer on. 321 tests.
 
 ### 2026-12-27 - 052137f
-Renamed the app to WDYT, with a new trailer, https://youtu.be/dWXZ3Qn1M7E, and new pictures (`index.html`).
+Renamed the app to WDYT, with a new trailer and new pictures (`index.html`).
+
+### 2026-12-27 - 7074829
+Where you answer, the app now asks what do you think, like its name (`src/Ask.tsx`). The trailer does too, https://youtu.be/nJYQrmVcT0o.
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Only I rated the disguises.
