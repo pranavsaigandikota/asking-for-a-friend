@@ -173,14 +173,14 @@ export function AnswerBox({ post, onSend, filled }: Box) {
     <form className="answer-box" onSubmit={submit}>
       {/* In the ask flow the page's heading already says this, and the person just chose to answer. */}
       <label htmlFor="answer" className={onSend ? "hidden" : ""}>
-        What would you do?
+        What do you think?
       </label>
       <textarea
         id="answer"
         ref={box}
         rows={2}
         maxLength={ANSWER_MAX}
-        placeholder="A sentence or two is plenty."
+        placeholder="Say what you would do. A sentence or two is plenty."
         value={text}
         onChange={(e) => {
           setText(e.target.value);

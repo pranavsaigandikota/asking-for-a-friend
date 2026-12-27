@@ -193,7 +193,7 @@ export function Pick({ three, filled, onSend, onSkip, children }: { three: strin
     );
   return (
     <>
-      <h1>What would you do?</h1>
+      <h1>What do you think?</h1>
       <div className="three">
         <div className="card pool c-tide f-lava t-round">
           <p className="words">{three[picked]}</p>
@@ -214,7 +214,7 @@ function OneMore({ text, onSend, onSkip }: { text: string; onSend: (text: string
   return (
     <main className="page narrow">
       <h1>Got one more in you?</h1>
-      <p className="quiet">Your answer is in. What would you tell this one?</p>
+      <p className="quiet">Your answer is in. What do you think about this one?</p>
       <div className="three">
         <div className="card pool c-tide f-lava t-round drop">
           <p className="words">{text}</p>
