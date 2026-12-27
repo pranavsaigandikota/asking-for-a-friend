@@ -510,8 +510,6 @@ describe("asking", () => {
     ["needs other advice", () => ((ai.disguise = wrote(DISGUISE, SECOND)), (ai.score = (p) => (p === DISGUISE ? 3 : 4)))],
     ["isn't hard for the same reason", () => ((ai.disguise = wrote(DISGUISE, SECOND)), (ai.keeps = (p) => p !== DISGUISE))],
     ["is the same kind of event", () => ((ai.disguise = wrote(DISGUISE, SECOND)), (ai.event = (p) => p === DISGUISE))],
-    ["ends on a worn phrase", () => ((ai.disguise = wrote(`${DISGUISE} It would ruin the vibe.`, SECOND)), sorted((t) => (t.endsWith("vibe.") ? { about: [] } : {}))())],
-    ["makes up two choices", () => ((ai.disguise = wrote(`${DISGUISE} Do I tell her or leave it?`, SECOND)), sorted((t) => (t.endsWith("leave it?") ? { about: [] } : {}))())],
     ["repeats a word that stands out", () => ((ai.disguise = wrote(`${DISGUISE} It's like borrowing.`, SECOND)), sorted((t) => (t.endsWith("borrowing.") ? { about: [] } : {}))())],
     ["puts them on the other side", () => ((ai.disguise = wrote(DISGUISE, SECOND)), sorted((t) => (t === DISGUISE ? { side: "me" } : {}))())],
     ["is one more community garden", () => ((ai.disguise = wrote("The community garden runs out of tools because one person never brings any back.", SECOND)), sorted((t) => (t.startsWith("The community") ? { about: [] } : {}))())],
@@ -529,6 +527,16 @@ describe("asking", () => {
     expect(three).toContain(SECOND);
   });
 
+  test.each(["Do I tell her or leave it?", "Should I say something or just let it go?", "I don't want to ruin the vibe."])("a disguise that only ends badly is mended and used right away: %s", async (end) => {
+    const t = app();
+    await seed(t);
+    ai.disguise = wrote(`${DISGUISE} ${end}`);
+    await ask(t);
+    const theirs = (await draft(t))!.three.filter((x) => x.startsWith(DISGUISE));
+    expect(theirs).toHaveLength(1);
+    expect(theirs[0]).not.toContain(end);
+    expect(asked.filter((a) => a.name === "disguise")).toHaveLength(3);
+  });
 
   test("a letter written ahead of time steps in when the AI wrote nothing, and the page says it was picked", async () => {
     const t = app();

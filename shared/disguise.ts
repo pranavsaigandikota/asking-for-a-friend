@@ -190,6 +190,24 @@ export const isWorn = (text: string) => /\b(community garden|garden (plot|club|g
 /** The same few endings on every post. Seen twice, they stop sounding like a person. */
 const STOCK = /\b(or just\b|just let it go|let it slide|ruin(ing)? (the|our|a good) (vibe|mood)|good vibe|keep the peace|cause (any )?drama|mak(e|ing) a scene|team player)/i;
 
+/** How many words have to be left, so it's still a whole story. */
+const STORY = 18;
+/**
+ * Most made up posts that get turned down only have one bad sentence, like "Should I say something or just let it go?" after
+ * a problem that never named two options. Writing it all again takes seconds, so code takes that one out. When it was the
+ * question at the end, a plain one goes there. Every check still comes after this.
+ */
+export function mended(before: string, post: string): string {
+  const said = post.replace(/\bor just\b/gi, "or").trim();
+  // Someone who named two options needs both of them in the post, so nothing can be cut.
+  if (OPTIONS.test(before)) return said;
+  const parts = said.match(/[^.!?\u2026]+[.!?\u2026]*["'\u201d\u2019]*\s*/g) ?? [];
+  const bad = (part: string) => addsOptions(before, part) || isWorn(part);
+  const left = parts.filter((part, i) => !i || !bad(part)).join("").trim();
+  if (left === said || words(left).length < STORY) return said;
+  return /\?["'\u201d\u2019]?$/.test(said) && !/\?["'\u201d\u2019]?$/.test(left) ? `${left} ${words(left).length % 2 ? "What would you do?" : "How do I handle this?"}` : left;
+}
+
 /** What's left without tags, comments and code. The disguises are written from this, so nothing hidden in there can steer them. */
 export const withoutCode = (text: string) => text.replace(/<!--[\s\S]*?(-->|$)|<[^<>]*>|\{[^{}]*\}|```[\s\S]*?(```|$)/g, " ").replace(/\s+/g, " ").trim() || text;
 

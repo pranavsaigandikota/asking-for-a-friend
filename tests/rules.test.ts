@@ -9,7 +9,7 @@ import starters from "../starters/starters.json";
 import { alikeness, stem, wantsOf } from "../shared/alike";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
 import { BACKUPS, closestBackups } from "../shared/backups";
-import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode, sharesPerson } from "../shared/disguise";
+import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, mended, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode, sharesPerson } from "../shared/disguise";
 import { fits, FIX, flipped, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
@@ -282,6 +282,22 @@ describe("hiding a problem in another life", () => {
   test("worn endings are turned down", () => {
     for (const worn of ["Should I say something or just leave?", "I don't want to ruin the vibe.", "Do I bring it up or just let it go?", "I'd rather keep the peace."]) expect(isWorn(worn)).toBe(true);
     expect(isWorn("Do I tell him, or wait until after the game?")).toBe(false);
+  });
+  test("one bad sentence is taken out, so a good disguise isn't written all over again", () => {
+    const alone = "My coworker takes long breaks and I end up running the register alone.";
+    const story = "Our drummer missed three cues during the set last night. When I mentioned the timing afterwards, he just snapped at me.";
+    for (const end of ["Should I bring it up again or just let it go?", "Do I tell the others or stay quiet?"]) {
+      const now = mended(alone, `${story} ${end}`);
+      expect(now.startsWith(story)).toBe(true);
+      expect(now.slice(story.length + 1)).toMatch(/^(What would you do|How do I handle this)\?$/);
+      expect(addsOptions(alone, now) || isWorn(now)).toBe(false);
+    }
+    expect(mended(alone, `${story} I don't want to ruin the vibe.`)).toBe(story);
+    // Nothing is wrong with these, or too little would be left.
+    expect(mended(alone, `${story} What do I say?`)).toBe(`${story} What do I say?`);
+    expect(mended(alone, "He never helps. Should I say something or leave?")).toBe("He never helps. Should I say something or leave?");
+    // They named two options themselves, so both stay.
+    expect(mended("Do I tell him or let it go?", `${story} Do I say it or just wait?`)).toBe(`${story} Do I say it or wait?`);
   });
   test("the letters written ahead of time are all different, the right length, and give nothing worn", () => {
     expect(BACKUPS.length).toBeGreaterThanOrEqual(40);

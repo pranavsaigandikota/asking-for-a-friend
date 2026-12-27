@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { ask, AiError, unchecked } from "../shared/ai";
 import { closestBackups } from "../shared/backups";
 import { closeOnes } from "../shared/closeness";
-import { addsOptions, cutNames, dropsOptions, echoes, giveaways, hasName, isMash, isTheirAdvice, isWorn, sameNumbers, samePeople, sharesPerson, withoutCode } from "../shared/disguise";
+import { addsOptions, cutNames, dropsOptions, echoes, giveaways, hasName, isMash, isTheirAdvice, isWorn, mended, sameNumbers, samePeople, sharesPerson, withoutCode } from "../shared/disguise";
 import { FIX, flipped, hides, lost, setsOfLives, type Kind, type Part } from "../shared/kinds";
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
@@ -677,7 +677,7 @@ async function disguised(typed: string, text: string, names: string[], sorting: 
   const write = async (lives: string[], fix?: string[]) => {
     const posts = await ask(env, disguiseTask(withoutCode(text), theirs, lives, fix));
     const clean = posts
-      .map((post, i) => ({ post, life: lives[i] ?? lives[0]! }))
+      .map((post, i) => ({ post: mended(typed, post), life: lives[i] ?? lives[0]! }))
       .filter(({ post }) => {
         const wrong = !isClean(post) ? "words" : hasName(post) ? "name" : (giveaways(typed, post, names, DISGUISE)[0] ?? looksWrong(typed, post));
         if (wrong) no(wrong);
