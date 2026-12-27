@@ -149,7 +149,7 @@ export default defineSchema({
         closest: v.optional(v.id("posts")),
         /** Our own labels for the kind of problem. They pick the "Worth reading" links. */
         kind: v.optional(v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) })),
-        /** No AI could look for the same advice, so all three are the closest real ones, found by words. */
+        /** Nothing could be written for them, so all three are real: any where the same advice helps, then the closest ones. */
         plain: v.optional(v.boolean()),
         /** No AI has read their words yet. They can't go up before one has. */
         unchecked: v.optional(v.boolean()),

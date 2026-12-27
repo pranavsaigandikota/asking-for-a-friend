@@ -96,7 +96,7 @@ export const get = query({
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: theirsIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** All three were the closest real ones, because no AI could do more. */ plain: !!ready.plain, /** A letter written ahead of time was next to it. */ letter: !!ready.mixed && ready.three.some((t) => "mine" in t && t.backup), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: theirsIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** It was one of the closest real ones, and no AI could say if the same advice helps. */ plain: !!ready.plain && !!chosen && !chosen.fits, /** A letter written ahead of time was next to it. */ letter: !!ready.mixed && ready.three.some((t) => "mine" in t && t.backup), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
       /** What they tapped on the two questions after the reveal. */
       said: draft.said ?? null,
     };
@@ -381,9 +381,10 @@ export const work = internalAction({
       const fits = fitting.map((post) => ({ post, fits: true }));
       const mine = ahead ? [ahead] : ownOf(made).slice(0, 3 - Math.min(2, fits.length));
       const mixed = posts.length > 0 && mine.length > 0;
-      // Nothing can be written today and nothing is known to fit, so they get the closest real ones.
-      const plain = posts.length > 0 && !mine.length && !fits.length && isOut(made.failed);
-      const three: Three = plain ? found.slice(0, 3).map((c) => ({ post: c.id })) : [...mine, ...fits].slice(0, 3);
+      // Nothing can be written today, so there's no secret a close one could give away. The ones that fit come first, then the closest.
+      const plain = posts.length > 0 && !mine.length && isOut(made.failed);
+      const closestOnes = found.filter((c) => !fitting.includes(c.id)).map((c) => ({ post: c.id }));
+      const three: Three = plain ? [...fits, ...closestOnes].slice(0, 3) : [...mine, ...fits].slice(0, 3);
       // One alone would be no secret at all, so then it goes between other people's.
       if (three.length < (mixed ? 2 : 3)) three.push(...posts.filter((post) => !fitting.includes(post)).slice(0, 3 - three.length).map((post) => ({ post })));
       if (three.length < 2 && !posts.length) three.length = 0;

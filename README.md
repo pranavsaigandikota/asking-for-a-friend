@@ -45,7 +45,7 @@ I didn't want one broken part to stop you, so most of them have a backup.
 | If this is down | This takes over |
 |---|---|
 | The main AI is slow or busy | A second AI joins in, and the first good answer counts |
-| The main AI is off or used up | Firecrawl does the safety check and finds what fits. One of [42 letters written ahead of time](shared/backups.ts) takes the hidden spot, only if the same advice fits. They're made up, and the app tells you right after you answer |
+| The main AI is off or used up | Firecrawl does the safety check and finds what fits. One of [42 letters written ahead of time](shared/backups.ts) takes the hidden spot, only if the same advice fits. They're made up, and the app tells you right after you answer. If no letter fits, you get real posts that are close to yours |
 | Every AI is out | You still get three real problems to answer. [My own matching](shared/alike.ts) finds the closest ones with no AI, and your advice still ends up next to your own problem |
 | The safety check | Nothing goes up without it. Your post or answer is saved, and it goes up by itself once the check is back. You can take it back while it waits |
 | Search by meaning | The same matching takes over. It looks at shared words, words that mean the same thing like roommate and flatmate, and clues for what kind of problem it is |
@@ -88,7 +88,7 @@ I tried the app by hand many times while building it, on the live site and at ph
 
 | Test | Result |
 |---|---|
-| Automated tests | 313 pass |
+| Automated tests | 314 pass |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Right question in the top three with no AI | 75 of 89. Plain word search got 48 |
 | Searches at the same moment on the live site | 29 of 30 worked |

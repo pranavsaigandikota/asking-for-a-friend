@@ -1269,6 +1269,23 @@ describe("when no AI is left", () => {
     // Their words passed the check already, so they go up at once.
     expect(await publish(t, { title: found.title, text: found.text })).toBe("posted");
   });
+
+  test("when only one real one fits, the closest ones get the other two places", async () => {
+    const t = app();
+    await board(t);
+    const pretend = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (/"name":"disguise"|\/embeddings/.test(url + String(init.body)) ? new Response("you have used up your daily free allocation", { status: 429 }) : pretend(url, init)));
+    ai.score = (post) => (post === THEIRS[2] ? 5 : 1);
+    await ask(t, "My roommate keeps using my bicycle and he never asks me first");
+    const { three } = (await draft(t))!;
+    expect(three.slice(0, 2)).toEqual([THEIRS[2], THEIRS[0]]);
+    // The page only says that the same advice helps where the AI said so.
+    await say(t, 0, "Say it once, clearly and kindly");
+    expect((await draft(t))!.reveal).toMatchObject({ plain: false, real: true, mine: [], letter: false });
+    await ask(t, "My roommate keeps using my bicycle and he never asks me first", ANA, secretOf("two"));
+    await t.mutation(api.drafts.answer, { slug: secretOf("two"), secret: ANA, index: 1, text: "Say it once, clearly and kindly" });
+    expect((await draft(t, secretOf("two")))!.reveal).toMatchObject({ plain: true, real: true });
+  });
 });
 
 describe("undo", () => {
