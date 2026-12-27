@@ -1,5 +1,5 @@
 import { useMutation, usePaginatedQuery } from "convex/react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "../convex/_generated/api";
 import { again } from "../shared/again";
 import { QUESTION_MAX, QUESTION_MIN_WORDS } from "../shared/limits";
@@ -19,18 +19,9 @@ import { Safe } from "./Safe";
 import { saveTyped, SAY, typedBefore } from "./say";
 import { beenHere, isNew, seenPosts } from "./seen";
 import { Support, type Help } from "./Support";
+import { useTyping } from "./typing";
 import { useSearch } from "./useSearch";
 import { Vent } from "./Vent";
-
-const narrow = matchMedia("(max-width: 40rem)");
-const usePhone = () =>
-  useSyncExternalStore(
-    (changed) => {
-      narrow.addEventListener("change", changed);
-      return () => narrow.removeEventListener("change", changed);
-    },
-    () => narrow.matches,
-  );
 
 /** Popular ones on top. Votes can come in while you read, so the order only changes when you come back. */
 function Feed({ topic, starters }: { topic: Topic | null; starters: boolean }) {
@@ -106,7 +97,8 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
   const [venting, setVenting] = useState(false);
   const start = useMutation(api.drafts.start);
   const mature = useMature();
-  const phone = usePhone();
+  const box = useRef<HTMLTextAreaElement>(null);
+  useTyping(box, !text);
   const isLookup = /^@\S/.test(text.trim());
   // The same check that runs when they ask. Someone in danger shouldn't get a page of other people's problems first.
   const danger = isLookup ? null : findDanger(text);
@@ -200,7 +192,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
               id="ask"
               rows={3}
               maxLength={QUESTION_MAX}
-              placeholder={phone ? "Don't worry, there's no login needed." : "What's going on? Don't worry, there's no login."}
+              ref={box}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -261,6 +253,10 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
         </section>
       ) : (
         <section>
+          <div className="others">
+            <h2>Here's what others are asking</h2>
+            <p className="quiet">Scroll down to find something like yours.</p>
+          </div>
           <Topics topic={topic} />
           <Safe part="feed" at={topic ?? "all"} instead={<p className="quiet">The questions didn't load, so we're trying again. You can still ask yours.</p>}>
             <Feed key={`${topic ?? "all"} people`} topic={topic} starters={false} />

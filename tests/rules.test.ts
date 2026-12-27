@@ -16,6 +16,7 @@ import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/
 import { findDanger, hasContact, isCruel, isMature, mayNeedHelp } from "../shared/safety";
 import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
+import { typed } from "../src/typing";
 import { FLOWS, surprise } from "../shared/style";
 
 test("stray marks at the start of a disguise are cleaned off, and dashes become commas", () => {
@@ -611,4 +612,11 @@ test("a post only counts as close when it is close itself, not just near the bes
   const found = [{ score: 0.78 }, { score: 0.7 }, { score: 0.65 }];
   expect(closeOnes(found, "@cf/baai/bge-base-en-v1.5")).toEqual([{ score: 0.78 }, { score: 0.7 }]);
   expect(closeOnes([{ score: 0.65 }, { score: 0.6 }], "@cf/baai/bge-base-en-v1.5")).toEqual([]);
+});
+
+test("the empty box types a line, keeps it, deletes it and goes on, over and over", () => {
+  const steps = typed(["Hey", "You"]);
+  const seen = Array.from({ length: 14 }, () => steps.next().value);
+  expect(seen.map(([text]) => text)).toEqual(["H|", "He|", "Hey", "He|", "H|", "|", "Y|", "Yo|", "You", "Yo|", "Y|", "|", "H|", "He|"]);
+  expect(seen[2]![1]).toBeGreaterThan(2000);
 });
