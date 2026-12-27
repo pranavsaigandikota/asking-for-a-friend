@@ -133,7 +133,7 @@ So this changed.
 
 * Only a disguise that passed every check is shown. A real post fills each other place
 * A disguise now also has to keep what you already tried, what makes it hard and how big it is, and both options if you named two. The AI sorts each text into fixed labels and code compares them, because asked yes or no it says yes to everything
-* When none passes, the AI writes once more and is told what was wrong. If that fails too you get three real posts and the page says it couldn't hide yours
+* When none passes, the AI writes once more and is told what was wrong. If that fails too you get three real posts and your answer is shown next to your own problem
 * The app goes on as soon as one passes, and stopped waiting after 14 seconds. It's 18 now
 * The real posts among the three are never ones that were on your screen a moment ago, and the ones closest in length to the disguise come first
 

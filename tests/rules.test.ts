@@ -1,5 +1,5 @@
 import { again } from "../shared/again";
-import { adviceTask, stands, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
+import { adviceTask, countsPeople, stands, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
 import { readingKey, readingQuery, trustedLinks } from "../shared/reading";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import blind from "../starters/blind.json";
@@ -325,6 +325,19 @@ describe("their own advice for their real problem", () => {
     ["something from the disguise", "Tell your grandma the songs are beautiful but not your style."],
     ["a number nobody said", "Tell your grandma 3 sweaters are beautiful but not your style."],
   ])("%s is not", (_, yours) => expect(isTheirAdvice(...sweaters, yours)).toBe(false));
+});
+
+test.each([
+  ["Sarah keeps lying to me", "S. keeps lying to me"],
+  ["my friend priya and Mike Johnson came", "my friend P. and M. J. came"],
+  ["Then Rose told me the rose will drop a mark", "Then R. told me the rose will drop a mark"],
+  ["I hope my son will grant me a bill", "I hope my son will grant me a bill"],
+])("code finds first names when the AI doesn't: %s", (text, out) => expect(shortenNames(text, [])).toBe(out));
+
+test("a summary reads like one answer and never counts who said what", () => {
+  for (const s of ["All three say to stop.", "One would tell her.", "Two of them say no.", "They all agree it's fine.", "Most people think so."]) expect(countsPeople(s), s).toBe(true);
+  for (const s of ["Tell him once. If one of them asks, say no.", "They would rather hear it from you."]) expect(countsPeople(s), s).toBe(false);
+  for (const s of starters) expect(countsPeople(s.summary ?? ""), s.summary).toBe(false);
 });
 
 describe("disguise checks", () => {

@@ -249,7 +249,7 @@ export function About({ at }: { at: string }) {
         <h2>Your words stay yours</h2>
         <div className="points big">
           <Point look="c-mint p-lava" words="Anonymous">
-            No login, email, phone or real name. Every name we spot in your story is cut down to one letter.
+            No login, email, phone or real name. We cut every name we spot in your story down to one letter and show you before it goes up. You can say no.
           </Point>
           <Point look="c-lilac p-waves" words="Private">
             Only what you approve goes public, and you can edit or delete it anytime. Anything you don't post is gone within a day.

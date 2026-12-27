@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { api } from "../convex/_generated/api";
 import { again } from "../shared/again";
-import { suggestName } from "../shared/names";
+import { initials, suggestName } from "../shared/names";
 import { surprise, type Look } from "../shared/style";
 import type { Topic } from "../shared/topics";
 import { AnswerBox, Answers, Summary, useThread } from "./Answers";
@@ -95,7 +95,7 @@ export function Ask({ slug }: { slug: string }) {
   const { next } = draft;
   if (next !== null) return <OneMore text={draft.three[next]!} onSend={(text, voice) => send(next, text, voice)} onSkip={onPost} />;
   // Theirs wasn't ready in time to be one of the three, so it's still being written.
-  if (draft.helped) return draft.own === "working" ? <Coming onSkip={onPost} /> : <Helped post={draft.helped} onPost={onPost} />;
+  if (draft.helped) return <Coming onSkip={onPost} />;
   const { choose } = draft;
   return (
     <main className="page narrow">
@@ -132,8 +132,8 @@ function Held({ slug, name }: { slug: string; name: string }) {
   return (
     <main className="page narrow">
       <h1>It's saved, and it goes up by itself.</h1>
-      <p>Every post gets a safety check first, and the free AI that does it is out right now. We keep trying, and nobody else sees yours until it passes. You can close this page.</p>
-      <p className="quiet">Search @{name} later to find it. If it can't be checked within a day, it's deleted.</p>
+      <p>Every post gets a safety check first, and that isn't working right now. We keep trying, and nobody else sees yours until it passes. You can close this page.</p>
+      <p className="quiet">Search @{name} later to find it. If it can't be checked within a day, it's deleted. Any name found in the check is cut to one letter.</p>
       <div className="row">
         <a className="main" href="#/">
           Read what others asked
@@ -260,25 +260,6 @@ function Said({ post, title }: { post: string | null; title: string }) {
   );
 }
 
-/** They helped someone, and there was no disguise good enough to show. So there's nothing to reveal, and it says that. */
-function Helped({ post, onPost }: { post: string; onPost: () => void }) {
-  return (
-    <main className="page narrow">
-      <h1>Your answer is in.</h1>
-      <p>Usually one of these is secretly your own problem. This time AI couldn't hide yours well enough, so all of them were other people's.</p>
-      <div className="row">
-        <a className="main" href="#/example">
-          See the twist in an example
-        </a>
-        <button className="small" onClick={onPost}>
-          Now post yours
-        </button>
-      </div>
-      <Said post={post} title="What everyone else said" />
-    </main>
-  );
-}
-
 /** Plays what they said, from this tab's memory. `heard` is how many of the words have been played, or null when it isn't playing. */
 function useVoice(takes: Take[]) {
   const player = useRef<HTMLAudioElement | null>(null);
@@ -333,11 +314,11 @@ export function Mirror({ problem, disguise, advice, yours, note, swaps = [], sam
     <div className="mirror">
       <section>
         <h2>{own ? "What you asked" : "What you saw"}</h2>
-        <button type="button" className={own ? "turn own" : "turn"} aria-label={own ? `${problem} Show what AI made of it` : `${disguise} Show what you asked`} onClick={() => setOwn(!own)}>
+        <button type="button" className={own ? "turn own" : "turn"} aria-label={own ? `${problem} Show the one you answered` : `${disguise} Show what you asked`} onClick={() => setOwn(!own)}>
           <span className="pool c-tide f-lava words">{disguise}</span>
           <span className="pool c-honey f-lava words">{problem}</span>
         </button>
-        <p className="quiet">{!own ? "Tap it to see yours." : picked ? "Tap it to see the one you answered." : "Tap it to see how AI hid it."}</p>
+        <p className="quiet">{!own ? "Tap it to see yours." : picked ? "Tap it to see the one you answered." : "Tap it to see how we hid it."}</p>
       </section>
       <section>
         <h2>{elsewhere ? "What you said" : own ? "What you told yourself" : "What you told them"}</h2>
@@ -366,7 +347,7 @@ export function Mirror({ problem, disguise, advice, yours, note, swaps = [], sam
       </section>
       {swaps.length > 0 && (
         <details className="swaps">
-          <summary>See what AI changed</summary>
+          <summary>See what changed</summary>
           <dl>
             {swaps.map(({ theirs, became }, i) => (
               <div key={i}>
@@ -434,10 +415,10 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
     <main className="page narrow">
       <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "Now try it on yours." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {reveal.plain ? "You answered a real question. Your answer goes up under it once it passes the safety check. Usually AI hides your own problem among the three, but it's out right now, so these were the closest real ones. " : reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
-        See if your own advice fits.{reveal.real && reveal.letter ? " AI couldn't hide yours this time, so one of the others was a letter we made up for this app." : ""}{!reveal.real && !all && others ? " One of the others was yours too." : ""}
+        {reveal.plain ? "You answered a real question. Your answer goes up under it once it passes the safety check. Here it is next to your own problem. " : reveal.real ? `${sent}${reveal.sure ? "The same advice can help with yours." : "Here it is next to your own problem."} ` : reveal.backup ? "It's a letter we made up for this app, and the same advice can help with yours. No real person sent it. " : all ? "We hid yours in other lives. " : "We hid it in someone else's life. "}
+        See if your own advice fits.{reveal.real && reveal.letter ? " One of the others was a letter we made up for this app." : ""}{!reveal.real && !all && others ? " One of the others was yours too." : ""}
       </p>
-      <Mirror problem={draft.text} disguise={draft.three[missed ?? reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || (reveal.real && missed === undefined)} elsewhere={reveal.real} voice={voice} />
+      <Mirror problem={draft.text} disguise={draft.three[missed ?? reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="Your answer, put into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || (reveal.real && missed === undefined)} elsewhere={reveal.real} voice={voice} />
       <div className="row">
         <button className="main" onClick={onPost}>
           Now post yours
@@ -478,6 +459,26 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
   const rewording = wantsAi && (!draft.reword || draft.reword.step === "working");
   const isAi = wantsAi && draft.reword?.step === "done";
   const text = isAi ? (edited ?? draft.reword!.text) : own;
+  /** They want the names we found to stay. */
+  const [keep, setKeep] = useState(false);
+  // After pressing Post it can come back with a name cut that they typed in later.
+  const before = useRef(draft.text);
+  useEffect(() => {
+    if (before.current === draft.text) return;
+    before.current = draft.text;
+    setOwn(draft.text);
+    setTitle(draft.title);
+    setWantsAi(false);
+    setKeep(false);
+  }, [draft.text, draft.title]);
+  const { names } = draft;
+  const back = (from: string) => names.reduce((said, name) => said.replaceAll(initials(name), name), from);
+  function keepNames(stay: boolean) {
+    setKeep(stay);
+    // What they typed comes back as it was. If they changed something since, only the names do.
+    setOwn(stay ? (own === draft.text ? draft.typed : back(own)) : own === draft.typed ? draft.text : names.reduce((said, name) => said.replaceAll(name, initials(name)), own));
+    setTitle(stay ? back(title) : title === back(draft.title) ? draft.title : names.reduce((said, name) => said.replaceAll(name, initials(name)), title));
+  }
   const [name, setName] = useState(() => draft.last?.name ?? suggestName());
   const [look, setLook] = useState<Look>(() => draft.last?.look ?? surprise());
   /** Empty until they pick a tag themselves. Until then the AI's is used. */
@@ -496,7 +497,7 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
     setProblem(null);
     setSeen(false);
     try {
-      const result = await publish({ slug, secret: mySecret(), title, text, name, look, ...(topic ? { topic } : {}) });
+      const result = await publish({ slug, secret: mySecret(), title, text, name, look, ...(topic ? { topic } : {}), ...(keep && !isAi ? { keep } : {}) });
       if (result !== "posted" && result !== "checking") setProblem(result);
     } catch (error) {
       report("post_failed", error);
@@ -530,7 +531,7 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
                 });
               }}
             />
-            <span>Reworded by AI</span>
+            <span>Reworded</span>
           </label>
         </fieldset>
         <p className="quiet" role="status">
@@ -539,15 +540,31 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
             : isAi
               ? "Harder to recognize as you. Check that it still says what you meant."
               : wantsAi
-                ? "The AI couldn't reword it this time, so these are still your words."
-                : `${draft.unchecked ? "AI checks it before anyone else sees it. " : ""}${draft.shortened ? "We cut names down to one letter. " : ""}People who know you might recognize how you write.`}
+                ? "We couldn't reword it this time, so these are still your words."
+                : `${draft.unchecked ? "It gets a safety check before anyone else sees it. " : ""}People who know you might recognize how you write.`}
         </p>
         <Dress title={title} setTitle={setTitle} text={text} setText={isAi ? setEdited : setOwn} look={look} setLook={setLook} topic={topic ?? draft.topic} setTopic={setTopic} busy={rewording} />
         <label className="name">
           <span>Name</span>
           <input value={name} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />
         </label>
-        <p className="quiet">{draft.unchecked ? "The title is the start of what you wrote. AI writes a better one if you leave it." : "AI wrote the title, and you can change it."} Search @{name || "name"} any time to find this again. Anyone who knows the name can too, so don't use your real one.</p>
+        <p className="quiet">{draft.unchecked ? "The title is the start of what you wrote. Leave it and you get a better one." : "You can change the title."} Search @{name || "name"} any time to find this again. Anyone who knows the name can too, so don't use your real one.</p>
+        {names.length > 0 && !isAi && (
+          <div className="found" role="status">
+            <p>
+              {keep ? (
+                <>You're keeping {names.join(", ")}. Everyone will see it.</>
+              ) : (
+                <>
+                  We're replacing {names.length > 1 ? "names" : "a name"} we found. {names.map((n) => `${n} becomes ${initials(n)}`).join(", ")}
+                </>
+              )}
+            </p>
+            <button type="button" className="small" disabled={waiting} onClick={() => keepNames(!keep)}>
+              {keep ? "Replace it" : names.length > 1 ? "No, keep them" : "No, keep it"}
+            </button>
+          </div>
+        )}
         <p className="problem" role="alert">
           {stop && SAY[stop]}
         </p>

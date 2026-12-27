@@ -103,7 +103,7 @@ export function Vent({ begin, onPost, onHelp, onClose }: Props) {
               setProblem(null);
             }}
           />
-          {!mine && <p className="quiet">AI wrote this from what you said, so check that it got you right. You can change anything.</p>}
+          {!mine && <p className="quiet">This is what we made of it, so check that we got you right. You can change anything.</p>}
         </>
       )}
       <p className="problem" role="alert">

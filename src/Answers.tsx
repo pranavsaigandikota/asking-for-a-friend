@@ -21,14 +21,14 @@ export function useThread(id: string | null) {
 }
 type Thread = Exclude<NonNullable<ReturnType<typeof useThread>>, "mature">;
 
-/** What people said taken together. It's made from their answers only, and says so. */
+/** What people said, put together into one answer. It's made from their answers only, and says so. */
 export function Summary({ thread }: { thread: Thread }) {
   if (!thread.summary) return null;
   return (
     <section className="summary" aria-label="Summary">
       <h2>What people say</h2>
       <p>{thread.summary.text}</p>
-      <p className="quiet">AI summary of {thread.summary.answers > ANSWERS_IN_SUMMARY ? `the top ${ANSWERS_IN_SUMMARY}` : thread.summary.answers} answers</p>
+      <p className="quiet">{thread.summary.answers > ANSWERS_IN_SUMMARY ? `The top ${ANSWERS_IN_SUMMARY}` : thread.summary.answers} answers, put together</p>
     </section>
   );
 }

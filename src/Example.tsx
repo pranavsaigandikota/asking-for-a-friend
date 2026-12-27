@@ -55,7 +55,7 @@ export function Example() {
     <main className="page narrow">
       <p className="tag">Example</p>
       <h1>All three were yours.</h1>
-      <p>AI hid the same problem in three other lives, so you'd answer it like it was someone else's.</p>
+      <p>We hid the same problem in three other lives, so you'd answer it like it was someone else's.</p>
       <Mirror problem={PROBLEM} disguise={THREE[told.index]!.text} advice={told.advice} yours={told.advice === THREE[told.index]!.advice ? THREE[told.index]!.yours : null} swaps={FACTS.map((theirs, i) => ({ theirs, became: THREE[told.index]!.became[i]! }))} same />
       <div className="row">
         <a className="main" href="#/">

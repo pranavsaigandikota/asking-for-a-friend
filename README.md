@@ -35,7 +35,7 @@ For the real thing, type something that's bugging you and press Ask. Pick a prob
 2. The question is checked for safety before anyone can see it
 3. You get three problems and pick one. Whichever you pick, the same advice should help with yours. One of them can be your own in disguise. The others are real questions where AI says the advice fits you too. Nothing on them says which is which
 4. If you pick a real one, your answer also goes up under that question with no name on it, and you still find out if one of the others was you
-5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what AI changed for a list of what each part of your problem became
+5. You see your own problem next to your own advice. If you said it out loud, you hear yourself and the words light up. Under it, AI says the same advice for your real problem. Tap See what changed for a list of what each part of your problem became
 6. You can post it for real, and strangers answer. A number shows up next to Yours when they do
 
 ## If something breaks
@@ -88,7 +88,7 @@ I tried the app by hand many times while building it, on the live site and at ph
 
 | Test | Result |
 |---|---|
-| Automated tests | 314 pass |
+| Automated tests | 321 pass |
 | Right question first when searching by meaning | 16 of 20. Plain word search got 13 |
 | Right question in the top three with no AI | 75 of 89. Plain word search got 48 |
 | Searches at the same moment on the live site | 29 of 30 worked |
@@ -116,7 +116,7 @@ The same list is at the bottom of every page in the app.
 * A disguise is only used when advice for it would also help with your real problem, the same side did it, and it has both options if you named two. If none passes, the AI writes again and is told what was wrong. A made up letter is never used when your problem is about someone getting hurt, or for mature posts
 * If what you type sounds like you're in danger, the search stops and a line opens the help pop up before you even press Ask
 * Three reports from different places hide a post. Mature posts are off until you say you're 18 or older
-* Names are cut down to one letter. Only a celebrity's full name can stay
+* Names are cut down to one letter. AI looks for them, and so does a list of common first names in the code. You see which ones before you post, and you can say no. A celebrity's full name can stay
 * What you tell yourself is never public
 * You can undo a post for 10 seconds, and edit or delete it any time with your private link
 

@@ -356,10 +356,16 @@ export async function sureOf<T extends { famous: string[] }>(checked: T, ask: (t
   return { ...checked, famous: checked.famous.length ? await ask(starTask(checked.famous.slice(0, 5))).catch(() => []) : [] };
 }
 
+/** "All three say to talk" is a report. It has to read like one answer. */
+export const countsPeople = (summary: string) =>
+  /\b(?:one|two|three|four|five|all|both|most|some|others?|another|many|several|a few|everyone|the (?:first|second|third|rest))(?: (?:of them|people|answers|strangers|commenters))?(?: all| both| also)? (?:says?|said|thinks?|agrees?|suggests?|recommends?|advises?|points? out|would)\b|\bthey(?: all| both| mostly)? (?:say|agree|suggest|recommend|advise)\b|\bthe answers\b/i.test(summary);
+
 export const summaryTask = (question: string, answers: string[]): Task<string> => ({
   name: "summary",
-  rules: `Strangers answered someone's question. Write what they said, taken together, in one or two plain sentences of at most 45 words.
-Start with what they agree on, then where they differ. Use only what is in the answers. Do not add advice of your own, pick a winner, count people or quote anyone. No dashes.`,
+  rules: `Strangers answered someone's question. Put their answers together into one reply to the writer, as if one friend said it, in two or three plain sentences of at most 45 words.
+Talk to the writer as "you". Lead with what most of the answers come down to, then add what else could help. Where they disagree, say when each way makes sense. Use only what is in the answers and add no advice of your own.
+Never mention the answers or who gave them. Not "one says", "two would", "all three", "most people", "they agree" or "others suggest". No dashes.
+Example: "Tell him once, calmly, that you need the money back. If he can't pay it all, agree on a small amount each week."`,
   data: { question, answers },
   schema: form({ summary: string }),
   read: (r) => text(r.summary) || null,

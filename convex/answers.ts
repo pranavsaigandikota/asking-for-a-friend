@@ -4,7 +4,7 @@ import { shortenNames } from "../shared/disguise";
 import { ANSWER_MAX, ANSWER_MIN_WORDS, ANSWERS_FOR_SUMMARY, ANSWERS_IN_SUMMARY, KEEP_DRAFT_MS } from "../shared/limits";
 import { rankAnswers, summaryDue } from "../shared/rank";
 import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
-import { answerTask, passes, summaryTask, sureOf } from "../shared/tasks";
+import { answerTask, countsPeople, passes, summaryTask, sureOf } from "../shared/tasks";
 import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -192,8 +192,10 @@ export const summarise = internalAction({
     const found = await ctx.runQuery(internal.answers.toSummarise, { post });
     if (!found) return null;
     try {
-      const text = await ask(env, summaryTask(found.question, found.answers.map((a) => a.text)));
-      if (findDanger(`${found.question} ${text}`) || hasContact(text) || words(text).length > 70) return null;
+      const write = () => ask(env, summaryTask(found.question, found.answers.map((a) => a.text)));
+      let text = await write();
+      if (countsPeople(text)) text = await write();
+      if (countsPeople(text) || findDanger(`${found.question} ${text}`) || hasContact(text) || words(text).length > 70) return null;
       // It was made from strangers' words, so it's checked the same way their answers were.
       const { verdict } = await ask(env, answerTask(found.question, text));
       if (passes(verdict)) await ctx.runMutation(internal.answers.saveSummary, { post, text, mature: verdict === "adult" || isMature(text), used: found.answers.map((a) => a.id) });

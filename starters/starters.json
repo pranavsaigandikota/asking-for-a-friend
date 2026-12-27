@@ -21,7 +21,7 @@
    "want": "other",
    "side": "them"
   },
-  "summary": "One says you both embarrassed each other and it is best to drop it. One says the request was rude and he should get it himself. One would tell him the request felt demeaning and bring HR if needed.",
+  "summary": "You embarrassed each other, so it's fine to let this one go. If he asks again, tell him it felt demeaning and that he can get his own coffee. Bring in HR if it keeps happening.",
   "answers": [
    {
     "text": "He embarrassed you, you embarrassed him back. Now you need to try to work together, and drop the incident. Making a fight of it will not end well.",
@@ -80,7 +80,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "All three say to stop putting up with it. Two would calmly tell her to stop commenting on your looks, one in front of the others. One says to go to HR now.",
+  "summary": "Don't put up with it. Calmly tell her to stop commenting on your looks, in front of the others if you have to. If it goes on, take it to HR.",
   "answers": [
    {
     "text": "Thats not okay. You need to push back against this yesterday. If your uni has an administration HR or HR department, you should go to them now.",
@@ -186,7 +186,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "One says to look at your company's culture and decide what fits you. One suggests stopping at a logical point in your work. One says you should never stay past the point where you are too tired to be useful.",
+  "summary": "Look at how your company works and decide what fits you. Stop at a point in your work that makes sense, and never stay once you're too tired to be useful.",
   "answers": [
    {
     "text": "You have to figure it out on your own, based on your company's culture, your own career ambitions, your work needs, and your family needs. I'd advise you to look around and get a good sense of the culture within your company. Then, decide what you want to be, how you want your day and week to go, and act accordingly.",
@@ -291,7 +291,7 @@
    "want": "stop",
    "side": "nobody"
   },
-  "summary": "Most say to leave him alone if his work gets done well. One points out he may not be idling on his phone at all. One says it is not your place since you are not his boss.",
+  "summary": "Leave him alone if his work gets done well. He may not be slacking at all, and he's his boss's problem, not yours.",
   "answers": [
    {
     "text": "I would only do this if this person is falling behind on their tasks, or their work quality worsens. I must say that it seems you are assuming what this coworker is doing on their phone, when it could well be that he is chatting with some client, or reading IM or emails on their phone (not necessarily idling).",
@@ -350,7 +350,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says to have an honest talk about how the rules prepare you for adult life. One suggests asking to get a job to show you are mature. One says to sincerely ask your parents why each rule exists.",
+  "summary": "Sincerely ask your parents why each rule exists, then talk honestly about how the rules get you ready for adult life. Offering to get a job can show them you're mature.",
   "answers": [
    {
     "text": "Sit them down for a big, honest conversation. Don't make it about what you want, though. Make it about what they want, and especially ask them, honestly, how they think what they are doing right now is preparing you for your adult life.",
@@ -456,7 +456,7 @@
    "want": "stop",
    "side": "nobody"
   },
-  "summary": "One says gaming is not always bad and to help him find other interests. One would sit with him and learn what he gets from it before acting. One says to aim for good things you want to see, not less gaming.",
+  "summary": "Gaming isn't always bad. Sit with him and learn what he gets out of it, then help him find other things he likes. Aim for more good things, not just less gaming.",
   "answers": [
    {
     "text": "Developing other interests and a sense of responsibility would be the main things to focus on. Too much gaming CAN be a bad thing, but not always. If he is playing on a server, it is also possible that he has friends online that he plays with, so take this into account too.",
@@ -515,7 +515,7 @@
    "want": "honest",
    "side": "kind"
   },
-  "summary": "One says to talk about what you want in a job, not about leaving. One says to keep it to yourself until you have an offer. One has always told employers and never had trouble from it.",
+  "summary": "Keep it to yourself until you have an offer. You can still talk to your manager about what you want from a job without saying you're leaving. Some people do tell and it goes fine.",
   "answers": [
    {
     "text": "Don't talk about what you might do or why you might leave. Talk about what you want in a job. This manager may be able to give you that. There is absolutely no upside ever to saying that you will leave if you can't have it, or that you are already looking elsewhere.",
@@ -574,7 +574,7 @@
    "want": "honest",
    "side": "kind"
   },
-  "summary": "All three say to be honest. Tell your son early what you can offer so they can plan, and set limits on how much you can do. One adds to wait and see how you feel once the baby smiles at you.",
+  "summary": "Be honest. Tell your son early what you can offer so they can plan, and set limits on how much you do. Then see how you feel once the baby smiles at you.",
   "answers": [
    {
     "text": "Since you seem to be clear, it will help them plan if you are frank with them. Maybe meet only your son and ask what their plans are, and tell him what you can offer. Since a baby is involved, let there be no assumptions on either side.",
@@ -633,7 +633,7 @@
    "want": "fair",
    "side": "them"
   },
-  "summary": "One says you did nothing wrong but can offer to take the game down. One says to show your boss the better test scores and find a middle ground. One says the complaint is fair and to ask clearer questions next time.",
+  "summary": "You did nothing wrong. Show your boss the better test scores and look for a middle ground, or offer to take the game down. Next time, ask clearer questions before you start.",
   "answers": [
    {
     "text": "If your boss won't bend, offer to take the game down. This is not something you should be scolded over or feel bad about. This is an amazing achievement. If your current employer doesn't appreciate you for this, others certainly will.",
@@ -692,7 +692,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says to have honest talks with her and ask about her own younger years. One would calmly agree on clear rules, with dad helping. One says to stay relaxed and answer calmly when she starts.",
+  "summary": "Stay calm when she starts, and have an honest talk with her at a quiet time. Ask what her own younger years were like, and agree on clear rules with your dad's help.",
   "answers": [
    {
     "text": "You can try to have some very adult and honest conversations with your mom. Ask her what her childhood and teens were like, what she's happiest about and what her biggest regrets are.",
@@ -750,7 +750,7 @@
    "want": "honest",
    "side": "nobody"
   },
-  "summary": "Two say to politely correct your manager about your background without saying you were hired by mistake. One says you can't know it is true, so say nothing and just do your best.",
+  "summary": "Politely correct your manager about your background, without saying you were hired by mistake. You can't know that's true, so otherwise just do your best.",
   "answers": [
    {
     "text": "Talk to your manager in private. Don't make it about \"You hired the wrong person.\" Make it about \"You are confused about my background\".",
@@ -809,7 +809,7 @@
    "want": "mend",
    "side": "me"
   },
-  "summary": "One says to pick a calm moment and ask to try something new together. One suggests a small card to show you care and still making time for him. One says to tell him you want to try again.",
+  "summary": "Pick a calm moment and tell him you want to try again. Suggest something new to do together, and maybe give him a small card so he knows you care.",
   "answers": [
    {
     "text": "If you want to talk to him, create a situation. Like...at the dinner table or go for a walk together. Start by asking a question, like \"hey dad, can we try doing something new together?\" or \"Dad why are you so stressed out, I'm worried?\"",
@@ -868,7 +868,7 @@
    "want": "feel",
    "side": "me"
   },
-  "summary": "Show what you already tried when you ask. Keep off topic questions for lunch. One says to send questions by message so you think them through and people can answer when they are free.",
+  "summary": "Show what you already tried when you ask, and keep off topic questions for lunch. Sending them as a message helps too, because you think them through and people answer when they're free.",
   "answers": [
    {
     "text": "If you are asking a question then you want to be sure to also let them know what you've done to try to answer it yourself already. It shows that you're not asking unnecessarily.",
@@ -927,7 +927,7 @@
    "want": "share",
    "side": "nobody"
   },
-  "summary": "Talk to her like a grown up and only bring Dad in when you really must. Skip power struggles and only insist on what matters. One says to do the morning tasks together with her.",
+  "summary": "Talk to her like a grown up and do the morning tasks together. Skip the power struggles, only insist on what matters, and bring Dad in only when you really must.",
   "answers": [
    {
     "text": "Treat her like an adult, for the most part. Talk to her at your level — instead of acting like she's a child. Don't be afraid to bring Dad in when needed, but do it only when absolutely needed — and not as a threat.",
@@ -1033,7 +1033,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "One says to explain your values and give kids real outings to talk about. One says to teach them it is fine to be left out and to find hobby friends. One says trends pass fast and kids pick up enough.",
+  "summary": "Explain your values to your kid and give them real outings to talk about. It's fine to be left out sometimes, trends pass fast, and hobby friends help a lot.",
   "answers": [
    {
     "text": "Explain to them that you value activities over watching TV, or that the non brand name shoes are just as good as the brand name. Make sure they are having experiences that they can talk about when asked about their weekend and you would be surprised how quickly going on \"adventures\" or outtings become popular among their peers.",
@@ -1092,7 +1092,7 @@
    "want": "honest",
    "side": "them"
   },
-  "summary": "One says to stay quiet because anything you say can reach your boss and follow you. Another says to calmly tell coworkers so others who feel bullied know they are not alone. The third asks if speaking up is worth it.",
+  "summary": "Think about whether speaking up is worth it. Anything you say can reach your boss and follow you, so staying quiet is safest. If others feel bullied too, telling them calmly lets them know they're not alone.",
   "answers": [
    {
     "text": "Anything you say will make it back to your boss and you don't know how many friends he has in the industry, and anything you say will travel outside of your company, and could follow you. Right now, you are 100% in the right, he is 100% in the wrong. Keep it that way. Don't look back.",
@@ -1151,7 +1151,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "One says to buy what lets your child join in, in the cheapest way. One works on self worth that does not depend on things. One says kids with limited money learn what things are worth.",
+  "summary": "Buy what lets your child join in, in the cheapest way you can. Then work on self worth that doesn't depend on things. Kids who grow up with less learn what things are worth.",
   "answers": [
    {
     "text": "When your children asks for something \"everybody has\", ask yourself: is it a status symbol, or a tool prerequisite for participating in an activity common among its peers? The important thing is to enable the group activity, not to use the most convenient, flashy and expensive way to do so.",
@@ -1210,7 +1210,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says to let him talk, since he may think you missed something. One says to wait for a pause or politely interrupt. One says to repeat it back in your own words to show you understand.",
+  "summary": "He may think you missed something, so wait for a pause and say it back in your own words. That shows you understand. If he still goes on, politely interrupt.",
   "answers": [
    {
     "text": "Consider that B. may still be talking because he thinks you don't understand as well as you think you do. Listening for however long B. wants to talk is a reasonable \"price\" for the information you didn't have and couldn't get. So, in short, I think you should let B. talk in the interest of maintaining good relations.",
@@ -1269,7 +1269,7 @@
    "want": "honest",
    "side": "kind"
   },
-  "summary": "Two say it is your life and your choice in the end. Two say to slow down and take your time. Parents often come around once they see you are both serious.",
+  "summary": "It's your life and your choice in the end. Still, slow down and take your time, because parents often come around once they see you're both serious.",
   "answers": [
    {
     "text": "First up; your parents can protest and disallow it all they want, you're an adult and there is nothing they can really do to stop you from marrying whomever you want and living wherever you want. But I've found that usually, parents get over the initial shock of their kids not doing what they expected of them and realize that they're still their kids and they still love them regardless.",
@@ -1327,7 +1327,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "One would make a house rule where a caught cheater brings pizza next time. Another says to point it out right when it happens, not after. The third says to never let him win when he cheats.",
+  "summary": "Point it out right when it happens and never let him win that way. To keep it fun, make a house rule that a caught cheater brings the pizza next time.",
   "answers": [
    {
     "text": "Make a house rule that cheating is allowed, but the penalty for being caught is costly. For example, immediate disqualification from the current game and cheater must bring pizza for all to the next gaming session. Now either the cheating will stop, or you will occasionally get free pizza!",
@@ -1385,7 +1385,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "One says to talk to your boss first and let the boss turn the emails down. One says to ignore the copies and they will fade. One says to look at his concerns and explain your reasons better.",
+  "summary": "Talk to your boss first and let them turn those emails down, or ignore the copies until they fade. Also look at what worries him, and explain your reasons better.",
   "answers": [
    {
     "text": "Talk to your boss. Maybe your boss asked to get cc'd. Having your boss politely decline this \"helpful information\" is probably the least jerky way to handle things.",
@@ -1444,7 +1444,7 @@
    "want": "pay_less",
    "side": "kind"
   },
-  "summary": "One would not send her any cash since she no longer has your costs. One says to pay for things she needs instead of a monthly amount. One reminds you to pay your share of bills she still covers.",
+  "summary": "You don't have to send monthly cash, since she no longer has your costs. Pay your share of any bills she still covers, and buy things she needs when you can.",
   "answers": [
    {
     "text": "Your father was giving your mother money intended to be spent on your food, clothing, textbooks, and so forth. Your mother no longer has these expenses. I would not send her a nickel of cash.",
@@ -1550,7 +1550,7 @@
    "want": "honest",
    "side": "them"
   },
-  "summary": "Two say to keep it friendly and only give general reasons for leaving. One says to share feedback if it can really help, but keep it general and never about one person.",
+  "summary": "Keep it friendly and give only general reasons for leaving. Share feedback only if it can really help, and never make it about one person.",
   "answers": [
    {
     "text": "I usually suggest taking the high road, and giving only generalized reasons for leaving like \"I really loved working here and learned a lot, but this is an opportunity I couldn't turn down\". And trashing the company you are leaving is never a good way to exit. It's a small world - stay professional to the end.",
@@ -1609,7 +1609,7 @@
    "want": "pay_less",
    "side": "them"
   },
-  "summary": "All three say she can fairly expect some rent, since you get to live there. But she should also share the upkeep costs, which lowers what you pay. Work out a number you both accept.",
+  "summary": "She can fairly expect some rent, since you get to live there. She should also share the upkeep costs, which lowers what you pay. Work out a number you both accept.",
   "answers": [
    {
     "text": "The property owner is responsible for the taxes, upkeep, etc. The owner receives rent from the renter. Assuming that the ownership is split in equal parts, every expense and every income of the owners ought to be split equally between you and your sister.",
@@ -1667,7 +1667,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "All three say to stop doing the work for them. Set limits, tell them plainly you do not have the time, and stick to it so they learn to find answers on their own.",
+  "summary": "Stop doing the work for them. Tell them plainly you don't have the time, set limits and stick to them, so they learn to find answers on their own.",
   "answers": [
    {
     "text": "They're used to you saying yes and they rely on that. If they need help that's fine, but you need to set some boundaries before they take further advantage of your good nature, coding is time-consuming as it is.",
@@ -1773,7 +1773,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "One says to step back because it is his money. One would talk it over and show him that saving is like earning. One would stop lending and only ever give money or say no.",
+  "summary": "It's his money, so step back from how he spends it. You can show him that saving is like earning. Stop lending, and either give him money for good or say no.",
   "answers": [
    {
     "text": "I suggest you take a step back. It's their money, they can spend it how they see fit. You've given your advice and they've chosen not to stick to it.",
@@ -1926,7 +1926,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says it is your house, so calmly tell him each time to come back another day. One thinks he is struggling with being retired and someone he trusts could talk to him. One says to make him want to ask first.",
+  "summary": "It's your house, so calmly tell him each time to come back another day. He may be struggling with being retired, so it could help if someone he trusts talks to him.",
   "answers": [
    {
     "text": "It's your house, so you get to say who can be there when and who gets a key. If you enforce boundaries, keep interactions short, neutral, and consistent. \"Sorry, we've talked about this before: you can't come in and do work today. If you want to work please come back on Saturday.\"",
@@ -1984,7 +1984,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says to ask for cards only, so people still get to bring something. Two say to ask for food or drinks, which can be used up at the party.",
+  "summary": "Ask for cards only, or for food and drinks that can be used up at the party. That way people still get to bring something.",
   "answers": [
    {
     "text": "Have your friends bring only modest cards to wish you well. The reason this approach may work for you is that it fills the need for someone to bring something. They bring a card, and it allows them a way to say and feel that they brought something (their best wishes).",
@@ -2088,7 +2088,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "One says to find a balance and value your happy hours, not only your time. Two suggest setting a budget ahead of time so spending feels allowed. One also says to remind yourself what your time is worth.",
+  "summary": "Set a budget ahead of time so spending feels allowed. Remind yourself what your time is worth, and that happy hours count too.",
   "answers": [
    {
     "text": "It's possible, and important, to find balance between frugality and as you say, being a miser. It's also important to understand the diminishing return, and to value not just your hour of time but your happiness-hour. By this I mean there's a distinction between an hour arguing with a customer service rep and spending an hour on a project yourself.",
@@ -2193,7 +2193,7 @@
    "want": "out",
    "side": "nobody"
   },
-  "summary": "One says to show people where to find the answer themselves. Another helps when it is easy and says no when it is not. The third just says sorry, that is not my field.",
+  "summary": "Help when it's easy and say no when it's not. You can show people where to find the answer themselves, or just say sorry, that's not my field.",
   "answers": [
    {
     "text": "Providing your friends and family with information of where they should be looking maintains your ability to still sound helpful and supportive, while training them to be sufficient in finding this info for themselves, without depending on you. This is why walking through the exercise just a few times with them is worth the taken time, even if it's still a but frustrating.",
@@ -2298,7 +2298,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "Two would give him time off, like a long weekend, and not a gift or money. One says an honest thank you is best. Plan the work so late nights do not become normal.",
+  "summary": "Thank them honestly and give them time off, like a long weekend, more than a gift or money. Then plan the work so late nights don't become normal.",
   "answers": [
    {
     "text": "A company where people routinely put in lots of extra effort points more to mismanagement than to a \"dedicated\" workforce. So, yes, thank him - but also, have a plan that you can actually carry out to ensure this doesn't become the norm. In terms of the actual delivery, personally, I find that an honest thank you is the best kind of thank you.",
@@ -2357,7 +2357,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "One says to accept you won't understand it all at first, pick one topic and note the rest for later. One says to make yourself a plan. One starts with the easiest textbook and moves up step by step.",
+  "summary": "Make a small plan, pick one topic and start with the easiest book. You won't understand it all at first, so note the rest for later and move up step by step.",
   "answers": [
    {
     "text": "Accept that on the first pass you will not be able to fully understand the topic. Choose a topic and try to understand that as much as possible. Keep notes on other interesting topics along the way, but don't get distracted by them; just accept them as assumptions as this point and move on. You can get back to them later.",
@@ -2462,7 +2462,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "Two say not to ask her to stop. Ask for one simple thing instead, like your favorite dish, so she can focus on that. One says she worries you will visit less and that doing things for you is how she shows love.",
+  "summary": "Don't ask her to stop, because doing things for you is how she shows love. Ask for one simple thing, like your favorite dish, so she can focus on that. Visiting often helps her worry less.",
   "answers": [
    {
     "text": "What I found out is that Moms (at least, mine, lucky me!) like to take care of their kids. If you can't have her stop, then ask for more. YOUR more, just ONE thing she can focus on.",
@@ -2567,7 +2567,7 @@
    "want": "feel",
    "side": "me"
   },
-  "summary": "Plan what you will get done at the start of the day. Keep normal hours with proper breaks and don't work late to make up. One uses a separate computer login just for work.",
+  "summary": "Plan what you'll get done at the start of the day. Keep normal hours with proper breaks, and don't work late to make up. A separate computer login just for work can help.",
   "answers": [
    {
     "text": "What I do is be clear about what I'm going to do that day and what needs to be completed. When I work at home, I start work a lot earlier (since I don't travel) and I take a longer lunch-break. This gives me time to get lunch, play with the dogs a bit and relax.",
@@ -2624,7 +2624,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "They say almost nobody is the best and that is fine. Compare yourself with people at your own level. Plain steady work still matters, and loving the subject is the real point.",
+  "summary": "Almost nobody is the best, and that's fine. Compare yourself with people at your own level. Plain steady work still matters, and loving the subject is the real point.",
   "answers": [
    {
     "text": "If every swimmer were to compete with the latest 20 year old Olympic gold medalist, they would soon give up. That's why we have different leagues. They provide more relevant frames of reference to compare different athletes. Forget the competition; enjoy the game.",
@@ -2729,7 +2729,7 @@
    "want": "own_up",
    "side": "me"
   },
-  "summary": "All three say to be fully honest and make no excuses. One reminds you this is serious but your life is not over, so take a breath and handle it like an adult.",
+  "summary": "Be fully honest and make no excuses. It's serious, but your life isn't over, so take a breath and handle it like an adult.",
   "answers": [
    {
     "text": "Don't try to cover anything up, make anything sound good, look good, nor avoid looking bad. You will feel a lot better about it all when you let go of resisting and admit everything.",
@@ -2788,7 +2788,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says she only hears the good parts of other kids' lives, so refuse the comparison. One says to talk and smile more and ask what really worries her. One says to tell her about your week before she asks.",
+  "summary": "She only hears the good parts of other kids' lives, so don't accept the comparison. Ask what really worries her, and tell her about your week before she asks. Talk and smile more too.",
   "answers": [
    {
     "text": "The biggest challenge is, I think, that Mom compares you to only the good stories she hears about her friends' kids. So she's comparing your entire life, which she sees, to the parts of other people's lives that she hears about. Refuse the comparison to others; the only standard you should measure yourself against is yourself and your capabilities.",
@@ -2845,7 +2845,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "Two say to remember this person means well. One would ask them to stay quiet as a favor. Others say to casually defend the people joking or to joke back.",
+  "summary": "Remember this person means well. Ask them to stay quiet as a favor to you, and casually defend the people joking or joke back yourself.",
   "answers": [
    {
     "text": "Since this person is trying to do right by you, it's probably best to approach it by first acknowledging their attempts to be helpful before asking them to stop. They clearly want to help, so asking them to hold their tongue for you may be a great way to redirect their undesired behavior to a desired one (in your case, them keeping quiet).",
@@ -2904,7 +2904,7 @@
    "want": "share",
    "side": "nobody"
   },
-  "summary": "One says favors given freely build the relationship and keeping score ruins it. One would take turns driving or filling the tank. One thinks splitting costs is fair when you both earn.",
+  "summary": "Taking turns driving or filling the tank keeps it fair without counting every dollar. Splitting costs is reasonable when you both earn, but keeping score can hurt the relationship.",
   "answers": [
    {
     "text": "When you do favors like this without asking anything in return, you're investing in the relationship. These kind of things encourage more favors and kindness, which encourage more and the cycle continues, hopefully resulting in a loving happy relationship where favors flow freely. However, trying to quantify everything you do and keep track of the \"fairness\" of the relationship is a recipe for disaster.",
@@ -3010,7 +3010,7 @@
    "want": "own_up",
    "side": "me"
   },
-  "summary": "They don't see this as mostly your fault. The project was planned badly and relied on one person for too long. The lesson they share is to raise problems early and push back on deadlines that can't be met.",
+  "summary": "This is mostly not your fault. The project was planned badly and leaned on one person for too long. Next time, raise problems early and push back on deadlines that can't be met.",
   "answers": [
    {
     "text": "If you cannot answer this directly, and you don't have a specific list of steps that would have actually changed the outcome - then it simply is not your fault. The normal advice is always, flag up scheduling problems early and make sure people are aware that you're going to need more time before it reaches that point.",
@@ -3068,7 +3068,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "They say ups and downs are normal and you learn to be patient. Keep other work or a hobby going so you still feel useful. One tries to get one good thing done each day.",
+  "summary": "Ups and downs are normal, and you learn to be patient with them. Keep a hobby or some other work going so you still feel useful, and try to get one good thing done each day.",
   "answers": [
    {
     "text": "At some point one learns to be patient and not to freak out every time the research isn't going great. Always have other more \"normal\" work to do, like teaching, that can help you feel like you're doing something worthwhile even during those times when you're stumped with your research.",
@@ -3127,7 +3127,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "Two say to just tell the truth, and one adds to say how much you enjoyed the visit. Two say to tell them a little early so it is not a surprise.",
+  "summary": "Just tell the truth and say how much you enjoyed the visit. Tell them a little early that you have to go, so it's not a surprise.",
   "answers": [
    {
     "text": "There's nothing wrong with the truth in these cases. Just focus on the fact that you have really enjoyed this time and talking to them. After all, they have things to do too and aren't going to move in and live with you, so they have to leave eventually.",
@@ -3186,7 +3186,7 @@
    "want": "honest",
    "side": "me"
   },
-  "summary": "Do not pretend you understand. Keep asking, or say you are still missing something and will work it out later. One says to ask again in a more exact way.",
+  "summary": "Don't pretend. Ask again in a more exact way, or say you're still missing something and will work it out later.",
   "answers": [
    {
     "text": "From my point of view as a teacher, I want you to try to continue to ask. I find more students hesitant than persistent - and it's the persistent ones who force me to be clear. So final advice: keep asking while answers are useful, and be prepared to continue the discussion one-on-one if necessary.",
@@ -3292,7 +3292,7 @@
    "want": "out",
    "side": "kind"
   },
-  "summary": "All say to state clearly that you are leaving and keep saying it politely. One adds to say you enjoyed the time and want to meet again. One says to give no reasons at all.",
+  "summary": "Say clearly that you're leaving and keep saying it politely. You can add that you enjoyed the time and want to meet again, but you don't owe any reasons.",
   "answers": [
    {
     "text": "Making a clear statement that you are ready to leave is important so that your statement of being tired is not misinterpreted. Additionally, making it clear that you have enjoyed your time by both stating it as well as expressing interest in doing it again should help A to understand that you are not attacking them in any way.",
@@ -3350,7 +3350,7 @@
    "want": "share",
    "side": "nobody"
   },
-  "summary": "Start with an open talk about how you two will handle rent. She could pay a smaller share or take on more chores. Share your worries, ask about hers and let her tell you her job plan.",
+  "summary": "Start with an open talk about how you two will handle rent. Share your worries and ask about hers and her job plan. She could pay a smaller share or take on more chores.",
   "answers": [
    {
     "text": "A more diplomatic approach could be just starting a conversation with \"So, how are we going to handle rent?\". Depending on her financial status, it might actually be unfair to expect a 50/50 share on rent, but she could pay a smaller share, or that she pay for utilities, food or some other things.",
@@ -3409,7 +3409,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "One says to explain each purchase to someone first, which often talks you out of it. One suggests second hand shops or borrowing from friends. One says to make a monthly budget with a little free money you can spend without guilt.",
+  "summary": "Explain each purchase to someone before you buy, because that often talks you out of it. Try second hand shops or borrowing, and keep a monthly budget with a little money you can spend without guilt.",
   "answers": [
    {
     "text": "If I don't allow myself to buy things on a whim, if I have to take the time to justify my purchases to someone else, then I have to first think about the purchase and justify it to myself. Often the actual process of thinking it through is enough for me to talk myself out of it.",
@@ -3468,7 +3468,7 @@
    "want": "better",
    "side": "them"
   },
-  "summary": "You can ask, and the best case is what you've done for the company. One points out that a yearly 10% raise already shows they value you. Another would get a competing offer first, so you know your market rate.",
+  "summary": "You can ask, and your best case is what you've done for the company. A yearly 10% raise shows they already value you. A competing offer helps too, so you know your market rate.",
   "answers": [
    {
     "text": "When asking for a raise you want to highlight your benefit to the company. Have you helped the company make (or save) a substantial amount of money recently? Try your best to come up with a realistic salary expectation.",
@@ -3574,7 +3574,7 @@
    "want": "stop",
    "side": "nobody"
   },
-  "summary": "One hands guests slippers at the door. One says to simply ask as they walk in, since friends just forget. One marks a clear spot where shoes come off and tells people plainly.",
+  "summary": "Friends just forget, so simply ask as they walk in. Handing them slippers at the door or marking a clear spot for shoes makes it easy.",
   "answers": [
    {
     "text": "My dentist handles this by handing people slippers as they arrive on rainy days. Get a variety of soft loose slippers with nonslip soles somewhere inexpensive like a dollar store, and some sort of basket or the like to keep them in. You're being welcoming, friendly, helpful and positive while making it clear that in your place, the shoes come off.",
@@ -3763,7 +3763,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "One says to remind him that just listening is what makes you feel better. One suggests asking for ten minutes of listening as a small clear task. One says to talk about feelings and skip the details.",
+  "summary": "Tell him that just listening is what makes you feel better. Ask for ten minutes of it, as a small clear task, and talk about how you feel more than the details.",
   "answers": [
    {
     "text": "He goes into \"fixing mode\" so quickly because he wants to help you, because he wants you to be happy. You have to remind him that to be happy, what you need is for him to listen, just listen; that just staying quiet is the solution to the real problem, which is that you are sad.",
@@ -3822,7 +3822,7 @@
    "want": "feel",
    "side": "me"
   },
-  "summary": "Two say to cover rent, bills and other needs first, and stop borrowing. What is left is your fun money. One thinks feelings may drive the spending and those need work too.",
+  "summary": "Cover rent, bills and other needs first, and stop borrowing. What's left is your fun money. If feelings are driving the spending, work on those too.",
   "answers": [
    {
     "text": "List your expenses in order of priority (food, housing, utilities, transportation, etc.) and when you run out of money, STOP. No more payday loans, no more borrowing from friends, just stop spending. The next step is to build a small emergency fund to help with the things that are true emergencies that cannot be cash-flowed.",
@@ -3881,7 +3881,7 @@
    "want": "fair",
    "side": "them"
   },
-  "summary": "Write to everyone involved with what broke and how it was fixed, and let the facts speak. Two would leave names out of it. One would make it clear whose code it was without accusing him.",
+  "summary": "Write to everyone involved with what broke and how it was fixed, and let the facts speak. It's best to leave names out. If you need to say whose code it was, do it without accusing him.",
   "answers": [
    {
     "text": "Just send an email to everybody involved saying that, after hours, you found (and fixed) the bug. Don't mention any person. You don't have to point a finger at anybody.",
@@ -3939,7 +3939,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "One suggests working in short timed bursts with breaks. One says to split the boring job into a list of small tasks. One says to be kind to yourself and gently bring your mind back when it wanders.",
+  "summary": "Split the boring job into small tasks and work in short timed bursts with breaks. When your mind wanders, be kind to yourself and gently bring it back.",
   "answers": [
    {
     "text": "It's perfectly natural to struggle to concentrate on something which is not mentally stimulating to you. One thing worth considering is the Pomodoro Technique. This basically alternates between periods of focus, and short breaks between.",
@@ -4150,7 +4150,7 @@
    "want": "other",
    "side": "them"
   },
-  "summary": "All three say people may be busy and cannot always answer right away. Give them some time, and after that a reminder is fine. If you really need an answer, call them.",
+  "summary": "People may be busy and can't always answer right away. Give them some time, and after that a reminder is fine. If you really need an answer, call them.",
   "answers": [
    {
     "text": "People often read messages pretty quickly but do not always have the time to immediately respond. That being said, sending a reminder a day later definitely sounds appropriate. If you really want an answer, call them.",
@@ -4209,7 +4209,7 @@
    "want": "other",
    "side": "nobody"
   },
-  "summary": "Show you understand her side first, then talk openly and often about where the money goes. One sees it differently and wonders if she might be depressed, in which case real help matters more than the budget.",
+  "summary": "Show you understand her side first, then talk openly and often about where the money goes. If she might be depressed, real help matters more than the budget.",
   "answers": [
    {
     "text": "The easiest way to acknowledge her perspective is to state your understanding of it. From there you can easily transition into empathizing by explaining your desires in that area. If you have specific reasons why, you can also include them.",
@@ -4268,7 +4268,7 @@
    "want": "get_back",
    "side": "kind"
   },
-  "summary": "Taking it out of the inheritance can work if you are open about it with him and any other children. One father forgave every child the same amount, and family gatherings got better for it. If you do ask for the money back, explain why you need it and have a payment plan ready.",
+  "summary": "Taking it out of the inheritance can work if you're open about it with him and any other children. Forgiving every child the same amount can keep the peace. If you want it back, explain why and have a payment plan ready.",
   "answers": [
    {
     "text": "I think you've made a perfectly valid suggestion, and, if your son is struggling somewhat financially now, one that may be very welcome. It's also, in my opinion, a good idea to be open about this in advance with your other children heirs so that everyone will understand what is expected during the eventual probate.",
@@ -4327,7 +4327,7 @@
    "want": "share",
    "side": "them"
   },
-  "summary": "Make the workload visible. Tell your manager what's already on your plate and ask what comes first, or bring a list of every project. One says it also starts with you, so take your breaks and stop trying to please everyone.",
+  "summary": "Make the workload visible. Show your manager everything on your plate and ask what comes first. It also starts with you, so take your breaks and stop trying to please everyone.",
   "answers": [
    {
     "text": "When your manager asks you to perform a task and you don't have time to do both that task and everything else you've committed to, tell him that. Try something like, \"Sure boss, I'd love to do X, but I've already committed to do Y and Z, and I don't have time to do all three. Which tasks should I prioritize? Is anyone available to help me?\"",
@@ -4386,7 +4386,7 @@
    "want": "feel",
    "side": "me"
   },
-  "summary": "No job is worth your health. Tell work exactly what you wrote here, step back and spend time with your family. One would look for another role, ideally before leaving this one.",
+  "summary": "No job is worth your health. Tell work exactly what you wrote here, step back and spend time with your family. If you look for another role, try to find it before you leave this one.",
   "answers": [
    {
     "text": "No job is worth this - no matter how much you feel sorry for your employer, no job is worth getting ill over. Obviously though, quitting a job should never be taken lightly, and I'd recommend trying to have another role in place as soon as possible.",
@@ -4444,7 +4444,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "You can explain why it matters to you and ask him to cut back on bills you share. After that, most say to let it go. Making up for his habits turns his problem into your stress.",
+  "summary": "Explain why it matters to you and ask him to cut back on bills you share. After that, let it go, because making up for his habits turns his problem into your stress.",
   "answers": [
    {
     "text": "By trying to compensate for his behavior, though, you may be making your own life more stressful. You're basically making his problem your responsibility, and that rarely goes well when the other person doesn't care. Be conscientious because it's the right thing to do, not because your house mate is wasteful.",
@@ -4502,7 +4502,7 @@
    "want": "feel",
    "side": "nobody"
   },
-  "summary": "They say this feeling is normal and research is hard for everyone. Keep two or three problems going so you can walk away from one, and look for enjoyment in the work itself instead of only the results.",
+  "summary": "This feeling is normal, because research is hard for everyone. Keep two or three problems going so you can walk away from one, and look for enjoyment in the work itself instead of only the results.",
   "answers": [
    {
     "text": "I've found it extremely useful to have two or three walls to bang my head against at any given time. But most walls prove considerably stronger than my head; so it's helpful to have options, so I don't feel so bad about walking away with some scalp intact.",
@@ -4561,7 +4561,7 @@
    "want": "stop",
    "side": "kind"
   },
-  "summary": "They think showing it works better than saying it. Parents tend to step back once they see you handle things on your own. Explaining yourself can make it sound like you still need permission.",
+  "summary": "Showing it works better than saying it. Parents tend to step back once they see you handle things on your own. Explaining yourself can make it sound like you still need permission.",
   "answers": [
    {
     "text": "Your parents will always be your parents, and parenting doesn't end when you come of age. You may need to be independent before asserting your independence. Looking back on it, after having raised teenage boys myself, I see that it wasn't a matter of me telling them to step back, it was a matter of them watching me handle things on my own.",
@@ -4665,7 +4665,7 @@
    "want": "honest",
    "side": "kind"
   },
-  "summary": "They'd tell her the truth, but gently. Say you need time on your own, and pair it with something good, like a small gift or a nice evening planned together. One puts it as quality over quantity.",
+  "summary": "Tell her the truth, but gently. Say you need time on your own, and pair it with something good, like a small gift or a nice evening planned together. Quality matters more than quantity.",
   "answers": [
    {
     "text": "Just tell her how you feel. If this is difficult for you, my experience is that if you just tell her that you're sorting out some feelings about your relationship, she will invite you to share them (and genuinely want to hear them.)",
@@ -4722,7 +4722,7 @@
    "want": "pay_less",
    "side": "them"
   },
-  "summary": "Tell them the reason, because real friends will usually back you up. You can say you're saving, turn down a night out, or suggest something cheaper, like a movie at your place.",
+  "summary": "Tell them the reason, because real friends will usually back you up. Say you're saving, turn down a night out, or suggest something cheaper, like a movie at your place.",
   "answers": [
    {
     "text": "Don't be afraid to say \"sorry, I can't make it tonight\". If your habits suddenly change with no explanation, they may think you are dissing them. But if you explain your reasons, they will probably support you (if they are real friends). Instead of going out, suggest they come over to your place and watch a movie, play board games, Wii, etc.",
@@ -4780,7 +4780,7 @@
    "want": "stop",
    "side": "nobody"
   },
-  "summary": "Two say it is fine to ask the parent politely and simply, with gentle words about the child. One says most parents already try, so work on your own ways to cope.",
+  "summary": "It's fine to ask the parent politely, with gentle words about the child. Most parents already try, though, so finding your own ways to cope helps too.",
   "answers": [
    {
     "text": "There's no ideal way to tell someone that you want them to behave differently, but if you've reached the point where you feel compelled to do so, the best way is to simply ask them. \"Will you please ask your child to be a little quieter?\" Don't use negative words to describe their child's actions. Use \"sound\" rather than \"noise\", for instance.",
@@ -4933,7 +4933,7 @@
    "want": "pay_less",
    "side": "nobody"
   },
-  "summary": "Split up who buys what instead of splitting each item. One had no shared property at all, so everybody kept what they paid for. Another says to talk openly about what you can spend, because it gets less awkward.",
+  "summary": "Talk openly about what you can spend, because it gets less awkward. Then split up who buys what instead of splitting each item, so everybody keeps what they paid for.",
   "answers": [
    {
     "text": "Instead of splitting the cost of individual items, split purchases. That is, for example, one friend will buy a $80 dish set, and you will buy a $40 set of mugs. Your friend is saving money by not buying the mugs, and you are saving money by not having to buy a dish set.",
@@ -5039,7 +5039,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "Most say to stop giving reasons, because every reason becomes a new argument. Repeat one short no and change the subject. One would ask what's behind it, since she may simply want your attention.",
+  "summary": "Stop giving reasons, because every reason becomes a new argument. Repeat one short no and change the subject. You could also ask what's behind it, since she may simply want your attention.",
   "answers": [
    {
     "text": "This sounds like stereotypical \"door-to-door salesman\" behavior, and I think you might try the same tricks that work with those. Say \"No.\", and if they try to continue, just refuse to engage with them.",
@@ -5098,7 +5098,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "They mostly say the way out is on your side. Let him be right, drop the topic without giving a new argument, or change the subject. You can think he's wrong without saying it.",
+  "summary": "The way out is on your side. Let him be right, drop the topic without a new argument, or change the subject. You can think he's wrong without saying it.",
   "answers": [
    {
     "text": "Stop defending your throwaway nonserious statements as though they were wedding vows and let the other person be right. You can think a person is wrong and not say they are wrong. If you're not enjoying a conversation because it involves listening to someone be wrong, you don't have to tell them they're wrong, you can just change the subject.",
@@ -5156,7 +5156,7 @@
    "want": "honest",
    "side": "kind"
   },
-  "summary": "Wanting different things is normal, and how you handle it matters more. Tell her it isn't about her, listen to how she feels, and give her a few minutes of real attention when you get home before taking your own time.",
+  "summary": "Wanting different things is normal, and how you handle it matters more. Tell her it isn't about her, listen to how she feels, and give her a few minutes of real attention before taking your own time.",
   "answers": [
    {
     "text": "First of all, don't worry that you don't always like to do the same things. Compatibility is often more about how you deal with issues like this than the things you have in common.",
@@ -5215,7 +5215,7 @@
    "want": "get_back",
    "side": "them"
   },
-  "summary": "Most think you should expect to lose most of it. Decide if the friendship matters more than the money. If you do want something back, one suggests small weekly payments he can really manage.",
+  "summary": "Expect to lose most of it, and decide if the friendship matters more than the money. If you do want something back, suggest small weekly payments he can really manage.",
   "answers": [
    {
     "text": "In D.'s case, your comments indicate that you still consider him a friend, and that you care about his situation and well-being. Continue being D.'s friend, but accept that you'll likely never get your money back. Your friendship is worth more than the money you lost.",
@@ -5273,7 +5273,7 @@
    "want": "out",
    "side": "nobody"
   },
-  "summary": "One never gives a reason and just repeats that the seat is fine. One says to stay kind because people often ask for reasons they can't control. One thanks them for offering and keeps the seat.",
+  "summary": "You don't owe a reason. Thank them, say the seat is fine and keep it. Stay kind, because people often ask for reasons they can't control.",
   "answers": [
    {
     "text": "It's been my experience that when people want a reason, it's to argue. So I never offer a reason. In this case, my response to \"why?\" would be \"I do not wish to change\" or \"I reserved this seat\" or (again) \"This seat is just fine\". And I'd leave it at that.",
@@ -5332,7 +5332,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "One says to ask him to refill it. Another says to move the bottle out of reach when he comes in. The third says to just ask him politely but firmly to stop.",
+  "summary": "Ask him politely but firmly to stop, or at least to refill it. If that doesn't work, move the bottle out of reach when he comes in.",
   "answers": [
    {
     "text": "If hygiene isn't your concern (ie: he doesn't touch his lips to your bottle), then you can ask him to refill it. This means that he's the one to go through the mission, not you, and he'll think twice about doing it again because it's a lot of work.",
@@ -5448,7 +5448,7 @@
    "want": "share",
    "side": "them"
   },
-  "summary": "Two say a shared bill is a shared bill. He can keep his place and pay his part, or give up the room. The third would let the internet go as long as he still pays rent, since you get the place to yourselves.",
+  "summary": "A shared bill is a shared bill. He can keep his place and pay his part, or give up the room. If he still pays rent, you could let the internet go, since you get the place to yourselves.",
   "answers": [
    {
     "text": "If your friends wants to keep his living arrangement together with you he has to pay his entire part and nothing less. Send a calm and explanatory message detailing that everyone who lives in the apartment has to pitch in their share. Be direct and resolute yet kind.",
@@ -5507,7 +5507,7 @@
    "want": "mend",
    "side": "me"
   },
-  "summary": "All say to apologize, and two say to do it in private. One says keep it short and try just once. Others would send flowers with a letter or offer her help in class.",
+  "summary": "Apologize in private, keep it short and try just once. You could also send flowers with a letter, or offer her help in class.",
   "answers": [
    {
     "text": "When you apologize, keep it short and simple. She might be unwilling to talk to you, but you don't know that. So, try it once. Also, make sure to not apologize in public or loudly.",
@@ -5566,7 +5566,7 @@
    "want": "fair",
    "side": "them"
   },
-  "summary": "Keep your boundary, but talk to your mom about what she expects from you. One says to ask her outright if you're meant to clean up after them. Another thinks she wants you to manage your brothers, and would move out.",
+  "summary": "Keep your boundary, but talk to your mom about what she expects from you. Ask her outright if you're meant to clean up after your brothers. If that is what she wants, moving out is an option.",
   "answers": [
    {
     "text": "You handled your end perfectly, and I mean, perfectly. Kudos on setting and keeping a boundary. You can only set your own boundaries.",
@@ -5624,7 +5624,7 @@
    "want": "stop",
    "side": "them"
   },
-  "summary": "Set expectations before anyone books. Some would send a friendly message with your work hours and tips, some would stay vague, and one simply says it isn't possible and accepts that a few people won't like it.",
+  "summary": "Set expectations before anyone books. Send a friendly message with your work hours and some tips, or simply say it isn't possible and accept that a few people won't like it.",
   "answers": [
    {
     "text": "Were I in your place I would have ready a generic e-mail that I could customize for particular people/circumstances. In it, I would repeat many of the things you spell out yourself in your post. When they arrive, I would inform them of my work hours, and when I usually go to bed, asking them to come and go as they please, but if it's a time when you're sleeping, to do so quietly.",
@@ -5682,7 +5682,7 @@
    "want": "pay_less",
    "side": "them"
   },
-  "summary": "Most say to tell her plainly instead of making excuses, because excuses run out. One would lend a small amount once and treat it as a gift, and one thinks a little generosity fits someone you're dating.",
+  "summary": "Tell her plainly instead of making excuses, because excuses run out. A little generosity is fine when you're dating, but if you lend, keep it small, do it once and treat it as a gift.",
   "answers": [
    {
     "text": "Don't invent excuses or reasons why you're not going to give her any money. You'll run out eventually, and she'll keep asking because you haven't told her you don't loan people money. If you decide to follow through with telling her not to ask again, and she decides to just ignore that (and keeps asking), it is time for you to enforce your boundaries.",
@@ -5741,7 +5741,7 @@
    "want": "out",
    "side": "kind"
   },
-  "summary": "Say no honestly, and say why. Mixing loans with people you love can cost you the relationship. Some would offer another kind of help, or a smaller amount they can afford never to see again.",
+  "summary": "Say no honestly, and say why. Mixing loans with people you love can cost you the relationship. You could offer another kind of help, or a smaller amount you can afford never to see again.",
   "answers": [
    {
     "text": "I'll take an alternate route: honesty + humor. You're offering help, but not the kind that puts you in danger. Declining to co-sign a loan can't damage your relationship with this person as much as failure to pay will.",
@@ -5800,7 +5800,7 @@
    "want": "honest",
    "side": "them"
   },
-  "summary": "One says to let it be if he is friendly, since people change. Another says to practice a short line and then walk off to someone you like. The third says to give him no attention if he has not changed.",
+  "summary": "People change, so if he's friendly, let it be. If he hasn't changed, give him no attention. Practice a short line, then walk off to someone you like.",
   "answers": [
    {
     "text": "He may be embarrassed by his past behavior, he may have forgotten, he may have even thought you were in on the jokes and not hurt by them. If he's friendly, then let it be. Who knows, you may have a new friend.",
@@ -5905,7 +5905,7 @@
    "want": "feel",
    "side": "them"
   },
-  "summary": "They think people usually don't mean it as an insult. You can take it as useful feedback, or answer with a dry joke and move on. Being shy is part of who you are, not a failing.",
+  "summary": "People usually don't mean it as an insult. Take it as useful feedback, or answer with a dry joke and move on. Being shy is part of who you are, not a failing.",
   "answers": [
    {
     "text": "I would suggest keeping in mind that when another person draws attention to shyness, they don't necessarily mean it in a demeaning way. You could tell them, \"Sorry, it's nothing personal,\" and allow them to either let it go or else you don't have to keep answering their questions.",
@@ -5964,7 +5964,7 @@
    "want": "pay_less",
    "side": "them"
   },
-  "summary": "The deal changed, so the price should too. Talk to him directly and calmly about a fairer split. One would look for another place first, so you have something to fall back on.",
+  "summary": "The deal changed, so the price should too. Talk to him directly and calmly about a fairer split. Look for another place first if you want something to fall back on.",
   "answers": [
    {
     "text": "New parameters = new deal. When he first offered to sublet his apartment, it was the FULL room/space with all amenities at your OWN benefit. No matter what the law says (and IANAL), you can still nicely ask him what's the new deal.",
@@ -6199,7 +6199,7 @@
    "want": "honest",
    "side": "nobody"
   },
-  "summary": "They all say to tell him, and soon. If money changes how he treats you, it's better to know early, and waiting too long could hurt him more than the number itself.",
+  "summary": "Tell him, and soon. If money changes how he treats you, it's better to know early, and waiting too long could hurt him more than the number itself.",
   "answers": [
    {
     "text": "As someone who has been the boyfriend in this scenario, tell him. I can completely understand your concerns but you need to find out sooner rather than later. If it was two years in before she told me then I think I would've felt hurt.",

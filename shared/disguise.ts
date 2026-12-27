@@ -1,4 +1,6 @@
 import { FILLER } from "./closeness";
+import { FIRST_NAMES, MAYBE_NAMES } from "./firstNames";
+import { initials } from "./names";
 import { words } from "./words";
 
 /** Words that look like names, to the AI or because of a capital, but don't point to anyone. "My sister" is not a secret. */
@@ -71,12 +73,33 @@ function capitalised(text: string): string[] {
 
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** First names code can spot without any AI, with the last name after them. The AI misses some, mostly in small letters or at the start. */
+export function firstNames(text: string): string[] {
+  const found: string[] = [];
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}@])(\p{L}+)(?:['\u2019]s\b)?(?: (\p{Lu}\p{Ll}+))?(?![\p{L}\p{N}])/gu)) {
+    // The last name is part of the match, so it can't be looked at on its own. It's a name only right after one.
+    for (const [i, name] of [m[1]!, m[2] ?? ""].entries()) {
+      const small = name.toLowerCase();
+      const at = i ? m.index + m[0].length - name.length : m.index;
+      const inside = /[\p{L}\p{N},;:'\u2019)][ \t]+$/u.test(text.slice(0, at));
+      if (!FIRST_NAMES.has(small) && !(MAYBE_NAMES.has(small) && inside && /^\p{Lu}\p{Ll}/u.test(name))) continue;
+      const last = /^\p{Lu}/u.test(name) && /^ (\p{Lu}\p{Ll}+)(?![\p{L}\p{N}])/u.exec(text.slice(at + name.length))?.[1];
+      found.push(last && !NOT_NAMES.has(last.toLowerCase()) && !FILLER.has(last.toLowerCase()) ? `${name} ${last}` : name);
+      break;
+    }
+  }
+  return [...new Set(found)];
+}
+
 /**
  * "Maya" becomes "M.", so your own words can go up without pointing at anyone. `names` are the ones the AI spotted.
  * Exact spelling first, because "will" is not Will. A celebrity's whole name can stay. One word of it can't, because
  * "Taylor" is more likely somebody they know.
  */
-export function shortenNames(text: string, names: readonly string[], famous: readonly string[] = []): string {
+export const shortenNames = (text: string, names: readonly string[], famous: readonly string[] = []): string => cutNames(text, names, famous).text;
+
+/** The same, with the names it cut, so the writer can be told. */
+export function cutNames(text: string, names: readonly string[], famous: readonly string[] = []): { text: string; cut: string[] } {
   const stars = famous.map((n) => n.trim()).filter((n) => /^\p{L}[\p{L}.'\u2019-]*(?:\s+\p{L}[\p{L}.'\u2019-]*){1,3}$/u.test(n));
   // Each one steps aside for a sign nobody types, so nothing below can touch it.
   const signs: string[] = [];
@@ -84,23 +107,26 @@ export function shortenNames(text: string, names: readonly string[], famous: rea
   // "My ex Chris Brown" is their ex, whoever else has that name.
   const known = [...PERSON.keys()].join("|");
   for (const star of stars.filter((n) => !new RegExp(`\\b(?:${known}|named|called|mr|mrs|ms|miss|dr)s?[.,]? ${escaped(n)}(?![\\p{L}\\p{N}])`, "iu").test(text))) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(star)}(?![\\p{L}\\p{N}])`, "giu"), (found) => String.fromCharCode(0xe000 + signs.push(found) - 1));
-  const initial = (w: string) => `${[...w][0]!.toUpperCase()}.`;
+  const cut = new Set<string>();
   const swap = (from: string, name: string, flags: string) => {
     const safe = escaped(name);
     // A full stop right after the name would make two.
-    return from.replace(new RegExp(`(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])\\.?`, flags), name.split(/\s+/).map(initial).join(" "));
+    return from.replace(new RegExp(`(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])\\.?`, flags), (found) => {
+      cut.add(found.replace(/\.$/, ""));
+      return initials(name);
+    });
   };
   const isName = (w: string) => w.length > 1 && !NOT_NAMES.has(w);
   // The AI misses some, and a capital right after "my roommate" is a name every time.
   const introduced = [...out.matchAll(INTRODUCED)].map((m) => m[1]!).filter((w) => !NOT_NAMES.has(w.toLowerCase()) && !FILLER.has(w.toLowerCase()));
-  for (const name of [...new Set([...names, ...introduced].map((n) => n.trim()))].sort((a, b) => b.length - a.length)) {
+  for (const name of [...new Set([...names, ...introduced, ...firstNames(out)].map((n) => n.trim()))].sort((a, b) => b.length - a.length)) {
     if (!words(name).some(isName)) continue;
     const exact = swap(out, name, "gu");
     out = exact !== out ? exact : words(name).every((w) => FILLER.has(w)) ? out : swap(out, name, "giu");
     // "Sarah Miller" once, then "Sarah" from there on.
     if (/\s/.test(name)) for (const part of name.split(/\s+/)) if (/^\p{Lu}/u.test(part) && words(part).every(isName)) out = swap(out, part, "gu");
   }
-  return out.replace(/[\uE000-\uF8FF]/g, (sign) => signs[sign.charCodeAt(0) - 0xe000] ?? "");
+  return { text: out.replace(/[\uE000-\uF8FF]/g, (sign) => signs[sign.charCodeAt(0) - 0xe000] ?? ""), cut: [...cut] };
 }
 
 const AS_DIGITS: Record<string, string> = Object.fromEntries(

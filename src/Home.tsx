@@ -212,7 +212,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
               }}
             />
             <div className="ask-row">
-              <p className="quiet">{words(text).length ? "AI checks that it's safe before anyone sees it." : "Type to search. Look someone up with @name."}</p>
+              <p className="quiet">{words(text).length ? "It gets a safety check before anyone sees it." : "Type to search. Look someone up with @name."}</p>
               <button type="button" className="vent-open" onClick={() => setVenting(true)}>
                 <MicIcon />
                 Vent

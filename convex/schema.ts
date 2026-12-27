@@ -137,6 +137,9 @@ export default defineSchema({
         text: v.string(),
         /** Set when names in it were cut down to a letter. */
         shortened: v.optional(v.boolean()),
+        /** Those names, and their words with them still in. Only the writer sees these, so they can keep a name. */
+        names: v.optional(v.array(v.string())),
+        typed: v.optional(v.string()),
         topic,
         mature: v.boolean(),
         embedding: v.optional(v.array(v.float64())),
@@ -166,7 +169,7 @@ export default defineSchema({
     /** What they tapped on the two questions after the reveal, so nobody counts twice. Gone with the draft. */
     said: v.optional(v.object({ coming: v.optional(v.boolean()), fits: v.optional(v.boolean()) })),
     /** The words and look waiting for one more check, when the writer edited them. */
-    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean() })),
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean(), /** They were told about a name and want it to stay. */ keep: v.optional(v.boolean()) })),
     edits: v.optional(v.number()),
     /** How often posting it was put off because no AI could check it. It's tried again by itself. */
     tries: v.optional(v.number()),

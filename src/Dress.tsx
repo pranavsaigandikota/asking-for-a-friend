@@ -44,7 +44,7 @@ export function Dress({ title, setTitle, text, setText, look, setLook, topic, se
         <label className="hidden" htmlFor="post-title">
           Title
         </label>
-        <textarea id="post-title" className="title" rows={1} maxLength={TITLE_MAX} placeholder="AI writes a title if this is empty" value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} />
+        <textarea id="post-title" className="title" rows={1} maxLength={TITLE_MAX} placeholder="Leave it empty and you get a title" value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} />
         <label className="hidden" htmlFor="post-text">
           Your question
         </label>

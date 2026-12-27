@@ -73,7 +73,7 @@ beforeEach(() => {
     kept: { changed: [], same_people: true, same_events: true, same_question: true, nothing_added: true },
     name: { kind: "nickname" },
     answer: { verdict: "ok", answers: true },
-    summary: { summary: "Most would say it plainly." },
+    summary: { summary: "Say it plainly, and soon." },
     vent: { post: VENTED },
     true: { wrong: [], all_true: true },
     star: { celebrities: ["Taylor Swift"] },
@@ -206,7 +206,7 @@ describe("asking", () => {
     expect(mine).toBeGreaterThanOrEqual(0);
     expect(before.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
     expect(before).toMatchObject({ choose: [0, 1, 2], own: "ready", reveal: null, next: null, helped: null });
-    expect(Object.keys(before).sort()).toEqual(["choose", "held", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic", "unchecked"]);
+    expect(Object.keys(before).sort()).toEqual(["choose", "held", "helped", "last", "names", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic", "typed", "unchecked"]);
 
     expect(await say(t, mine, "Say it once, clearly and kindly")).toBeNull();
     const after = (await draft(t))!;
@@ -375,7 +375,7 @@ describe("asking", () => {
     expect((await draft(t))!.reveal).not.toBeNull();
   });
 
-  test("without a disguise that's good enough there's no second one and no reveal", async () => {
+  test("without a disguise that's good enough their answer is shown next to their own problem, and nothing claims it fits", async () => {
     const t = app();
     await seed(t);
     ai.score = () => 2;
@@ -384,7 +384,7 @@ describe("asking", () => {
     expect(await say(t, 0, "I would ask them to pay half")).toBeNull();
     await settle(t);
     const after = (await draft(t))!;
-    expect(after).toMatchObject({ next: null, reveal: null });
+    expect(after).toMatchObject({ next: null, reveal: { index: 0, real: true, sure: false, mine: [], letter: false, advice: "I would ask them to pay half", post: after.helped } });
     expect((await thread(t, after.helped!)).list.map((a) => a.text)).toContain("I would ask them to pay half");
     expect(await say(t, 1, "I would ask them to pay half")).toBe("gone");
     expect(await publish(t)).toBe("posted");
@@ -668,6 +668,9 @@ describe("asking", () => {
       const before = asked.length;
       expect(await publish(t, { slug, title: typed, text })).toBe("checking");
       await settle(t);
+      const again = (await draft(t, slug))!;
+      expect(again.names).toEqual(["Priya"]);
+      expect(await publish(t, { slug, title: again.title, text: again.text })).toBe("posted");
       expect(asked).toHaveLength(before + 1);
       expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ text: "P. never returns my notes before the test" });
       expect(await title()).toBe(want);
@@ -869,12 +872,44 @@ describe("safety", () => {
     expect((await t.mutation(api.drafts.publish, { slug: secretOf("other"), secret: BEN, name: NAME, look: PLAIN, title: TITLE, text: PUBLIC }))).toBe("gone");
   });
 
-  test("the version with names in it is gone once it's checked, and never in the scheduler", async () => {
+  test("the version with names in it is only for its writer, gone once it's posted, and never in the scheduler", async () => {
     const t = app();
     await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
     expect(await t.run(async (ctx) => JSON.stringify(await ctx.db.system.query("_scheduled_functions").collect()))).not.toContain("Maya");
     await settle(t);
+    const jobs = () => t.run(async (ctx) => JSON.stringify(await ctx.db.system.query("_scheduled_functions").collect()));
+    expect(await jobs()).not.toContain("Maya");
+    expect(await draft(t, SLUG, BEN)).toBeNull();
+    expect((await draft(t))!.typed).toContain("Maya");
+    expect(await publish(t)).toBe("posted");
+    await settle(t);
     expect(await everything(t)).not.toContain("Maya");
+  });
+
+  const mine = async (t: App) => (await t.query(api.posts.mine, { secret: ANA }))[0];
+  test("they're told about a name before it goes up, and can keep it", async () => {
+    const t = app();
+    await ask(t);
+    const { names, typed, text } = (await draft(t))!;
+    expect(names).toContain("Maya");
+    expect(text).not.toContain("Maya");
+    expect(await publish(t, { text: typed, keep: true })).toBe("checking");
+    await settle(t);
+    expect((await mine(t))!.text).toContain("Maya");
+  });
+  test("a name typed in later comes back cut first, even when the AI misses it, and then posts without a new check", async () => {
+    const t = app();
+    await ask(t);
+    ai.check = { ...ai.check, names: [] };
+    expect(await publish(t, { text: "My friend took my car again and priya laughed about it" })).toBe("checking");
+    await settle(t);
+    expect(await mine(t)).toBeUndefined();
+    const text = "My friend took my car again and P. laughed about it";
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: null, text, names: ["priya"] });
+    const before = asked.length;
+    expect(await publish(t, { text })).toBe("posted");
+    expect(asked).toHaveLength(before);
+    expect((await mine(t))!.text).toBe(text);
   });
 
   test("changed words are checked again before they go up", async () => {
@@ -1636,7 +1671,7 @@ describe("answers", () => {
     await answer(t, post, CAM);
     expect((await thread(t, post)).summary).toBeNull();
     await answer(t, post, DEE);
-    expect((await thread(t, post)).summary).toEqual({ text: "Most would say it plainly.", answers: 3 });
+    expect((await thread(t, post)).summary).toEqual({ text: "Say it plainly, and soon.", answers: 3 });
     const mine = (await thread(t, post, DEE)).list.find((a) => a.mine)!;
     await t.mutation(api.answers.remove, { id: mine.id, secret: CAM });
     expect((await thread(t, post)).answers).toBe(3);
@@ -2187,7 +2222,7 @@ test("an older version can be put back: everything newer is taken out of the dat
   const [row, kept] = await t.run(async (ctx) => [await ctx.db.query("reveals").first(), await ctx.db.query("drafts").first()] as const);
   expect(Object.keys(row!).sort()).toEqual(["_creationTime", "_id", "count", "last"]);
   expect(Object.keys(kept!).sort()).toEqual(["_creationTime", "_id", "deleteAt", "owner", "picked", "ready", "second", "slug", "step", "text"]);
-  expect(Object.keys(kept!.ready!).sort()).toEqual(["embedding", "mature", "shortened", "text", "three", "title", "topic"]);
+  expect(Object.keys(kept!.ready!).sort()).toEqual(["embedding", "mature", "names", "shortened", "text", "three", "title", "topic", "typed"]);
   expect(kept!.ready!.three.filter((x) => "mine" in x)).toEqual([{ mine: DISGUISE }]);
   expect(await t.run((ctx) => ctx.db.query("reading").collect())).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("posts").collect())).toEqual(posts);

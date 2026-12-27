@@ -12,6 +12,8 @@ export const isSuggested = (name: string) => {
   const [a = "", b = "", c = "", ...more] = name.split("_");
   return FIRST.includes(a) && SECOND.includes(b) && /^\d\d$/.test(c) && !more.length;
 };
+/** What a name is cut down to. "Sarah Miller" becomes "S. M." */
+export const initials = (name: string) => name.trim().split(/\s+/).map((w) => `${[...w][0]!.toUpperCase()}.`).join(" ");
 /** Seven digits or more is somebody's phone number. */
 export const hasPhone = (name: string) => name.replace(/\D/g, "").length > 6;
 export const cleanName = (name: string) => name.trim().replace(/^@/, "").toLowerCase();
