@@ -1,6 +1,6 @@
 /**
- * Takes problems through the running app the way a person would: ask, answer a real question when there is one, answer
- * the disguise that comes after it, get the reveal. Test answers are taken back at once and nothing is posted.
+ * Takes problems through the running app the way a person would: ask, answer the first of the three, and one more only when
+ * the app asks for it, then get the ending. Test answers are taken back at once and nothing is posted.
  * A problem is a text, or { problem, advice } to answer the disguise with something that fits.
  * Run: npm run try-twist -- problems.json results.json
  */
@@ -19,6 +19,9 @@ async function takeBack(post, secret) {
   const thread = await app.query("posts:thread", { id: post, secret, mature: true });
   for (const a of [...thread.waiting, ...thread.list.filter((x) => x.mine)]) await app.mutation("answers:remove", { id: a.id, secret });
 }
+
+/** "reveal" is their own problem in disguise, whether they picked it or it was next to the one they picked. */
+const endOf = (reveal) => (!reveal ? "no reveal" : reveal.mine.length ? "reveal" : reveal.backup || reveal.letter ? "backup" : reveal.plain ? "closest" : "same advice");
 
 async function walk(one) {
   const { problem: text, advice = ADVICE } = typeof one === "string" ? { problem: one } : one;
@@ -51,18 +54,16 @@ async function walk(one) {
   }
   const hidden = since();
   const oneMore = after.next !== null;
-  // Read before the answer goes in, because that's when the page has to say a letter was made up.
-  const labeled = after.written;
   if (oneMore) after = await say(after.next);
   // Their advice for their own problem and the list of what AI changed come a moment after the reveal, in any order. There's
   // not always something to reword, so that one isn't waited for as long.
-  for (let i = 0; i < 25 && after.reveal && ((!after.reveal.backup && !after.reveal.swaps.length) || (after.reveal.yours === null && i < 15)); i++) {
+  for (let i = 0; i < 25 && after.reveal && !after.reveal.plain && ((!after.reveal.backup && !after.reveal.real && !after.reveal.swaps.length) || (after.reveal.yours === null && i < 15)); i++) {
     await wait(400);
     after = await app.query("drafts:get", { slug, secret });
   }
   await app.mutation("drafts:forget", { slug, secret });
   const { reveal } = after;
-  return { problem: text, seconds, hidden, went: !reveal ? "no reveal" : reveal.backup ? "backup" : "reveal", oneMore, labeled, shown: reveal ? after.three[reveal.index] : null, swaps: reveal?.swaps ?? [], advice, yours: reveal?.yours ?? null, others };
+  return { problem: text, seconds, hidden, went: endOf(reveal), oneMore, shown: reveal ? after.three[reveal.mine[0] ?? reveal.index] : null, swaps: reveal?.swaps ?? [], advice, yours: reveal?.yours ?? null, others };
 }
 
 const problems = JSON.parse(readFileSync(from, "utf8"));
@@ -70,5 +71,5 @@ const results = [];
 // A few at a time, like a busy minute.
 for (let i = 0; i < problems.length; i += 4) results.push(...(await Promise.all(problems.slice(i, i + 4).map((p) => walk(p).catch((e) => ({ problem: p.problem ?? p, went: `error: ${e.message}` }))))));
 writeFileSync(to, JSON.stringify(results, null, 2));
-for (const r of results) console.log(`\n${r.went}, waited ${r.seconds}s for the three, theirs was ready after ${r.hidden}s\n  THEIRS   ${r.problem}\n  DISGUISE ${r.shown}${(r.others ?? []).map((d) => `\n  real     ${d.slice(0, 110)}`).join("")}`);
-console.log(`\n${results.filter((r) => r.went === "reveal").length} of ${results.length} got the reveal, ${results.filter((r) => r.went === "backup").length} a letter written ahead of time`);
+for (const r of results) console.log(`\n${r.went}, waited ${r.seconds}s for the three, theirs was ready after ${r.hidden}s\n  THEIRS   ${r.problem}\n  DISGUISE ${r.shown}${(r.others ?? []).map((d) => `\n  one of the three ${d.slice(0, 110)}`).join("")}`);
+console.log(`\n${results.filter((r) => r.went === "reveal").length} of ${results.length} got the reveal, ${results.filter((r) => r.went === "backup").length} a letter written ahead of time, ${results.filter((r) => r.went === "closest" || r.went === "same advice").length} only real ones`);
