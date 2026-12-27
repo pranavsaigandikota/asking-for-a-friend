@@ -233,14 +233,17 @@ export function About({ at }: { at: string }) {
         <h2>So we built it into the app</h2>
         <div className="points">
           <Point look="c-rose p-bubbles" words="Help someone first">
-            Before you see what people said, we show you three problems. You pick one and answer it.
+            We go through other people's posts and look for ones where the same advice would help you too. You see three problems, pick one and answer it. What you tell them might be the answer to yours.
           </Point>
         </div>
         <details>
           <summary>Spoiler: how the twist works</summary>
           <div className="points">
             <Point look="c-lilac p-lava" words="It might be you">
-              One of the three can secretly be your own problem. AI puts it into a different life so you don't notice, and you find out after you answer. The others can be real people's, where the same advice helps you too. If you pick one of those, your answer goes up under their question, AI also says it for yours, and you see which one was you. If AI can't hide yours, you may get a letter we made up instead, and the app tells you right after you answer.
+              One of the three can secretly be your own problem, told like it happened to someone else. You find out after you answer. The others are usually posts from real people. If you pick one of those, your answer goes up under their question, and you still see what it means for yours.
+            </Point>
+            <Point look="c-sky p-ripple" words="People first">
+              The answers on here come from people, never from AI. AI stays in the back. It hides your problem, checks that posts are safe, says your advice for your own problem and sums up what people said. If it can't hide yours, you may get a letter we made up, and we tell you right after. If AI is down, our own matching finds you three real posts without it.
             </Point>
           </div>
         </details>
@@ -343,6 +346,7 @@ export function About({ at }: { at: string }) {
           <summary>Starter questions</summary>
           <p>Questions marked Starter are excerpts from real posts on Stack Exchange, used under its open license. We kept only some of the sentences, cut first names down to one letter and added the titles. Each one links to its writer and the full post.</p>
         </details>
+        <p className="quiet">Built with Convex, AssemblyAI, Firecrawl and Sentry.</p>
       </section>
     </main>
   );
