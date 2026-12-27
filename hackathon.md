@@ -1,10 +1,10 @@
 # Hackathon log
 
-- **Project:** Asking for a Friend
+- **Project:** WDYT
 - **Event:** Build Break
 - **What it does:** You answer one of three problems, and the same advice helps with yours. One of them can secretly be your own. Then you can post yours and ask strangers what they would do.
 - **Live app:** https://secret-seahorse-637.convex.site
-- **Repo:** https://github.com/pranavsaigandikota/asking-for-a-friend
+- **Repo:** https://github.com/pranavsaigandikota/wdyt
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://secret-seahorse-637.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/static-hosting
@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** @cf/google/gemma-4-26b-a4b-it, with @cf/meta/llama-3.3-70b-instruct-fp8-fast when it's slow, @cf/baai/bge-base-en-v1.5 (picked by `tools/set-keys.mjs`), assemblyai-stt-3-7-realtime, nomic-embed-text and qwen3-vl:8b-instruct for local testing
 - **Started:** 2026-12-25T01:32:00Z
-- **Last updated:** 2026-12-27T01:08:00Z
+- **Last updated:** 2026-12-27T17:15:00Z
 
 ## Partner evidence
 
@@ -47,11 +47,11 @@ An example runs with no AI and no server, using three disguises the real AI wrot
 I ran 21 new problems through the live app. 19 ended in the surprise, and 6 of those 19 disguises were weak. The AI was too slow or too strict on the other two, so now it waits longer when it has nothing and uses the best one it has (`docs/results.md`).
 
 ### 2026-12-25 - f4eb686
-Talking is now the big button when you answer. After the surprise you can hear yourself say it. The recording you hear never leaves the tab. The first two seconds used to get lost while the line opened, and now they're sent (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`).
+Talking is now the big button when you answer. After the surprise you can hear yourself say it. The recording you hear never leaves the tab. The first two seconds used to get lost, and now they're sent (`src/listen.ts`, `src/Mic.tsx`, `src/Ask.tsx`).
 
 When someone answers, every open home page says so (`convex/live.ts`, `src/Live.tsx`).
 
-My test reports in Sentry had a city on them. Now every report says the place is empty (`src/report.ts`, `convex/report.ts`).
+My test reports in Sentry had a city on them. Now reports say the place is empty (`src/report.ts`, `convex/report.ts`).
 
 ### 2026-12-25 - 428186e
 "My mom is going to kill me when she sees my report card" opened the pop up for people being hurt. Now a saying like that goes to the AI check, and clear threats still stop right away (`shared/safety.ts`, `shared/tasks.ts`).
@@ -72,7 +72,7 @@ Every question and answer has a speaker button. If AssemblyAI can't, the phone's
 One broken part can't take the site down now. If the live counter or the list fails, you can still ask (`src/Safe.tsx`). Convex is still the one thing everything needs.
 
 ### 2026-12-25 - 77e22bd
-Added a one minute trailer, https://youtu.be/8AJaAGoOZwo. It plays by itself with sound in About (`docs/trailer.mp4`).
+Added a one minute trailer. It plays with sound in About (`docs/trailer.mp4`).
 
 ### 2026-12-25 - 8e0ecd6
 I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try was slower and all 4 disguises were weak, so I undid it (`shared/tasks.ts`). A second AI call lists what changed after the surprise (`convex/drafts.ts`, `src/Ask.tsx`). 20 new problems on the live app all ended in the surprise, in 7 to 15 seconds (`docs/results.md`).
@@ -122,7 +122,7 @@ If you pick someone else's, you now see which of the others was you. It also say
 When the main AI is used up, one question sent the backup AI 14 requests in my test. Now it's 4, and a letter takes the hidden place (`shared/ai.ts`, `convex/drafts.ts`).
 
 ### 2026-12-26 - 876c082
-If every AI is out you still get three real posts to answer. My own matching finds the closest ones by their words and by clues for the kind of problem (`shared/alike.ts`). It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back (`convex/late.ts`).
+If every AI is out you still get three real posts to answer. My own matching finds the closest ones by words and clues (`shared/alike.ts`). It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back (`convex/late.ts`).
 
 ### 2026-12-26 - dd3e626
 When only the main AI is out, the closest real posts fill the open places (`convex/drafts.ts`).
@@ -132,5 +132,8 @@ The AI missed some names, so code looks for first names too (`shared/firstNames.
 
 ### 2026-12-27 - 8306586
 Every post gets a summary from its first answer on (`convex/answers.ts`). 321 tests.
+
+### 2026-12-27 - 052137f
+Renamed the app to WDYT, with a new trailer, https://youtu.be/dWXZ3Qn1M7E, and new pictures (`index.html`).
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Only I rated the disguises.
