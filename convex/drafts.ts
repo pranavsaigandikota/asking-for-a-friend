@@ -312,15 +312,17 @@ const DISGUISE = { phrase: true, numbers: true, min: 15, max: 75 };
 /** With nothing real to answer first, they wait for theirs. This long after they asked it goes ahead without one. */
 const DISGUISE_MS = 18_000;
 /** With real posts next to it, theirs has this long from the moment they asked to be one of the three. */
-const MIX_MS = 14_000;
+const MIX_MS = 18_000;
 /** When nothing can be written, the letter has this long to be checked. The backup AI takes a few seconds for each thing. */
 const LETTER_MS = 22_000;
 /** After that they get only real ones, and theirs can still come as an extra until this long after they asked. */
 const HIDE_MS = 45_000;
 /** When some came back and none was good enough, the AI writes again now and doesn't wait for the slow ones. */
 const FIRST_MS = 6_000;
-/** How often it may write again with what was wrong, and how often when it's only a pair at a time. */
-const [REWRITES, PAIR_REWRITES] = [3, 4];
+/** How many pairs it writes at once. One at a time is often too late, because about every second pair has something wrong with it. */
+const PAIRS = 3;
+/** How often it may write again with what was wrong, and how many more pairs that may be when there are real posts to show too. */
+const [REWRITES, PAIR_REWRITES] = [3, 2];
 /** How many real posts the AI is asked about, to find ones where the same advice helps. Code picks the likely ones first, so it stays small. */
 const ASK_ABOUT = 4;
 /** How many disguises back the next one can't be set in the same place. */
@@ -655,7 +657,7 @@ export const judge = internalAction({
  * Writes their own problem into other people's lives. One of those only counts when the same advice helps, it's hard for
  * the same reason and nothing in it gives them away. When none does, the AI writes again and is told what was wrong.
  * `need` is how many it takes, which can go down while real posts are looked at (`fitted`), and `avoid` is where the last few
- * were set. With a `board` there are other people's posts to show, so it writes a pair at a time.
+ * were set. With a `board` there are other people's posts to show, so it writes fewer again.
  */
 async function disguised(typed: string, text: string, names: string[], sorting: Promise<Kind[]>, made: Made, need: () => number, avoid: string[], board: boolean, fitted?: Promise<void>): Promise<void> {
   // It's a nice extra. When the AI can't do a part, the question goes ahead with the rest.
@@ -696,23 +698,24 @@ async function disguised(typed: string, text: string, names: string[], sorting: 
       let left = jobs.length;
       for (const job of jobs) void job.then(() => (enough() || --left === 0) && over());
     });
-  // Every pair costs a part of the free AI for the day, so when there's a board they're written a pair at a time.
-  const pairs = board ? 1 : 3;
-  let jobs = [...setsOfLives(avoid).slice(0, pairs).map((lives) => write(lives).catch(skip)), ...(fitted ? [fitted] : [])];
+  let jobs = [...setsOfLives(avoid).slice(0, PAIRS).map((lives) => write(lives).catch(skip)), ...(fitted ? [fitted] : [])];
   await Promise.race([until(jobs), wait(FIRST_MS)]);
-  const most = pairs === 1 ? PAIR_REWRITES : REWRITES;
+  // Every pair costs a part of the free AI for the day.
+  const most = board ? PAIR_REWRITES : REWRITES;
   let rewrites = 0;
   for (let round = 0; round < most + 2 && !enough(); round++) {
     if (made.over || isOut(made.failed)) return;
-    if ((tell.size || pairs === 1) && rewrites < most) {
+    if ((tell.size || board) && rewrites < most) {
       // Two pairs at once when more than one is missing, but never more than `most` in all.
-      const more = pairs > 1 ? 2 : Math.min(need() - made.mine.size > 1 ? 2 : 1, most - rewrites);
-      rewrites += pairs > 1 ? 1 : more;
+      const more = !board ? 2 : Math.min(need() - made.mine.size > 1 ? 2 : 1, most - rewrites);
+      rewrites += board ? more : 1;
       const fix = [...tell].slice(-4);
       jobs = [...jobs, ...setsOfLives(avoid).slice(0, more).map((lives) => write(lives, fix.length ? fix : undefined).catch(skip))];
     }
     await until(jobs);
   }
+  // Real posts take the other places, so which ones fit has to be known before theirs fills all three.
+  await fitted;
 }
 
 /** Off unless they ask for it. The page keeps showing their own words until this is done. */

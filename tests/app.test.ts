@@ -216,11 +216,18 @@ describe("asking", () => {
     expect(await t.run((ctx) => ctx.db.query("answers").collect())).toHaveLength(4);
   });
 
-  test("only one pair of disguises is written when the first pair has a good one", async () => {
+  test("three pairs of disguises are written at once, so one good pair is enough and nothing is written again", async () => {
     const t = app();
     await seed(t);
+    const pretend = globalThis.fetch;
+    let sets = 0;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      if (String(init.body).includes('"name":"disguise"')) ai.disguise = wrote(sets++ < 2 ? "My cousin Maya never pays for gas when I drive her to work" : DISGUISE);
+      return pretend(url, init);
+    });
     await ask(t);
-    expect(asked.filter((a) => a.name === "disguise")).toHaveLength(1);
+    expect(asked.filter((a) => a.name === "disguise")).toHaveLength(3);
+    expect((await draft(t))!.three).toContain(DISGUISE);
   });
 
   test("a real one about the same thing isn't put next to theirs, and shows after the surprise", async () => {
@@ -390,13 +397,13 @@ describe("asking", () => {
     expect(await publish(t)).toBe("posted");
   });
 
-  test("nobody waits longer than 14 seconds for their own: then all three are real, and theirs comes as an extra", async () => {
+  test("nobody waits longer than 18 seconds for their own: then all three are real, and theirs comes as an extra", async () => {
     const t = app();
     await seed(t);
     ai.slow = 20_000;
     ai.score = (p) => (MADE.includes(p) ? 5 : 2);
     await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: ASKED, mature: true });
-    for (let i = 0; i < 26; i++) await vi.advanceTimersByTimeAsync(500);
+    for (let i = 0; i < 34; i++) await vi.advanceTimersByTimeAsync(500);
     expect((await draft(t))!.step).toBe("working");
     for (let i = 0; i < 4; i++) await vi.advanceTimersByTimeAsync(500);
     const early = (await draft(t))!;
@@ -2042,7 +2049,7 @@ describe("only disguises that kept everything", () => {
     const pretend = globalThis.fetch;
     let sets = 0;
     vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
-      if (String(init.body).includes('"name":"disguise"')) ai.disguise = wrote(sets++ < 1 ? DISGUISE : SECOND);
+      if (String(init.body).includes('"name":"disguise"')) ai.disguise = wrote(sets++ < 3 ? DISGUISE : SECOND);
       return pretend(url, init);
     });
     await ask(t);
@@ -2050,9 +2057,9 @@ describe("only disguises that kept everything", () => {
     expect(three).toContain(SECOND);
     expect(three).not.toContain(DISGUISE);
     const written = asked.filter((a) => a.name === "disguise").map((a) => JSON.parse(a.data));
-    expect(written).toHaveLength(2);
+    expect(written).toHaveLength(4);
     expect("fix" in written[0]).toBe(false);
-    expect(written[1].fix).toEqual([expect.stringContaining("It changed who did what")]);
+    expect(written[3].fix).toEqual([expect.stringContaining("It changed who did what")]);
     expect(written[0].keep).toContain("how much is at stake: money that matters, trust, or a friendship");
   });
 
