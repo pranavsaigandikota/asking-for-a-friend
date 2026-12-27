@@ -96,15 +96,15 @@ I tried the new writer on 15 problems on the live app. All 15 ended in the surpr
 When the first AI is slow, the second now joins in instead of starting over (`shared/ai.ts`).
 
 ### 2026-12-26 - 46af7c5
-One of 5 new problems got no disguise. Sentry said so but not why, so now it names the check that turned them down (`convex/report.ts`).
+One of 5 new problems got no disguise. Sentry said so but not why, so now it names the check that failed.
 
 ### 2026-12-26 - 44cd55b
 Two of my questions took 12 and 24 seconds live, and a weak disguise could still show. Now one is only shown if it kept what matters. Otherwise the AI writes once more, and after 14 seconds the page says it couldn't hide yours (`shared/kinds.ts`, `convex/drafts.ts`). Posts you just saw aren't among the three (`src/seen.ts`).
 
-About hides the twist, danger is caught while you type, and two questions after the surprise keep only totals (`src/Home.tsx`, `src/Pages.tsx`, `convex/live.ts`).
+About hides the twist, danger is caught while you type, and two questions after the surprise keep only totals (`convex/live.ts`).
 
 ### 2026-12-26 - 8611935
-On the live app that check turned down 23 of the 26 disguises I had rated good. Now the AI scores if advice for the disguise helps with your real problem (`shared/tasks.ts`). It keeps 18 or 19 and turns down 9 or 10 of the 13 weak ones. In 29 live runs 23 got the surprise and 15 took under 12 seconds. The limit is 18 seconds from when you ask (`convex/drafts.ts`).
+On the live app that check turned down 23 of the 26 disguises I had rated good. Now the AI scores if advice for the disguise helps with your real problem. It keeps 18 or 19 and turns down 9 or 10 of the 13 weak ones. In 29 live runs 23 got the surprise and 15 took under 12 seconds. The limit is 18 seconds from when you ask.
 
 ### 2026-12-26 - 1cea56c
 I rated the last ten disguises, 6 good and 4 weak. If the AI can't hide yours, the app can use one of 42 letters written ahead of time, only when the same advice fits, and it says they're made up (`shared/backups.ts`). I tried 20 new problems and 0 got the surprise, because the free AI was used up for the day (`docs/results.md`).
@@ -113,33 +113,39 @@ I rated the last ten disguises, 6 good and 4 weak. If the AI can't hide yours, t
 One answer is enough now. The other two are real posts where the same advice helps (`convex/drafts.ts`, `src/Ask.tsx`).
 
 ### 2026-12-26 - 8b8ce8d
-Every post has a label for what kind of problem it is, so code picks four likely ones before AI is asked (`convex/posts.ts`). There are 112 starters now with 308 real answers (`starters/picks.json`).
+Every post has a label for what kind of problem it is, so code picks four likely ones before AI is asked. There are 112 starters now with 308 real answers (`starters/picks.json`).
 
 ### 2026-12-26 - 9d055a4
-If you pick someone else's, you now see which of the others was you. It also says where your answer goes before you send it (`src/Ask.tsx`). The microphone works with my own voice.
+If you pick someone else's, you now see which of the others was you. It also says where your answer goes before you send it. The microphone works with my own voice.
 
 ### 2026-12-26 - 44c2ccd
-When the main AI is used up, one question sent the backup AI 14 requests in my test. Now it's 4, and a letter takes the hidden place (`shared/ai.ts`).
+When the main AI is used up, one question sent the backup AI 14 requests in my test. Now it's 4, and a letter takes the hidden place.
 
 ### 2026-12-26 - 876c082
-If every AI is out you still get three real posts to answer. My own matching finds the closest ones by words and clues (`shared/alike.ts`). It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back (`convex/late.ts`).
+If every AI is out you still get three real posts to answer. My own matching finds the closest ones by words and clues. It had the right one in its top three in 75 of 89 searches. Plain word search got 48. Posts, answers and edits wait and go up after the check is back.
 
 ### 2026-12-26 - dd3e626
-When only the main AI is out, the closest real posts fill the open places.
+When only the main AI is out, the closest real posts fill in.
 
 ### 2026-12-27 - 9d7bc47
-The AI missed some names, so code looks for first names too (`shared/firstNames.ts`). You see which names get cut before you post and can keep them (`src/Ask.tsx`). Summaries read like one answer (`shared/tasks.ts`).
+The AI missed some names, so code looks for first names too (`shared/firstNames.ts`). You see which names get cut before you post and can keep them. Summaries read like one answer.
 
 ### 2026-12-27 - 8306586
-Every post gets a summary from its first answer on. 321 tests.
+Every post gets a summary from the first answer.
 
 ### 2026-12-27 - 052137f
-Renamed the app to WDYT, with a new trailer and new pictures (`index.html`).
+Renamed the app to WDYT, with a new trailer.
 
 ### 2026-12-27 - 7074829
-Where you answer, the app now asks what do you think, like its name (`src/Ask.tsx`). The trailer does too, https://youtu.be/nJYQrmVcT0o.
+Where you answer, the app now asks what do you think, like its name, and so does the trailer, https://youtu.be/nJYQrmVcT0o.
 
 ### 2026-12-27 - b44d608
-The empty box now types out what you can ask (`src/typing.ts`). A heading over the list says it's what others are asking (`src/Home.tsx`).
+The empty box now types out what you can ask. A heading over the list says it's what others are asking.
+
+### 2026-12-27 - d396663
+Questions from Stack Exchange now say so, not "Starter", and all questions are in one list.
+
+### 2026-12-27 - 60a5907
+Four of my questions live got their disguise too late. Now it writes three pairs at once, not one, and has 18 seconds (`convex/drafts.ts`). One I tried after was still late, at 21.7.
 
 Known problems. It only understands English well. The safety check can miss things or stop things that were fine. It asks if you're 18 but can't check. Someone can clear their browser and vote again. Only I rated the disguises.
