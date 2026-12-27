@@ -72,7 +72,7 @@ Every question and answer has a speaker button. If AssemblyAI can't, the phone's
 One broken part can't take the site down now. If the live counter or the list fails, you can still ask (`src/Safe.tsx`). Convex is still the one thing everything needs.
 
 ### 2026-12-25 - 77e22bd
-Added a one minute trailer. It plays with sound in About (`docs/trailer.mp4`).
+Added a one minute trailer, with sound, in About (`docs/trailer.mp4`).
 
 ### 2026-12-25 - 8e0ecd6
 I looked into the 6 weak disguises. Code only compared one wide label, and when your problem was about money the disguise couldn't have money in it. Now code also compares what you want (`shared/kinds.ts`). My first try was slower and all 4 disguises were weak, so I undid it (`shared/tasks.ts`). A second AI call lists what changed after the surprise (`convex/drafts.ts`, `src/Ask.tsx`). 20 new problems on the live app all ended in the surprise, in 7 to 15 seconds (`docs/results.md`).
