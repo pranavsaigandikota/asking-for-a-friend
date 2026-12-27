@@ -75,7 +75,7 @@ export const send = internalAction({
     if (!out) return false;
     const response = await fetch(out.url, {
       method: "POST",
-      headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${out.key}, sentry_client=asking-for-a-friend/1` },
+      headers: { "Content-Type": "application/x-sentry-envelope", "X-Sentry-Auth": `Sentry sentry_version=7, sentry_key=${out.key}, sentry_client=wdyt/1` },
       body: out.body,
       signal: AbortSignal.timeout(3000),
     }).catch(() => null);

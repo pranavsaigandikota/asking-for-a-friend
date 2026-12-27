@@ -6,6 +6,8 @@ This is the whole list in Sentry that day. I caused all six on purpose to see if
 
 ![Six issues in Sentry. Each one only has a fixed word like search broke or question used_up](sentry-issues.png)
 
+The app had another name then, so I covered it in the picture.
+
 Two of them only say "(removed)". The app didn't know what failed there, or it was from before I made reports say one of my own words.
 
 ## From the page
