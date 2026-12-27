@@ -1,6 +1,7 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import { ask, AiError, unchecked } from "../shared/ai";
+import { ask, AiError } from "../shared/ai";
+import { alikeness, tellingWords } from "../shared/alike";
 import { ANSWERS_FOR_SUMMARY, POPULAR_SCORE, QUESTION_MAX, QUESTION_MIN_WORDS, REPORTS_TO_HIDE, TITLE_MAX } from "../shared/limits";
 import { cleanName } from "../shared/names";
 import { hotness, rankAnswers } from "../shared/rank";
@@ -11,7 +12,7 @@ import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { watch } from "./late";
+import { nextTry, watch } from "./late";
 import { take } from "./limits";
 import { numbersFor } from "./numbers";
 import { connectionOf, ownerOf, postKey } from "./people";
@@ -155,6 +156,8 @@ export const thread = query({
       /** For the private link. Only its writer gets it. */
       key: mine ? await postKey(post.owner!, post._id) : null,
       checking: mine && post.pending !== undefined,
+      /** No AI can check the change right now, so it goes up later by itself. */
+      late: mine && !!post.pending?.tries,
       stop: mine ? (post.stop ?? null) : null,
       hidden: post.state === "hidden",
       /** Not up yet, because it can still be undone. */
@@ -166,7 +169,7 @@ export const thread = query({
       /** This browser's answers that aren't public: still being checked, or stopped. */
       waiting: own
         .filter((a) => a.state === "checking" || a.state === "stopped")
-        .map((a) => ({ id: a._id, text: a.text, stop: a.state === "stopped" ? (a.stop ?? "unchecked") : null })),
+        .map((a) => ({ id: a._id, text: a.text, stop: a.state === "stopped" ? (a.stop ?? "unchecked") : null, late: !!a.tries })),
     };
   },
 });
@@ -322,11 +325,34 @@ export const checkChange = internalAction({
       const mature = verdict === "adult" || isMature(`${title} ${text}`);
       await ctx.runMutation(internal.posts.settleChange, { id, passed: { title, text, topic, mature, ...(vector ? { embedding: vector } : {}) } });
     } catch (e) {
-      await ctx.runMutation(internal.posts.settleChange, { id, stop: unchecked(e) });
-      await trouble(ctx, "edit", e);
-      if (!(e instanceof AiError)) throw e;
+      if (!(e instanceof AiError)) {
+        await ctx.runMutation(internal.posts.settleChange, { id, stop: "unchecked" });
+        await trouble(ctx, "edit", e);
+        throw e;
+      }
+      if (await ctx.runMutation(internal.posts.putOffChange, { id })) await trouble(ctx, "edit", e);
     }
     return null;
+  },
+});
+
+/** No AI could check the new words, so the old ones stay up and it's tried again by itself. True the first time. */
+export const putOffChange = internalMutation({
+  args: { id: v.id("posts") },
+  returns: v.boolean(),
+  handler: async (ctx, { id }) => {
+    const pending = (await ctx.db.get("posts", id))?.pending;
+    if (!pending) return false;
+    const { at = Date.now() } = pending;
+    const tries = (pending.tries ?? 0) + 1;
+    const wait = nextTry(tries - 1, at);
+    if (wait === null) await ctx.runMutation(internal.posts.settleChange, { id, stop: "unchecked" });
+    else {
+      await ctx.db.patch("posts", id, { pending: { ...pending, at, tries } });
+      await ctx.scheduler.runAfter(wait, internal.posts.checkChange, { id });
+      await watch(ctx, { post: id, at, tries }, wait);
+    }
+    return tries === 1;
   },
 });
 
@@ -401,6 +427,25 @@ export const load = internalQuery({
     ]);
     const posts = new Map([...near, ...byWords].filter((p) => p !== null).map((p) => [p._id, p]));
     return [...posts.values()].filter((p) => p.state === "live" && (mature || !p.mature) && (!notBy || p.owner !== notBy)).map((p) => ({ vector: p.vector ?? null, card: card(p) }));
+  },
+});
+
+/** How many live posts are read to find the closest ones by words. */
+const READ = 200;
+/** The live posts most like `text`, closest first, found without any AI (shared/alike.ts). It's the backup for search by meaning. */
+export const closest = internalQuery({
+  args: { text: v.string(), mature: v.boolean(), notBy: v.optional(v.string()) },
+  handler: async (ctx, { text, mature, notBy }) => {
+    const [top, byWords] = await Promise.all([
+      ctx.db.query("posts").withIndex("by_state_and_hot", (q) => q.eq("state", "live")).order("desc").take(READ),
+      wordMatches(ctx, tellingWords(text), 50, mature),
+    ]);
+    const posts = [...new Map([...top, ...byWords].map((p) => [p._id, p])).values()].filter((p) => (mature || !p.mature) && (!notBy || p.owner !== notBy));
+    const scores = alikeness(text, posts.map((p) => ({ title: p.title ?? "", text: p.text, want: p.kind?.want })));
+    return posts
+      .map((p, i) => ({ score: scores[i]!, card: card(p) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 24);
   },
 });
 

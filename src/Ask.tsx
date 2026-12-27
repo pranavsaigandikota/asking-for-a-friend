@@ -10,7 +10,6 @@ import { Cards, tilt } from "./Card";
 import { Dress } from "./Dress";
 import { Home } from "./Home";
 import { mySecret } from "./ids";
-import { useMature } from "./mature";
 import { Invite } from "./Invite";
 import { Liquid } from "./Liquid";
 import type { Take } from "./listen";
@@ -18,9 +17,10 @@ import { hush, useReading } from "./ReadToMe";
 import { Live } from "./Live";
 import { PlayIcon } from "./Mic";
 import { report } from "./report";
-import { Safe, useExtra } from "./Safe";
+import { Safe } from "./Safe";
 import { SAY, saveTyped, typedBefore } from "./say";
 import { needsHelp, Support } from "./Support";
+import { useSearch } from "./useSearch";
 import { offerUndo } from "./Toast";
 
 const useDraft = (slug: string) => useQuery(api.drafts.get, { slug, secret: mySecret() });
@@ -83,6 +83,7 @@ export function Ask({ slug }: { slug: string }) {
         <Patience />
       </main>
     );
+  if (draft.held) return <Held slug={slug} name={draft.held} />;
   if (posting || draft.last || !draft.three.length) return <Post slug={slug} draft={draft} />;
   const onPost = () => setPosting(true);
   if (draft.reveal) return <Reveal slug={slug} draft={draft} reveal={draft.reveal} voice={voice} onPost={onPost} />;
@@ -106,10 +107,12 @@ export function Ask({ slug }: { slug: string }) {
 /** The AI couldn't do its part, so nobody can answer theirs right now. What people said about something close doesn't need any AI. */
 function Meanwhile() {
   const [text] = useState(typedBefore);
-  const mature = useMature();
-  const posts = useExtra(api.search.instant, text.trim().length >= 3 ? { text, mature } : "skip");
+  const posts = useSearch(text)?.posts;
   return (
     <section>
+      <p>
+        If you need to talk to someone now, <a href="https://findahelpline.com" target="_blank" rel="noreferrer noopener">findahelpline.com</a> lists free lines.
+      </p>
       {!!posts?.length && (
         <>
           <h2>What people said about something close</h2>
@@ -120,6 +123,26 @@ function Meanwhile() {
         <a href="#/example">See how it works in an example</a>
       </p>
     </section>
+  );
+}
+
+/** No AI can check it right now. It's kept and tried again without them. */
+function Held({ slug, name }: { slug: string; name: string }) {
+  const takeBack = useMutation(api.drafts.takeBack);
+  return (
+    <main className="page narrow">
+      <h1>It's saved, and it goes up by itself.</h1>
+      <p>Every post gets a safety check first, and the free AI that does it is out right now. We keep trying, and nobody else sees yours until it passes. You can close this page.</p>
+      <p className="quiet">Search @{name} later to find it. If it can't be checked within a day, it's deleted.</p>
+      <div className="row">
+        <a className="main" href="#/">
+          Read what others asked
+        </a>
+        <button className="small" onClick={() => void again(() => takeBack({ slug, secret: mySecret() })).catch((error) => report("take_back_failed", error))}>
+          Take it back
+        </button>
+      </div>
+    </main>
   );
 }
 
@@ -411,7 +434,7 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
     <main className="page narrow">
       <h1>{missed !== undefined ? "One of the others was you." : reveal.real ? "Now try it on yours." : reveal.backup ? "That one was picked for you." : !all ? "That one was yours." : draft.three.length === 3 ? "All three were yours." : "Both were yours."}</h1>
       <p>
-        {reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
+        {reveal.plain ? "You answered a real question. Your answer goes up under it once the safety check is back. Usually AI hides your own problem among the three, but it's out right now, so these were the closest real ones. " : reveal.real ? `${sent}AI says the same advice helps with yours. ` : reveal.backup ? "AI couldn't hide yours this time. So it picked a letter we made up for this app, and checked that the same advice fits. No real person sent it. " : all ? "AI hid yours in other lives. " : "AI hid it in someone else's life. "}
         See if your own advice fits.{reveal.real && reveal.letter ? " AI couldn't hide yours this time, so one of the others was a letter we made up for this app." : ""}{!reveal.real && !all && others ? " One of the others was yours too." : ""}
       </p>
       <Mirror problem={draft.text} disguise={draft.three[missed ?? reveal.index]!} advice={reveal.advice} yours={reveal.yours} note="AI put your answer into your own problem." swaps={reveal.swaps} same={reveal.fits} picked={reveal.backup || (reveal.real && missed === undefined)} elsewhere={reveal.real} voice={voice} />
@@ -439,7 +462,7 @@ function Reveal({ slug, draft, reveal, voice, onPost }: { slug: string; draft: D
         </section>
       )}
       <Live />
-      <Said post={reveal.post} title={draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
+      <Said post={reveal.post} title={reveal.plain ? "What everyone else said" : draft.helped ? "What everyone else said to the other one" : "What people said about something close"} />
     </main>
   );
 }
@@ -516,15 +539,15 @@ function Post({ slug, draft }: { slug: string; draft: Draft }) {
             : isAi
               ? "Harder to recognize as you. Check that it still says what you meant."
               : wantsAi
-                ? "The AI couldn't reword it without changing what you meant, so these are still your words."
-                : `${draft.shortened ? "We cut names down to one letter. " : ""}People who know you might recognize how you write.`}
+                ? "The AI couldn't reword it this time, so these are still your words."
+                : `${draft.unchecked ? "AI checks it before anyone else sees it. " : ""}${draft.shortened ? "We cut names down to one letter. " : ""}People who know you might recognize how you write.`}
         </p>
         <Dress title={title} setTitle={setTitle} text={text} setText={isAi ? setEdited : setOwn} look={look} setLook={setLook} topic={topic ?? draft.topic} setTopic={setTopic} busy={rewording} />
         <label className="name">
           <span>Name</span>
           <input value={name} maxLength={24} autoCapitalize="none" autoComplete="off" spellCheck={false} onChange={(e) => setName(e.target.value)} />
         </label>
-        <p className="quiet">AI wrote the title, and you can change it. Search @{name || "name"} any time to find this again. Anyone who knows the name can too, so don't use your real one.</p>
+        <p className="quiet">{draft.unchecked ? "The title is the start of what you wrote. AI writes a better one if you leave it." : "AI wrote the title, and you can change it."} Search @{name || "name"} any time to find this again. Anyone who knows the name can too, so don't use your real one.</p>
         <p className="problem" role="alert">
           {stop && SAY[stop]}
         </p>

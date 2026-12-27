@@ -57,7 +57,7 @@ export default defineSchema({
     vector: v.optional(v.id("vectors")),
     edited: v.optional(v.boolean()),
     /** New words waiting for the check. The old ones stay up until then. */
-    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, topic: v.optional(topic), at: v.optional(v.number()) })),
+    pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), look, topic: v.optional(topic), at: v.optional(v.number()), /** How often it was put off because no AI could check it. */ tries: v.optional(v.number()) })),
     /** Why the last change didn't go through. */
     stop: v.optional(stop),
     /** Our own labels for the kind of problem: what the writer has to decide, what would fix it, and who did what. They find posts that need the same advice without asking the AI about every one. */
@@ -83,6 +83,8 @@ export default defineSchema({
     source: v.optional(source),
     state: v.union(v.literal("checking"), v.literal("live"), v.literal("hidden"), v.literal("stopped")),
     stop: v.optional(stop),
+    /** How often its check was put off because no AI could do it. It's tried again by itself. */
+    tries: v.optional(v.number()),
     mature: v.boolean(),
     helpful: v.number(),
     notHelpful: v.number(),
@@ -147,6 +149,10 @@ export default defineSchema({
         closest: v.optional(v.id("posts")),
         /** Our own labels for the kind of problem. They pick the "Worth reading" links. */
         kind: v.optional(v.object({ choice: v.string(), want: v.string(), side: v.optional(v.string()) })),
+        /** No AI could look for the same advice, so all three are the closest real ones, found by words. */
+        plain: v.optional(v.boolean()),
+        /** No AI has read their words yet. They can't go up before one has. */
+        unchecked: v.optional(v.boolean()),
       }),
     ),
     /** Set when the writer has mature posts turned off, so none are offered. */
@@ -162,6 +168,8 @@ export default defineSchema({
     /** The words and look waiting for one more check, when the writer edited them. */
     pending: v.optional(v.object({ title: v.optional(v.string()), text: v.string(), name: v.string(), look, topic: v.optional(topic), newName: v.boolean() })),
     edits: v.optional(v.number()),
+    /** How often posting it was put off because no AI could check it. It's tried again by itself. */
+    tries: v.optional(v.number()),
     /** The AI's wording, only when they asked for it. "failed" means it couldn't keep the meaning. */
     reword: v.optional(v.object({ step: v.union(v.literal("working"), v.literal("done"), v.literal("failed")), tries: v.number(), text: v.optional(v.string()) })),
     posted: v.optional(v.id("posts")),

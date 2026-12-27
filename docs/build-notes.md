@@ -36,6 +36,8 @@ Vent mode turns a ramble into a post. What was really said gets the safety check
 
 Search goes by meaning with a small nudge for shared words. On a local model that put the right question first in 30 of the 32 longer practice searches. Counting both the same only got 21 (`shared/closeness.ts`, `convex/search.ts`, `starters/fresh.json`). The numbers for the model that runs online are in [results.md](results.md).
 
+When there's no AI, my own matching takes over (`shared/alike.ts`). Convex's word search only looks at the first 16 words, so on a long question it mostly matched on filler.
+
 The 112 starter questions have 308 real answers from Stack Exchange, each with its credit and license, which is CC BY-SA (`tools/starters.ts`, `starters/starters.json`).
 
 ### A review of my own code

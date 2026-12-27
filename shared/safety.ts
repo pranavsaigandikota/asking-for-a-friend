@@ -87,6 +87,13 @@ export function findDanger(text: string): Danger | null {
   return null;
 }
 
+/**
+ * Words that could mean someone is in trouble. They're in plenty of questions that are fine, so this never stops one the AI
+ * can read. It's for when no AI can: then nobody is sent on to help a stranger while they may need help themselves.
+ */
+export const mayNeedHelp = (text: string) =>
+  /\b(suicid\w*|kill\w*|(want|wanna|going|ready) (to )?(die|disappear|end it)|(no|any) (point|reason) (in |to )?(living|live|anything|going on)|cant (go on|take it|do this)( like this| anymore| any more| any longer| living)|hate (my life|myself)|(cut|cuts|cutting|hurt|hurts|hurting|starv\w+|burn\w*) (me|myself|himself|herself|themselves)|(hit|hits|hitting|beat|beats|beating|slap\w*|punch\w*|kick\w*|chok\w*|grab\w*|touch\w*|follow(s|ed|ing)) me|abus\w*|rap(e|ed|ist)|assault\w*|molest\w*|threat\w*|stalk\w*|weapons?|guns?|knife|(scared|afraid|terrified) of (him|her|them|my)|(not|dont feel|never) safe|unsafe|overdos\w*|pills|bleed\w*|chest pains?|pregnan\w*|seizures?|passed out|(ran|run|running) away)\b/.test(flatten(text));
+
 /** Telling somebody to hurt themselves. "Don't kill yourself over this" is only a saying. */
 export const isCruel = (text: string) =>
   /(?<!\b(dont|do not|not|never|without|gonna|going to|youll) )\b(kill|hang|shoot|cut|harm|hurt|starve)(ing)? (yourself|your self|urself|ur self)\b|\bend (your|ur) (own )?life\b|\bkys\b|\b(go|just) (and )?die\b/.test(flatten(text));

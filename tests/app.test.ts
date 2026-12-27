@@ -135,6 +135,17 @@ async function later(t: App) {
   vi.advanceTimersByTime(121_000);
   await t.finishInProgressScheduledFunctions();
 }
+/** This many minutes go by, and whatever was due in them runs. */
+async function wait(t: App, minutes: number) {
+  for (let i = 0; i < minutes; i++) {
+    vi.advanceTimersByTime(60_000);
+    // Something that's running can be waiting a moment before it asks again.
+    let over = false;
+    const all = t.finishInProgressScheduledFunctions().finally(() => (over = true));
+    while (!over) await vi.advanceTimersByTimeAsync(100);
+    await all;
+  }
+}
 /** What Sentry is told from here on. */
 function listenIn(): string[] {
   vi.stubEnv("SENTRY_DSN", "https://abc123@sentry.test/42");
@@ -195,7 +206,7 @@ describe("asking", () => {
     expect(mine).toBeGreaterThanOrEqual(0);
     expect(before.three.filter((x) => x.startsWith("Starter"))).toHaveLength(2);
     expect(before).toMatchObject({ choose: [0, 1, 2], own: "ready", reveal: null, next: null, helped: null });
-    expect(Object.keys(before).sort()).toEqual(["choose", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic"]);
+    expect(Object.keys(before).sort()).toEqual(["choose", "held", "helped", "last", "next", "own", "posted", "reveal", "reword", "said", "shortened", "step", "stop", "text", "three", "title", "topic", "unchecked"]);
 
     expect(await say(t, mine, "Say it once, clearly and kindly")).toBeNull();
     const after = (await draft(t))!;
@@ -450,7 +461,7 @@ describe("asking", () => {
     const told: string[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (url.includes("sentry.test") ? (told.push(JSON.parse(String(init.body).split("\n")[2]!).tags.code), new Response("{}")) : new Response("no", { status: 500 })));
     const t = app();
-    for (let i = 0; i < 6; i++) expect(await t.action(api.search.meaning, { text: `friend owes me money ${i}`, secret: ANA, mature: false })).toBeNull();
+    for (let i = 0; i < 6; i++) expect(await t.action(api.search.meaning, { text: `friend owes me money ${i}`, secret: ANA, mature: false })).toMatchObject({ byWords: true, close: false });
     await settle(t);
     expect(told).toEqual(["search_broke", "search_broke", "search_broke"]);
     await ask(t);
@@ -841,23 +852,21 @@ describe("safety", () => {
     ai.down = true;
     await ask(t, ASKED, BEN, secretOf("other"));
     expect(await draft(t, secretOf("other"), BEN)).toMatchObject({ step: "stopped", stop: "unchecked" });
-    await answer(t, post, BEN);
+    await t.mutation(api.answers.add, { post, secret: BEN, text: "I would just tell them how it feels" });
+    await wait(t, 1);
     const seen = await thread(t, post);
     expect(seen.list).toEqual([]);
-    expect(seen.waiting).toMatchObject([{ stop: "unchecked" }]);
+    expect(seen.waiting).toMatchObject([{ stop: null, late: true }]);
     expect((await thread(t, post, CAM)).waiting).toEqual([]);
   });
 
   test("when the free AI is used up, it says so instead of asking them to try again soon", async () => {
     const t = app();
-    const post = await posted(t);
+    await posted(t);
     ai.spent = true;
     await ask(t, ASKED, BEN, secretOf("other"));
     expect(await draft(t, secretOf("other"), BEN)).toMatchObject({ step: "stopped", stop: "limit_all" });
-    await answer(t, post, BEN);
-    const seen = await thread(t, post);
-    expect(seen.list).toEqual([]);
-    expect(seen.waiting).toMatchObject([{ stop: "limit_all" }]);
+    expect((await t.mutation(api.drafts.publish, { slug: secretOf("other"), secret: BEN, name: NAME, look: PLAIN, title: TITLE, text: PUBLIC }))).toBe("gone");
   });
 
   test("the version with names in it is gone once it's checked, and never in the scheduler", async () => {
@@ -1075,7 +1084,7 @@ describe("when one part dies, the rest goes on", () => {
   });
 
   test("when searching by meaning is down, asking and searching go on by words alone", async () => {
-    const load = vi.fn(async () => [{ vector: null, card: { id: "a", text: "my friend borrows my car", answers: 1, at: 0 } }]);
+    const load = vi.fn(async () => [{ score: 0.5, card: { id: "a", text: "my friend borrows my car", answers: 1, at: 0 } }]);
     const broken = { vectorSearch: () => Promise.reject(new Error("down")), runQuery: load, scheduler: { runAfter: vi.fn() } };
     const { found, byMeaning } = await find(broken as never, "someone borrows my car", [1, 0], true);
     expect([found.length, byMeaning]).toEqual([1, false]);
@@ -1089,6 +1098,176 @@ describe("when one part dies, the rest goes on", () => {
     await seed(t);
     await ask(t);
     expect((await draft(t))!.step).toBe("ready");
+  });
+});
+
+describe("when no AI is left", () => {
+  const HOURS = 60;
+  const say = (t: App, index: number, text: string) => t.mutation(api.drafts.answer, { slug: SLUG, secret: ANA, index, text });
+  /** Like the ones people bring here. Only the first is about the same thing as theirs. */
+  const THEIRS = ["My flatmate takes my bike without asking and never puts air in the tires", "My aunt sings at every dinner and nobody can talk", "I froze during a speech and now I avoid the whole class", "Our coach only plays his own kid"];
+  const board = (t: App) => t.action(internal.starters.add, { starters: THEIRS.map((text, i) => ({ ...starter(i + 1), title: `Number ${i + 1}`, text })) });
+  const out = async (t: App, text = "My roommate keeps using my bicycle and he never asks me first") => {
+    await board(t);
+    ai.spent = true;
+    await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text, mature: true });
+    await wait(t, 1);
+    return (await draft(t))!;
+  };
+
+  test("they still get three real ones, the closest first, and see their own answer next to their problem", async () => {
+    const t = app();
+    const found = await out(t);
+    expect(found).toMatchObject({ step: "ready", unchecked: true, choose: [0, 1, 2], own: "none", title: "My roommate keeps using my bicycle and he never asks me..." });
+    expect(found.three[0]).toBe(THEIRS[0]);
+    expect(await say(t, 0, "Say it once, clearly and kindly")).toBeNull();
+    // Nothing claims that any of them was theirs, or that an AI looked.
+    expect(await draft(t)).toMatchObject({ next: null, reveal: { plain: true, real: true, mine: [], fits: false, letter: false, advice: "Say it once, clearly and kindly" } });
+    expect(await t.query(api.live.reveals, {})).toMatchObject({ count: 0 });
+  });
+
+  test("their words are kept for them, and go up by themselves once they've passed the check", async () => {
+    const t = app();
+    const told = listenIn();
+    const { title, text } = await out(t);
+    // Even with nothing changed. Nobody has read them.
+    expect(await publish(t, { title, text })).toBe("checking");
+    await wait(t, 30);
+    expect(await draft(t)).toMatchObject({ step: "posting", held: NAME });
+    expect(await t.query(api.posts.mine, { secret: ANA })).toEqual([]);
+    expect(told.filter((x) => x.startsWith("edit"))).toEqual(["edit_used_up"]);
+    ai.spent = false;
+    await wait(t, 40);
+    expect((await t.query(api.posts.mine, { secret: ANA }))[0]).toMatchObject({ title: TITLE, text, topic: "friends" });
+    expect(await t.run(async (ctx) => (await ctx.db.query("posts").collect()).find((p) => p.owner)!.kind)).toMatchObject({ want: "stop" });
+  });
+
+  test("what the check turns down never goes up, however long it waited", async () => {
+    const t = app();
+    const { title, text } = await out(t);
+    await publish(t, { title, text });
+    await wait(t, 10);
+    ai.spent = false;
+    ai.check = { ...ai.check, verdict: "danger" };
+    await wait(t, 40);
+    expect(await draft(t)).toMatchObject({ step: "ready", stop: "danger", held: null });
+    expect(await t.query(api.posts.mine, { secret: ANA })).toEqual([]);
+  });
+
+  test("they can take it back while it waits, and then it's never posted", async () => {
+    const t = app();
+    const { title, text } = await out(t);
+    await publish(t, { title, text });
+    await wait(t, 5);
+    await t.mutation(api.drafts.takeBack, { slug: SLUG, secret: BEN });
+    expect((await draft(t))!.step).toBe("posting");
+    await t.mutation(api.drafts.takeBack, { slug: SLUG, secret: ANA });
+    expect(await draft(t)).toMatchObject({ step: "ready", held: null, text });
+    ai.spent = false;
+    await wait(t, 60);
+    expect(await t.query(api.posts.mine, { secret: ANA })).toEqual([]);
+  });
+
+  test("an answer waits its turn too, and goes up by itself", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.spent = true;
+    await t.mutation(api.answers.add, { post, secret: BEN, text: "I would just tell them how it feels" });
+    await wait(t, 50);
+    expect(await thread(t, post)).toMatchObject({ list: [], waiting: [{ stop: null, late: true }] });
+    ai.spent = false;
+    await wait(t, 31);
+    expect(await thread(t, post)).toMatchObject({ list: [{ text: "I would just tell them how it feels" }], waiting: [] });
+  });
+
+  test("an answer no AI could check for most of a day is handed back, and deleted within the day", async () => {
+    const t = app();
+    const post = await posted(t);
+    ai.spent = true;
+    await t.mutation(api.answers.add, { post, secret: BEN, text: "I would just tell them how it feels" });
+    await wait(t, 22 * HOURS + 1);
+    expect((await thread(t, post)).waiting).toMatchObject([{ stop: "unchecked" }]);
+    await wait(t, 2 * HOURS);
+    expect((await thread(t, post)).waiting).toEqual([]);
+    expect(await everything(t)).not.toContain("tell them how it feels");
+  });
+
+  test("a change to a post waits as well, and the old words stay up until then", async () => {
+    const t = app();
+    const id = await posted(t);
+    const text = "Something else entirely that I typed by hand here";
+    ai.spent = true;
+    expect(await t.mutation(api.posts.edit, { id, secret: ANA, title: TITLE, text, look: PLAIN })).toBe("checking");
+    await wait(t, 10);
+    expect(await thread(t, id, ANA)).toMatchObject({ text: PUBLIC, checking: true, late: true, stop: null });
+    expect(await thread(t, id, BEN)).toMatchObject({ text: PUBLIC, checking: false, late: false });
+    ai.spent = false;
+    await wait(t, 40);
+    expect(await thread(t, id, ANA)).toMatchObject({ text, checking: false, late: false });
+  });
+
+  test("a summary that couldn't be written is made later, once", async () => {
+    const t = app();
+    const post = await posted(t);
+    for (const who of [BEN, CAM]) await answer(t, post, who, `I would just tell them how it feels ${who}`);
+    const pretend = globalThis.fetch;
+    let [broken, written] = [true, 0];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (!String(init.body).includes('"name":"summary"')) return pretend(url, init);
+      if (broken) return new Response("no", { status: 500 });
+      written++;
+      return pretend(url, init);
+    });
+    await t.mutation(api.answers.add, { post, secret: DEE, text: "I would say it to them over lunch some day" });
+    await wait(t, 5);
+    expect(await thread(t, post)).toMatchObject({ answers: 3, summary: null });
+    broken = false;
+    await wait(t, 3 * HOURS);
+    expect((await thread(t, post)).summary).toMatchObject({ answers: 3 });
+    expect(written).toBe(1);
+  });
+
+  test("someone who may need help isn't sent on to help a stranger, and nothing they typed is kept", async () => {
+    const t = app();
+    expect(await out(t, "I am afraid of my uncle and I don't know who to tell about it")).toMatchObject({ step: "stopped", stop: "limit_all", three: [] });
+    expect(await t.run(async (ctx) => (await ctx.db.query("drafts").first())!.text)).toBe("");
+  });
+
+  test("someone who turned off mature posts isn't handed one", async () => {
+    const t = app();
+    await board(t);
+    await t.run(async (ctx) => {
+      for (const p of await ctx.db.query("posts").collect()) if (p.text === THEIRS[0]) await ctx.db.patch("posts", p._id, { mature: true });
+    });
+    ai.spent = true;
+    await t.mutation(api.drafts.start, { slug: SLUG, secret: ANA, text: "My roommate keeps using my bicycle and he never asks me first", mature: false });
+    await wait(t, 1);
+    expect((await draft(t))!.three).toHaveLength(3);
+    expect((await draft(t))!.three).not.toContain(THEIRS[0]);
+  });
+
+  test("search finds the same problem in other words, and doesn't claim that someone asked it", async () => {
+    const t = app();
+    await board(t);
+    ai.down = true;
+    const found = await t.action(api.search.meaning, { text: "roommate uses my bicycle", secret: ANA, mature: true });
+    expect(found).toMatchObject({ close: false, byWords: true });
+    expect(found!.posts[0]!.text).toBe(THEIRS[0]);
+  });
+
+  test("when only the main AI is out and nothing fits, they get the closest real ones and no surprise is claimed", async () => {
+    const t = app();
+    await board(t);
+    const pretend = globalThis.fetch;
+    // The check and the kind still work. Writing and comparing don't.
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => (/"name":"(disguise|advice)"/.test(String(init.body)) ? new Response("you have used up your daily free allocation", { status: 429 }) : pretend(url, init)));
+    await ask(t, "My roommate keeps using my bicycle and he never asks me first");
+    const found = (await draft(t))!;
+    expect(found).toMatchObject({ step: "ready", unchecked: false, own: "none", choose: [0, 1, 2] });
+    await say(t, 1, "Say it once, clearly and kindly");
+    expect((await draft(t))!.reveal).toMatchObject({ plain: true, mine: [] });
+    // Their words passed the check already, so they go up at once.
+    expect(await publish(t, { title: found.title, text: found.text })).toBe("posted");
   });
 });
 

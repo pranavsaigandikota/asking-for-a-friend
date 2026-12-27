@@ -199,6 +199,28 @@ After the fixes I sent the same 10 again and 9 went right. No disguise said pine
 
 Hidden comments and code are cut out before the AI writes anything, a disguise that repeats a word that stands out isn't used when there's a better one, and random keys are turned away at once. Each fix has a test. Real words that make no sense still go through, because a check strict enough to stop them would also stop some real questions.
 
+## Finding close posts with no AI
+
+When every AI is out, `shared/alike.ts` finds the closest posts. It scores shared words, words that mean the same thing and clues for the kind of problem. Rare words count more.
+
+I built it with the 40 practice searches. I kept 19 older ones and 30 new ones apart, and I wrote the 30 before I wrote any of its word lists (`starters/blind.json`). This is the first time it saw those 49.
+
+| 49 searches it had never seen | Right one came first | Right one in the top three |
+|---|---|---|
+| My matching | 34 | 38 |
+| Plain word search | 21 | 27 |
+
+After that I looked at what it missed and added some everyday phrases, like being broke. Then I ran all 89 through the app itself, with every AI off and all 112 starters loaded.
+
+| All 89 searches in the app | Right one came first | Right one in the top three |
+|---|---|---|
+| My matching | 64 | 75 |
+| Convex word search | 35 | 48 |
+
+It can still be fooled. "My dog keeps eating my shoes" finds the question about friends who keep their shoes on. So without AI the page only says "These come closest", and never that someone asked the same thing.
+
+I also walked through the whole app with every AI off. The three posts came after about 6 seconds, the answer and the post were saved, and I could take the post back.
+
 ## Does search by meaning beat plain word search
 
 Both ways searched the same 35 starter questions. The word search is the one built into Convex.

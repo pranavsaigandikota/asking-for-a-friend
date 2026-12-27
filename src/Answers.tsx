@@ -58,9 +58,9 @@ export function Answers({ thread, most }: { thread: Thread; most?: number }) {
         <li key={a.id} className={a.stop ? "stopped" : "checking"}>
           <p>{a.text}</p>
           <p className="quiet" role="status">
-            {a.stop ? SAY[a.stop] : "Checking your answer"}
+            {a.stop ? SAY[a.stop] : a.late ? "The safety check is out right now. Your answer is saved, and it goes up by itself after the check." : "Checking your answer"}
           </p>
-          {a.stop && (
+          {(a.stop || a.late) && (
             <div className="row">
               <button className="small" onClick={() => void remove({ id: a.id, secret })}>
                 Remove

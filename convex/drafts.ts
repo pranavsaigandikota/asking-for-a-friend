@@ -7,15 +7,16 @@ import { FIX, flipped, hides, lost, setsOfLives, type Kind, type Part } from "..
 import { EDITS_PER_QUESTION, HOLD_MS, KEEP_DRAFT_MS, QUESTION_MAX, QUESTION_MIN_WORDS, REWORDS_PER_QUESTION } from "../shared/limits";
 import { cleanName, hasPhone, isName, isSuggested } from "../shared/names";
 import { pickSimilar } from "../shared/rank";
-import { findDanger, hasContact, isCruel, isMature, type Danger } from "../shared/safety";
+import { findDanger, hasContact, isCruel, isMature, mayNeedHelp, type Danger } from "../shared/safety";
+import type { Topic } from "../shared/topics";
 import { adviceTask, checkTask, disguiseTask, GOOD_ADVICE, stands, type Mark, keptTask, kindsTask, nameTask, passes, rewordTask, sureOf, swapsTask, yoursTask, type Swap } from "../shared/tasks";
-import { tidy, words } from "../shared/words";
+import { firstWords, tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { env, internalAction, internalMutation, internalQuery, mutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { addAnswer, type Refused } from "./answers";
 import { take } from "./limits";
-import { watch } from "./late";
+import { nextTry, watch } from "./late";
 import { countReveal, countSaid } from "./live";
 import { numbersFor } from "./numbers";
 import { checkSecret, ownerOf, today } from "./people";
@@ -60,7 +61,7 @@ export const get = query({
     const draft = await bySlug(ctx, slug);
     if (!draft || draft.owner !== (await ownerOf(secret))) return null;
     const { step, ready } = draft;
-    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, helped: null, reveal: null, said: null };
+    if (!ready) return { step, stop: draft.stop ?? null, posted: draft.posted ?? null, three: [] as string[], choose: [] as number[], own: "none" as const, held: null, unchecked: false, title: "", text: "", topic: null, shortened: false, last: null, reword: null, next: null, helped: null, reveal: null, said: null };
     const three = await Promise.all(
       ready.three.map(async (t) => {
         if ("mine" in t) return t.mine;
@@ -79,6 +80,10 @@ export const get = query({
       choose: chooseFrom(ready),
       /** Their own is still being written, is there, or couldn't be hidden. The page never says which one it is. */
       own: ready.hiding ? ("working" as const) : disguisesIn(ready.three).length ? ("ready" as const) : ("none" as const),
+      /** The name it goes up under. No AI can check it right now, so it's saved and goes up by itself after the check. */
+      held: step === "posting" && draft.tries ? (draft.pending?.name ?? null) : null,
+      /** No AI has read it yet, so the title and the tag are only a guess. */
+      unchecked: !!ready.unchecked,
       title: ready.title ?? "",
       text: ready.text,
       /** The tag the AI picked. The writer can change it. */
@@ -91,7 +96,7 @@ export const get = query({
       /** The real question they answered. */
       helped,
       // Nothing says that any of the three is theirs until they've told themselves something.
-      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: theirsIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** A letter written ahead of time was next to it. */ letter: !!ready.mixed && ready.three.some((t) => "mine" in t && t.backup), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
+      reveal: told ? { index: told.index, advice: told.advice, yours: told.yours ?? null, mine: theirsIn(ready.three), swaps: swapsOf(ready.three[told.index]), fits: fitsOf(ready.three[told.index]), backup: !!(chosen && "mine" in chosen && chosen.backup), /** It was someone else's, and the same advice helps with theirs. */ real: !!(chosen && "post" in chosen), /** All three were the closest real ones, because no AI could do more. */ plain: !!ready.plain, /** A letter written ahead of time was next to it. */ letter: !!ready.mixed && ready.three.some((t) => "mine" in t && t.backup), /** It came from Stack Exchange, so whoever wrote it won't see the answer. */ starter: !!helped && !!(await ctx.db.get("posts", helped))?.source, reading: await linksFor(ctx, ready.kind), post: helped ?? ready.closest ?? null } : null,
       /** What they tapped on the two questions after the reveal. */
       said: draft.said ?? null,
     };
@@ -118,7 +123,8 @@ const chooseFrom = ({ three, mixed }: { three: Three; mixed?: boolean }) => {
 function turnOf({ ready, picked, second }: Doc<"drafts">) {
   const chosen = picked && ready?.three[picked.index];
   const helped = chosen && "post" in chosen ? chosen.post : null;
-  const told = (chosen && "post" in chosen && !chosen.fits ? second : picked) ?? null;
+  // With no AI there's nothing else coming, and the closest ones are close enough to try it on their own.
+  const told = (chosen && "post" in chosen && !chosen.fits && !ready?.plain ? second : picked) ?? null;
   return { helped, told, next: helped && !told ? (disguisesIn(ready!.three)[0] ?? null) : null };
 }
 
@@ -185,7 +191,8 @@ export const publish = mutation({
     const problem = unfit(typed, text);
     if (problem) return problem;
     // An empty title gets the AI's. Its old one doesn't fit new words, so then it writes another during the check.
-    const sameText = text === draft.ready.text;
+    // The same goes for words no AI has read yet. Those are always checked before they go up.
+    const sameText = text === draft.ready.text && !draft.ready.unchecked;
     const title = sameText ? typed || draft.ready.title : typed === draft.ready.title ? "" : typed;
     const said = { ...(title ? { title } : {}), text };
     const newName = !holder && !isSuggested(name);
@@ -196,10 +203,21 @@ export const publish = mutation({
     // They wrote these words or this name themselves, so the AI has to look before anyone else does.
     const edits = (draft.edits ?? 0) + 1;
     if (edits > EDITS_PER_QUESTION) return "limit_edits";
-    await ctx.db.patch("drafts", draft._id, { step: "posting", stop: undefined, edits, pending: { ...said, name, look: args.look, ...(args.topic ? { topic: args.topic } : {}), newName } });
+    await ctx.db.patch("drafts", draft._id, { step: "posting", stop: undefined, tries: undefined, edits, pending: { ...said, name, look: args.look, ...(args.topic ? { topic: args.topic } : {}), newName } });
     await ctx.scheduler.runAfter(0, internal.drafts.checkEdit, { id: draft._id });
     await watch(ctx, { draft: draft._id, edits });
     return "checking";
+  },
+});
+
+/** They don't want to wait for the check any more. It's theirs again, and nobody saw it. */
+export const takeBack = mutation({
+  args: { slug: v.string(), secret: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { slug, secret }) => {
+    const draft = await bySlug(ctx, slug);
+    if (draft?.step === "posting" && draft.owner === (await ownerOf(secret))) await ctx.db.patch("drafts", draft._id, { step: "ready", pending: undefined, tries: undefined });
+    return null;
   },
 });
 
@@ -223,8 +241,8 @@ async function post(ctx: MutationCtx, draft: Doc<"drafts">, { embedding, ...rest
   });
   // Nobody else sees it until release runs. The draft stays until then, holding just what was posted, so it can be undone.
   const { name, look, title, ...said } = rest;
-  const ready = { three: [], ...draft.ready, ...said, title, embedding };
-  await ctx.db.patch("drafts", draft._id, { step: "posted", posted: id, stop: undefined, pending: undefined, last: { name, look }, ready });
+  const ready = { three: [], ...draft.ready, ...said, title, embedding, unchecked: undefined };
+  await ctx.db.patch("drafts", draft._id, { step: "posted", posted: id, stop: undefined, pending: undefined, tries: undefined, last: { name, look }, ready });
   await ctx.scheduler.runAfter(HOLD_MS, internal.drafts.release, { id: draft._id, post: id });
 }
 
@@ -277,7 +295,7 @@ export const read = internalQuery({
   handler: async (ctx, { id }) => {
     const draft = await ctx.db.get("drafts", id);
     return draft
-      ? { owner: draft.owner, text: draft.text, step: draft.step, hideMature: draft.hideMature ?? false, seen: draft.seen ?? [], lives: (await ctx.db.query("recent").first())?.lives ?? [], ready: draft.ready?.text ?? null, reword: draft.reword?.step ?? null, pending: draft.pending ?? null, sameWords: draft.pending?.text === draft.ready?.text && (!draft.pending?.title || draft.pending.title === draft.ready?.title) }
+      ? { owner: draft.owner, text: draft.text, step: draft.step, hideMature: draft.hideMature ?? false, seen: draft.seen ?? [], lives: (await ctx.db.query("recent").first())?.lives ?? [], ready: draft.ready?.text ?? null, reword: draft.reword?.step ?? null, pending: draft.pending ?? null, unchecked: !!draft.ready?.unchecked, sameWords: !draft.ready?.unchecked && draft.pending?.text === draft.ready?.text && (!draft.pending?.title || draft.pending.title === draft.ready?.title) }
       : null;
   },
 });
@@ -363,7 +381,9 @@ export const work = internalAction({
       const fits = fitting.map((post) => ({ post, fits: true }));
       const mine = ahead ? [ahead] : ownOf(made).slice(0, 3 - Math.min(2, fits.length));
       const mixed = posts.length > 0 && mine.length > 0;
-      const three: Three = [...mine, ...fits].slice(0, 3);
+      // Nothing can be written today and nothing is known to fit, so they get the closest real ones.
+      const plain = posts.length > 0 && !mine.length && !fits.length && isOut(made.failed);
+      const three: Three = plain ? found.slice(0, 3).map((c) => ({ post: c.id })) : [...mine, ...fits].slice(0, 3);
       // One alone would be no secret at all, so then it goes between other people's.
       if (three.length < (mixed ? 2 : 3)) three.push(...posts.filter((post) => !fitting.includes(post)).slice(0, 3 - three.length).map((post) => ({ post })));
       if (three.length < 2 && !posts.length) three.length = 0;
@@ -377,14 +397,15 @@ export const work = internalAction({
         topic,
         mature: verdict === "adult" || isMature(draft.text),
         three,
-        ...(mixed ? { mixed, ...kind() } : posts.length ? { hiding: true } : kind()),
+        ...(mixed ? { mixed, ...kind() } : plain ? { plain, ...kind() } : posts.length ? { hiding: true } : kind()),
         ...(vector ? { embedding: vector } : {}),
         ...(closest ? { closest } : {}),
       });
       if (!posts.length) {
         // They can still go on, but without the surprise.
         if (!mine.length) await trouble(ctx, "disguise", missing(), mostAgainst(made));
-      } else if (!mixed)
+      } else if (plain) await trouble(ctx, "disguise", missing());
+      else if (!mixed)
         hide = async () => {
           await Promise.race([making, wait(asked + HIDE_MS - Date.now())]);
           let own: Own | undefined = ownOf(made)[0];
@@ -395,7 +416,7 @@ export const work = internalAction({
           await ctx.runMutation(internal.drafts.hidden, { id, ...(own ? { own } : {}), ...kind() });
         };
     } catch (e) {
-      await ctx.runMutation(internal.drafts.halt, { id, stop: unchecked(e) });
+      if (!(e instanceof AiError && (await goPlain(ctx, id, draft)))) await ctx.runMutation(internal.drafts.halt, { id, stop: unchecked(e) });
       await trouble(ctx, "question", e);
       if (!(e instanceof AiError)) throw e;
     }
@@ -407,6 +428,36 @@ export const work = internalAction({
     return await sorted;
   },
 });
+
+/**
+ * No AI at all, so nobody could read what they typed. They still get three real people's posts to answer, the closest ones
+ * by words and by the kind of problem (shared/alike.ts). Only they see their own words, and those can't go up before a check.
+ * False when it could be about someone who needs help, or there's nothing to show.
+ */
+async function goPlain(ctx: ActionCtx, id: Id<"drafts">, { text, hideMature, owner }: { text: string; hideMature: boolean; owner: string }): Promise<boolean> {
+  if (mayNeedHelp(text)) return false;
+  const { found } = await find(ctx, text, null, !hideMature, owner);
+  if (found.length < 2) return false;
+  const three = found.slice(0, 3);
+  await ctx.runMutation(internal.drafts.finish, {
+    id,
+    title: firstWords(text, 60),
+    text,
+    shortened: false,
+    topic: usualTopic(found.slice(0, 5)),
+    mature: isMature(text),
+    three: three.map((c) => ({ post: c.id })),
+    plain: true,
+    unchecked: true,
+  });
+  return true;
+}
+/** The tag most of the closest ones have. The AI picks the real one when it checks the post. */
+function usualTopic(found: Found[]): Topic {
+  const sums = new Map<Topic, number>();
+  for (const { topic, score } of found) sums.set(topic, (sums.get(topic) ?? 0) + score);
+  return [...sums].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "misc";
+}
 
 function shuffle(three: Three): void {
   for (let i = three.length - 1; i > 0; i--) {
@@ -739,6 +790,8 @@ export const finish = internalMutation({
     three: v.array(v.union(v.object({ post: v.id("posts"), fits: v.optional(v.boolean()) }), own)),
     hiding: v.optional(v.boolean()),
     mixed: v.optional(v.boolean()),
+    plain: v.optional(v.boolean()),
+    unchecked: v.optional(v.boolean()),
     closest: v.optional(v.id("posts")),
     kind: v.optional(labels),
   },
@@ -773,7 +826,12 @@ export const checkEdit = internalAction({
     try {
       const { title, text, name, newName } = draft.pending;
       // Only what's new is checked, so a new name on checked words is one tiny question for the AI.
-      const [first, nameOk] = await Promise.all([draft.sameWords ? null : ask(env, checkTask(text, title)), !newName || ask(env, nameTask(name))]);
+      const [first, nameOk, kinds] = await Promise.all([
+        draft.sameWords ? null : ask(env, checkTask(text, title)),
+        !newName || ask(env, nameTask(name)),
+        // Without a label it couldn't be found for someone who needs the same advice.
+        draft.unchecked ? ask(env, kindsTask([text])).catch(() => null) : null,
+      ]);
       const words = first && (await sureOf(first, (task) => ask(env, task)));
       if (words && !passes(words.verdict)) await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: words.verdict });
       else if (!nameOk) await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "name_refused" });
@@ -782,14 +840,36 @@ export const checkEdit = internalAction({
         const said = words && shortenNames(text, words.names, words.famous);
         const headline = words && said && (title ? shortenNames(title, words.names, words.famous) : titleFor(said, words));
         const vector = said && (await numbersFor(ctx, said));
-        await ctx.runMutation(internal.drafts.postEdit, { id, ...(words && said && headline ? { checked: { title: headline, text: said, topic: words.topic, mature: words.verdict === "adult" || isMature(`${headline} ${said}`) } } : {}), ...(vector ? { embedding: vector } : {}) });
+        await ctx.runMutation(internal.drafts.postEdit, { id, ...(words && said && headline ? { checked: { title: headline, text: said, topic: words.topic, mature: words.verdict === "adult" || isMature(`${headline} ${said}`) } } : {}), ...(vector ? { embedding: vector } : {}), ...(kinds?.[0] ? { kind: { choice: kinds[0].choice, want: kinds[0].want, side: kinds[0].side } } : {}) });
       }
     } catch (e) {
-      await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: unchecked(e) });
-      await trouble(ctx, "edit", e);
-      if (!(e instanceof AiError)) throw e;
+      if (!(e instanceof AiError)) {
+        await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "unchecked" });
+        await trouble(ctx, "edit", e);
+        throw e;
+      }
+      if (await ctx.runMutation(internal.drafts.putOffEdit, { id })) await trouble(ctx, "edit", e);
     }
     return null;
+  },
+});
+
+/** No AI could check it, so it waits and is tried again by itself. They can close the page or take it back. True the first time. */
+export const putOffEdit = internalMutation({
+  args: { id: v.id("drafts") },
+  returns: v.boolean(),
+  handler: async (ctx, { id }) => {
+    const draft = await ctx.db.get("drafts", id);
+    if (draft?.step !== "posting") return false;
+    const tries = (draft.tries ?? 0) + 1;
+    const wait = nextTry(tries - 1, draft._creationTime);
+    if (wait === null) await ctx.runMutation(internal.drafts.refuseEdit, { id, stop: "unchecked" });
+    else {
+      await ctx.db.patch("drafts", id, { tries });
+      await ctx.scheduler.runAfter(wait, internal.drafts.checkEdit, { id });
+      await watch(ctx, { draft: id, ...(draft.edits ? { edits: draft.edits } : {}), tries }, wait);
+    }
+    return tries === 1;
   },
 });
 
@@ -798,26 +878,26 @@ export const refuseEdit = internalMutation({
   returns: v.null(),
   handler: async (ctx, { id, stop }) => {
     const draft = await ctx.db.get("drafts", id);
-    if (draft?.step === "posting") await ctx.db.patch("drafts", id, { step: "ready", stop, pending: undefined });
+    if (draft?.step === "posting") await ctx.db.patch("drafts", id, { step: "ready", stop, pending: undefined, tries: undefined });
     return null;
   },
 });
 
 export const postEdit = internalMutation({
-  args: { id: v.id("drafts"), checked: v.optional(v.object({ title: v.string(), text: v.string(), topic, mature: v.boolean() })), embedding: v.optional(v.array(v.float64())) },
+  args: { id: v.id("drafts"), checked: v.optional(v.object({ title: v.string(), text: v.string(), topic, mature: v.boolean() })), embedding: v.optional(v.array(v.float64())), kind: v.optional(labels) },
   returns: v.null(),
-  handler: async (ctx, { id, checked, embedding }) => {
+  handler: async (ctx, { id, checked, embedding, kind }) => {
     const draft = await ctx.db.get("drafts", id);
     if (draft?.step !== "posting" || !draft.pending || !draft.ready) return null;
     const { newName: _, ...pending } = draft.pending;
     const holder = await holderOf(ctx, pending.name);
     // Someone else can take the name while the AI is looking.
-    if (holder && holder !== draft.owner) await ctx.db.patch("drafts", id, { step: "ready", stop: "name_taken", pending: undefined });
+    if (holder && holder !== draft.owner) await ctx.db.patch("drafts", id, { step: "ready", stop: "name_taken", pending: undefined, tries: undefined });
     else {
       const { topic, mature, embedding: first } = draft.ready;
       const found = checked ? { ...checked, embedding } : { topic, mature, embedding: first };
       // A tag they picked themselves stays, whatever the AI would pick for the new words.
-      await post(ctx, draft, { ...pending, ...found, topic: pending.topic ?? found.topic });
+      await post(ctx, kind ? { ...draft, ready: { ...draft.ready, kind } } : draft, { ...pending, ...found, topic: pending.topic ?? found.topic });
     }
     return null;
   },

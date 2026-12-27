@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { AiError, ask, unchecked } from "../shared/ai";
+import { AiError, ask } from "../shared/ai";
 import { shortenNames } from "../shared/disguise";
 import { ANSWER_MAX, ANSWER_MIN_WORDS, ANSWERS_FOR_SUMMARY, ANSWERS_IN_SUMMARY, KEEP_DRAFT_MS } from "../shared/limits";
 import { rankAnswers, summaryDue } from "../shared/rank";
@@ -9,7 +9,7 @@ import { tidy, words } from "../shared/words";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { env, internalAction, internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
-import { watch } from "./late";
+import { nextTry, watch } from "./late";
 import { take } from "./limits";
 import { ownerOf } from "./people";
 import { countAnswers, lostAnswer } from "./posts";
@@ -106,11 +106,34 @@ export const check = internalAction({
         ...(!passes(verdict) ? { stop: verdict } : answers ? {} : { stop: "off_topic" as const }),
       });
     } catch (e) {
-      await ctx.runMutation(internal.answers.settle, { id, stop: unchecked(e) });
-      await trouble(ctx, "answer", e);
-      if (!(e instanceof AiError)) throw e;
+      if (!(e instanceof AiError)) {
+        await ctx.runMutation(internal.answers.settle, { id, stop: "unchecked" });
+        await trouble(ctx, "answer", e);
+        throw e;
+      }
+      // Sentry hears about the first try and not about every one after it.
+      if (await ctx.runMutation(internal.answers.putOff, { id })) await trouble(ctx, "answer", e);
     }
     return null;
+  },
+});
+
+/** No AI could check it, so it waits and is tried again by itself. Nobody else sees it before it passes. True the first time. */
+export const putOff = internalMutation({
+  args: { id: v.id("answers") },
+  returns: v.boolean(),
+  handler: async (ctx, { id }) => {
+    const answer = await ctx.db.get("answers", id);
+    if (answer?.state !== "checking") return false;
+    const tries = (answer.tries ?? 0) + 1;
+    const wait = nextTry(tries - 1, answer._creationTime);
+    if (wait === null) await ctx.runMutation(internal.answers.settle, { id, stop: "unchecked" });
+    else {
+      await ctx.db.patch("answers", id, { tries });
+      await ctx.scheduler.runAfter(wait, internal.answers.check, { id });
+      await watch(ctx, { answer: id, again: true, tries }, wait);
+    }
+    return tries === 1;
   },
 });
 
@@ -122,7 +145,8 @@ export const settle = internalMutation({
     if (answer?.state !== "checking") return null;
     if (stop) {
       await ctx.db.patch("answers", id, { state: "stopped", stop });
-      await ctx.scheduler.runAfter(KEEP_DRAFT_MS, internal.answers.drop, { id });
+      // Within a day of when they wrote it, however long it waited for a check.
+      await ctx.scheduler.runAfter(Math.max(60 * 60_000, KEEP_DRAFT_MS - (Date.now() - answer._creationTime)), internal.answers.drop, { id });
       return null;
     }
     await ctx.db.patch("answers", id, { state: "live", mature, ...(text ? { text } : {}) });
@@ -148,7 +172,8 @@ export const toSummarise = internalQuery({
   args: { post: v.id("posts") },
   handler: async (ctx, { post }) => {
     const question = await ctx.db.get("posts", post);
-    if (question?.state !== "live") return null;
+    // Another try made it already.
+    if (question?.state !== "live" || question.summary?.answers === question.answers) return null;
     const live = await ctx.db
       .query("answers")
       .withIndex("by_post_and_state", (q) => q.eq("post", post).eq("state", "live"))
@@ -161,9 +186,9 @@ export const toSummarise = internalQuery({
 });
 
 export const summarise = internalAction({
-  args: { post: v.id("posts") },
+  args: { post: v.id("posts"), tries: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { post }) => {
+  handler: async (ctx, { post, tries = 0 }) => {
     const found = await ctx.runQuery(internal.answers.toSummarise, { post });
     if (!found) return null;
     try {
@@ -173,9 +198,10 @@ export const summarise = internalAction({
       const { verdict } = await ask(env, answerTask(found.question, text));
       if (passes(verdict)) await ctx.runMutation(internal.answers.saveSummary, { post, text, mature: verdict === "adult" || isMature(text), used: found.answers.map((a) => a.id) });
     } catch (e) {
-      // The old summary stays, and the next answer tries again.
-      await trouble(ctx, "summary", e);
+      // The old summary stays. The answers it's made from are on the page anyway, so an hour is soon enough.
+      if (!tries) await trouble(ctx, "summary", e);
       if (!(e instanceof AiError)) throw e;
+      if (tries < 24) await ctx.scheduler.runAfter(60 * 60_000, internal.answers.summarise, { post, tries: tries + 1 });
     }
     return null;
   },

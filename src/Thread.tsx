@@ -64,15 +64,16 @@ function Edit({ thread, onDone }: { thread: Open; onDone: (note: string | null) 
   const [problem, setProblem] = useState<string | null>(null);
   const [step, setStep] = useState<"typing" | "sending" | "checking">("typing");
   const [help, setHelp] = useState<Help | null>(null);
-  const settled = step === "checking" && !thread.checking;
+  const settled = step === "checking" && (!thread.checking || thread.late);
   useEffect(() => {
     if (!settled) return;
-    if (thread.stop) {
+    if (thread.late) onDone("The safety check is out right now. Your change is saved, and it goes up by itself after the check.");
+    else if (thread.stop) {
       if (needsHelp(thread.stop)) setHelp(thread.stop);
       setProblem(SAY[thread.stop]);
       setStep("typing");
     } else onDone("Saved.");
-  }, [settled, thread.stop, onDone]);
+  }, [settled, thread.late, thread.stop, onDone]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -250,7 +251,7 @@ export function Thread({ id }: { id: string }) {
                     setEditing(true);
                   }}
                 >
-                  {thread.checking ? "Checking your change" : "Edit"}
+                  {thread.late ? "Your change is waiting for its check" : thread.checking ? "Checking your change" : "Edit"}
                 </button>
               )}
               <button className="small" onClick={() => setAsking(true)}>

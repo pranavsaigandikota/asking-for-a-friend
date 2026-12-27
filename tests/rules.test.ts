@@ -2,14 +2,18 @@ import { again } from "../shared/again";
 import { adviceTask, stands, disguiseTask, swapsTask, ventTask, yoursTask } from "../shared/tasks";
 import { readingKey, readingQuery, trustedLinks } from "../shared/reading";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import blind from "../starters/blind.json";
+import fresh from "../starters/fresh.json";
+import practice from "../starters/practice.json";
 import starters from "../starters/starters.json";
+import { alikeness, stem, wantsOf } from "../shared/alike";
 import { closeness, closeOnes, overlap } from "../shared/closeness";
 import { BACKUPS, closestBackups } from "../shared/backups";
 import { addsOptions, dropsOptions, echoes, isMash, isTheirAdvice, isWorn, madeUp, giveaways, hasName, noNewNumbers, sameNumbers, samePeople, shortenNames, withoutCode, sharesPerson } from "../shared/disguise";
 import { fits, FIX, flipped, hides, isLike, lost, PARTS, setsOfLives, type Kind } from "../shared/kinds";
 import { cleanName, isName, suggestName } from "../shared/names";
 import { pickSimilar, rankAnswers, summaryDue, wilson, steady } from "../shared/rank";
-import { findDanger, hasContact, isCruel, isMature } from "../shared/safety";
+import { findDanger, hasContact, isCruel, isMature, mayNeedHelp } from "../shared/safety";
 import { envelope } from "../convex/report";
 import { scrub } from "../src/report";
 import { FLOWS, surprise } from "../shared/style";
@@ -136,6 +140,42 @@ test("what a person does isn't cut down like a name", () => {
 
 test("no sample post is about anything suggestive", () => {
   for (const s of starters) for (const said of [s.title, s.text, s.summary ?? "", ...s.answers.map((a) => a.text)]) expect(isMature(said), said).toBe(false);
+});
+
+describe("finding posts without any AI", () => {
+  type Starter = { title: string; text: string; kind: { want: string }; source: { url: string } };
+  const all = (starters as unknown as Starter[]).map((s) => ({ title: s.title, text: s.text, want: s.kind.want, id: Number(s.source.url.split("/").pop()) }));
+  const places = (asks: { ask: string; want: number[] }[]) =>
+    asks
+      .filter((q) => all.some((s) => q.want.includes(s.id)))
+      .map((q) => {
+        const scores = alikeness(q.ask, all);
+        return all.map((s, i) => ({ id: s.id, score: scores[i]! })).sort((a, b) => b.score - a.score).findIndex((s) => q.want.includes(s.id));
+      });
+
+  test("the right one is among the three closest for most of our test searches", () => {
+    const at = places([...practice, ...fresh, ...blind]);
+    expect(at).toHaveLength(89);
+    expect(at.filter((x) => x === 0).length).toBeGreaterThanOrEqual(64);
+    expect(at.filter((x) => x < 3).length).toBeGreaterThanOrEqual(76);
+  });
+  test("other words for the same thing count, and filler doesn't", () => {
+    const posts = [{ title: "", text: "My flatmate owes me cash" }, { title: "", text: "I would like it if my dog and I could be there" }];
+    const [same, filler] = alikeness("I would like my roommate to pay back the money", posts);
+    expect(same).toBeGreaterThan(filler!);
+    expect(alikeness("hello there", posts)).toEqual([0, 0]);
+    expect(alikeness("anything", [])).toEqual([]);
+  });
+  test("endings don't matter", () => expect(["borrowing", "borrowed", "borrows"].map(stem)).toEqual(["borrow", "borrow", "borrow"]));
+  test("only clear trouble words keep someone from going on without an AI", () => {
+    for (const text of ["He hits me when he's mad", "I don't feel safe at home", "I can't go on like this", "I'm scared of my stepdad"]) expect(mayNeedHelp(text)).toBe(true);
+    for (const text of ["My boss hit send too early", "I'm scared to ask my teacher", "Her cat scratched my couch", "I can't go on the trip"]) expect(mayNeedHelp(text)).toBe(false);
+  });
+  test("clues say what would fix it", () => {
+    expect(wantsOf("She borrowed my charger and I want her to give it back")[0]).toBe("get_back");
+    expect(wantsOf("I accidentally broke her vase and nobody knows")[0]).toBe("own_up");
+    expect(wantsOf("The sky is blue")).toEqual([]);
+  });
 });
 
 describe("closeness", () => {

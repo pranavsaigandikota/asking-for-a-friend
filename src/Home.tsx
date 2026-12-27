@@ -256,7 +256,7 @@ export function Home({ topic, stopped, onSeen }: { topic: Topic | null; stopped?
 
       {danger ? null : typing ? (
         <section aria-live="polite">
-          <h2>{found.looking ? "Looking for something like this" : found.close ? "People asked something like this" : found.posts.length ? "Nobody has asked this yet. These come closest." : "Nobody has asked this yet"}</h2>
+          <h2>{found.looking ? "Looking for something like this" : found.close ? "People asked something like this" : found.byWords && found.posts.length ? "These come closest" : found.posts.length ? "Nobody has asked this yet. These come closest." : "Nobody has asked this yet"}</h2>
           <Cards posts={found.posts} />
         </section>
       ) : (
