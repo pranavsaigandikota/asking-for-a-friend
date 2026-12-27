@@ -26,9 +26,9 @@ export function Summary({ thread }: { thread: Thread }) {
   if (!thread.summary) return null;
   return (
     <section className="summary" aria-label="Summary">
-      <h2>What people say</h2>
+      <h2>{thread.summary.answers > 1 ? "What people say" : "In short"}</h2>
       <p>{thread.summary.text}</p>
-      <p className="quiet">{thread.summary.answers > ANSWERS_IN_SUMMARY ? `The top ${ANSWERS_IN_SUMMARY}` : thread.summary.answers} answers, put together</p>
+      <p className="quiet">{thread.summary.answers === 1 ? "From 1 answer" : `${thread.summary.answers > ANSWERS_IN_SUMMARY ? `The top ${ANSWERS_IN_SUMMARY}` : thread.summary.answers} answers, put together`}</p>
     </section>
   );
 }

@@ -94,7 +94,7 @@ for (const site of Object.keys(SITES)) {
       look: { ...PLAIN },
       source: credit(q, site),
       ...(p.k ? { kind: p.k } : {}),
-      ...(p.s && kept.length >= 3 ? { summary: short(p.s) } : {}),
+      ...(p.s ? { summary: short(p.s) } : {}),
       answers: kept.map((a) => ({ ...a, text: short(a.text) })),
     });
   }

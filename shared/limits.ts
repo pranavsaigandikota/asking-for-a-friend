@@ -53,8 +53,8 @@ export const KEEP_DRAFT_MS = 23 * 60 * 60 * 1000;
 export const REPORTS_TO_HIDE = 3;
 /** Upvotes minus downvotes a mature post needs before it's on the main page. */
 export const POPULAR_SCORE = 5;
-/** A summary needs a few answers to be a summary. */
-export const ANSWERS_FOR_SUMMARY = 3;
+/** Even one answer gets a short version. */
+export const ANSWERS_FOR_SUMMARY = 1;
 /** A summary is made from at most this many of the best answers. */
 export const ANSWERS_IN_SUMMARY = 20;
 export const EMBEDDING_SIZE = 768;

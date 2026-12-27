@@ -363,7 +363,7 @@ export const countsPeople = (summary: string) =>
 export const summaryTask = (question: string, answers: string[]): Task<string> => ({
   name: "summary",
   rules: `Strangers answered someone's question. Put their answers together into one reply to the writer, as if one friend said it, in two or three plain sentences of at most 45 words.
-Talk to the writer as "you". Lead with what most of the answers come down to, then add what else could help. Where they disagree, say when each way makes sense. Use only what is in the answers and add no advice of your own.
+Talk to the writer as "you". Lead with what most of the answers come down to, then add what else could help. Where they disagree, say when each way makes sense. If there is only one answer, say it in one or two short sentences. Use only what is in the answers and add no advice of your own.
 Never mention the answers or who gave them. Not "one says", "two would", "all three", "most people", "they agree" or "others suggest". No dashes.
 Example: "Tell him once, calmly, that you need the money back. If he can't pay it all, agree on a small amount each week."`,
   data: { question, answers },

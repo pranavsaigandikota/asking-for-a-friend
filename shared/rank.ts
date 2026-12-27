@@ -56,6 +56,6 @@ export function pickSimilar(candidates: readonly Candidate[], count: number): st
     .map((c) => c.id);
 }
 
-/** Refresh a summary at 3 answers, then each time there are about a third more. */
+/** Written again for every new answer up to five, then each time there are about a quarter more. */
 export const summaryDue = (answers: number, summarisedAt: number, least: number) =>
-  answers >= least && answers >= Math.max(least, Math.ceil(summarisedAt * 1.34));
+  answers >= least && answers >= Math.max(least, Math.ceil(summarisedAt * 1.25));

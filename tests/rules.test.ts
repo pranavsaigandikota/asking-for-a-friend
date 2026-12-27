@@ -337,7 +337,7 @@ test.each([
 test("a summary reads like one answer and never counts who said what", () => {
   for (const s of ["All three say to stop.", "One would tell her.", "Two of them say no.", "They all agree it's fine.", "Most people think so."]) expect(countsPeople(s), s).toBe(true);
   for (const s of ["Tell him once. If one of them asks, say no.", "They would rather hear it from you."]) expect(countsPeople(s), s).toBe(false);
-  for (const s of starters) expect(countsPeople(s.summary ?? ""), s.summary).toBe(false);
+  for (const s of starters) expect(!s.summary || countsPeople(s.summary), s.title).toBe(false);
 });
 
 describe("disguise checks", () => {
@@ -400,7 +400,8 @@ describe("ranking", () => {
   });
   test("summaries refresh at 3 answers, then about every third more", () => {
     expect([2, 3].map((n) => summaryDue(n, 0, 3))).toEqual([false, true]);
-    expect([4, 5].map((n) => summaryDue(n, 3, 3))).toEqual([false, true]);
+    expect([1, 2, 3, 4].map((n) => summaryDue(n + 1, n, 1))).toEqual([true, true, true, true]);
+    expect([6, 7].map((n) => summaryDue(n, 5, 1))).toEqual([false, true]);
   });
 });
 

@@ -1255,7 +1255,8 @@ describe("when no AI is left", () => {
     });
     await t.mutation(api.answers.add, { post, secret: DEE, text: "I would say it to them over lunch some day" });
     await wait(t, 5);
-    expect(await thread(t, post)).toMatchObject({ answers: 3, summary: null });
+    // The one from before stays until then.
+    expect(await thread(t, post)).toMatchObject({ answers: 3, summary: { answers: 2 } });
     broken = false;
     await wait(t, 3 * HOURS);
     expect((await thread(t, post)).summary).toMatchObject({ answers: 3 });
@@ -1664,26 +1665,20 @@ describe("answers", () => {
     expect(await vote(BEN, true)).toEqual([0, 0]);
   });
 
-  test("a summary comes with the third answer, and goes when one it used is deleted", async () => {
+  test("a summary comes with the first answer, changes with the next ones, and is made again when one is deleted", async () => {
     const t = app();
     const post = await posted(t);
-    await answer(t, post, BEN);
-    await answer(t, post, CAM);
-    expect((await thread(t, post)).summary).toBeNull();
-    await answer(t, post, DEE);
-    expect((await thread(t, post)).summary).toEqual({ text: "Say it plainly, and soon.", answers: 3 });
+    for (const [i, who] of [BEN, CAM, DEE].entries()) {
+      await answer(t, post, who);
+      expect((await thread(t, post)).summary).toEqual({ text: "Say it plainly, and soon.", answers: i + 1 });
+    }
     const mine = (await thread(t, post, DEE)).list.find((a) => a.mine)!;
     await t.mutation(api.answers.remove, { id: mine.id, secret: CAM });
     expect((await thread(t, post)).answers).toBe(3);
     await t.mutation(api.answers.remove, { id: mine.id, secret: DEE });
     expect(await thread(t, post)).toMatchObject({ answers: 2, summary: null });
-  });
-
-  test("three answers from one person don't make a summary", async () => {
-    const t = app();
-    const post = await posted(t);
-    for (const more of ["", " today", " tomorrow"]) await answer(t, post, BEN, `I would tell them how it feels${more}`);
-    expect(await thread(t, post)).toMatchObject({ answers: 3, summary: null });
+    await settle(t);
+    expect((await thread(t, post)).summary).toMatchObject({ answers: 2 });
   });
 
   test("a summary is dropped when it's unsafe, or when an answer goes while it's being written", async () => {
@@ -2192,6 +2187,21 @@ test("what people posted here comes apart from the starters, so it can be shown 
   const feed = async (starters: boolean) => (await t.query(api.posts.feed, { mature: false, starters, paginationOpts: { numItems: 12, cursor: null } })).page;
   expect((await feed(false)).map((p) => p.source)).toEqual([null]);
   expect((await feed(true)).map((p) => p.text.startsWith("Starter"))).toEqual([true, true]);
+});
+
+test("a starter's placeholder summary goes in without AI, and never over one made from a newer answer", async () => {
+  const t = app();
+  await seed(t, 1);
+  const post = (await t.run((ctx) => ctx.db.query("posts").first()))!;
+  const place = (text: string) => t.mutation(internal.starters.summaries, { list: [{ url: starter(1).source.url, text, answers: 1 }] });
+  const before = asked.length;
+  expect(await place("Say no.")).toBe(1);
+  expect(await place("Say no.")).toBe(0);
+  expect((await thread(t, post._id)).summary).toEqual({ text: "Say no.", answers: 1 });
+  expect(asked).toHaveLength(before);
+  await answer(t, post._id, BEN);
+  expect((await thread(t, post._id)).summary).toEqual({ text: "Say it plainly, and soon.", answers: 2 });
+  expect(await place("Say no again.")).toBe(0);
 });
 
 test("a starter that's already there gets its new words, and its answers and summary too", async () => {

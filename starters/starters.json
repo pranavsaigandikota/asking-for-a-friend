@@ -139,6 +139,7 @@
    "want": "honest",
    "side": "nobody"
   },
+  "summary": "Don't make excuses. Tell her plainly what you were asked to do, because hiding it isn't fair to her. If you're not sure how to say it, ask HR first how they'd handle it.",
   "answers": [
    {
     "text": "Don't make excuses. Tell your coworker what is going on. Anything else is covering up for your manager and lying to your colleague and friend.",
@@ -244,6 +245,7 @@
    "want": "fair",
    "side": "them"
   },
+  "summary": "Keep doing what you're doing. Offer to help the others and keep your manager in the loop. If the weekly bonus is what makes it feel unfair, ask your manager to change it so everyone wins when the team does.",
   "answers": [
    {
     "text": "My recommendation is to continue what you're doing, keep offering to help colleagues, and keep your manager informed on how your making the process more efficient. If your co-workers continue to be mad, it's likely because they just don't want to learn your new methods or they're worried it will make part or all of their job obsolete. That's not your problem, that's theirs.",
@@ -409,6 +411,7 @@
    "want": "own_up",
    "side": "me"
   },
+  "summary": "Hand in your notice, be clear about your last day and stay professional. You don't have to mention the new job, just say it wasn't a good fit. If she explodes, don't engage.",
   "answers": [
    {
     "text": "Simply hand in your notice and remain professional. Your goal is to hand in your notice, be clear on your final day and nothing else. If she explodes or launches into a tirade, simply refuse to engage her.",
@@ -986,6 +989,7 @@
    "want": "safe",
    "side": "nobody"
   },
+  "summary": "You already warned him once, so stay out of it now. If you push again he may blame you when the talk comes. Leave it to the manager, and cheer him up after if he needs it.",
   "answers": [
    {
     "text": "Your manager is (I hope) trained on how to have these embarrassing conversations and how to suggest a change in behavior or accommodate a medical situation. Leave the managing to the manager and cheer up your coworker afterwards if he is left upset by the conversation.",
@@ -1503,6 +1507,7 @@
    "want": "other",
    "side": "nobody"
   },
+  "summary": "Say something like \"That sounds fun, let me know if you're looking for more people.\" It shows you're interested without putting anyone on the spot. Don't overthink it, because if they don't want you there they'll give a friendly excuse.",
   "answers": [
    {
     "text": "Don't ask to be invited, but let them know you're available. I always say, \"That sounds fun. Let me know if you're looking for more people.\" This makes it clear that you are interested, but doesn't put them on the spot or make the situation awkward.",
@@ -1726,6 +1731,7 @@
    "want": "stop",
    "side": "them"
   },
+  "summary": "Talk to your manager now, before he does. This isn't about minutes, it's harassment, and it's best to stop it early. If your manager sends you to HR, go.",
   "answers": [
    {
     "text": "Take this up with your manager ASAP, as this is not about time, this is harassment. If your manager suggests you go to HR about this, do it.",
@@ -1832,6 +1838,7 @@
    "want": "honest",
    "side": "kind"
   },
+  "summary": "Don't criticize the food. When a host asks how it was, they're usually hoping for something kind, so find one thing you can honestly praise, even if it's just how nice it looked.",
   "answers": [
    {
     "text": "There is no polite way to tell someone you care for that you didn't enjoy their cooking. But friendship and feelings are important, too, and I would never tell someone their food was sub-par. I would look for an opportunity to praise someone.",
@@ -1879,6 +1886,7 @@
    "want": "stop",
    "side": "them"
   },
+  "summary": "Ask early on, \"Sorry, I'm not following. What exactly do you need us to do?\" It's polite and gets them to the point. Still, listen for the bigger picture, so you don't do a great job on the wrong thing.",
   "answers": [
    {
     "text": "Start asking questions early on in the fluff talk. \"Excuse me, I'm sorry, I'm not following. What exactly do you need us to do?\" This allows you to politely guide the conversation, while at the same time forcing the fluff talker to get to the point.",
@@ -2042,6 +2050,7 @@
    "want": "other",
    "side": "nobody"
   },
+  "summary": "Keep the cake at your desk instead of the kitchen, and bring a healthy snack too so he has another choice. If your boss and the others are happy, you don't have to stop, because his self control isn't your job.",
   "answers": [
    {
     "text": "Maybe there's a way to keep everyone happy! Don't keep the cake in the kitchen. Keep it at your desk, along with plates, forks, whatever. Bring some healthy, filling snack in addition to the cake, so your colleague has an alternative, rather than having to choose between cake and nothing.",
@@ -2146,6 +2155,7 @@
    "want": "other",
    "side": "nobody"
   },
+  "summary": "Keep asking. Nobody holds a grudge over a basic question, and it's better to look like a fool than stay one. Just watch the room, and stop if your one question starts taking over the talk.",
   "answers": [
    {
     "text": "Keep asking the dumb questions! It is better to look like a fool, than to be one. The annoyance has no long-term effect --- nobody holds grudges for asking dumb questions. To give up actually understanding math for such a petty reason is just not worth it.",
@@ -2251,6 +2261,7 @@
    "want": "share",
    "side": "nobody"
   },
+  "summary": "Give him two choices and let him pick, because too many can be hard. You could also ask earlier, like on a coffee break, so he has time to think about what he wants.",
   "answers": [
    {
     "text": "I don't know how you asked, but sometimes, what I call 'the toddler approach' might work best: Offer them two choices, and have them pick what they want. This narrows down their choices a bit. It might be that your co-worker is just struggling when there are too many things to choose from.",
@@ -2415,6 +2426,7 @@
    "want": "quit",
    "side": "nobody"
   },
+  "summary": "Help her look at other degrees and classes that could work for both her and her parents. Don't step between them, though. Going along with them for this degree may be okay, because four years is short even if it doesn't feel like it.",
   "answers": [
    {
     "text": "Help her explore degree and course options. Is there some other degree offered by the institution that might represent a compromise between what she wants and what her parents are willing to pay for? Are there ways for her to take more classes that she's interested in?",
@@ -2521,6 +2533,7 @@
    "want": "stop",
    "side": "kind"
   },
+  "summary": "Be honest with them, but don't say it's been years, because that would hurt. Until then, keep replies polite without acting like you enjoy it, and send them the kind of thing you do like.",
   "answers": [
    {
     "text": "Maybe try being honest with them. Instead of short replies, I say things about what I got & try to stay polite, but not convey any sense of enjoyment. And then send them one you love.",
@@ -2683,6 +2696,7 @@
    "want": "other",
    "side": "kind"
   },
+  "summary": "Suggest a favor in return, like taking in your mail or some homemade cookies, so they don't feel in debt. If they still want to pay, ask them to give it to a charity, and only promise to take a look.",
   "answers": [
    {
     "text": "What has worked for me is to suggest a return favor. In one case I traded setting up a web site for some language tutoring, in another case basic software setup for taking in the mail during a vacation, and in another antivirus setup for some homemade cookies. By the end of your \"service call\" you should be able to suggest something that the person can do for you that isn't paying you.",
@@ -2963,6 +2977,7 @@
    "want": "better",
    "side": "them"
   },
+  "summary": "A deal that's only good right now almost never is, so leave and come back when you're ready. Before you pay, play the exact instrument you'd be buying, because a very good offer can mean something is wrong with it.",
   "answers": [
    {
     "text": "In my experience when a salesperson says a particular deal is only good if you purchase right now, 100% of the time it is not true. Of course I can't guarantee that is universally the case, but if you leave and come back 5 minutes later, or tomorrow, or next week, it's extremely likely that they'll still take your money for the original price.",
@@ -3245,6 +3260,7 @@
    "want": "get_back",
    "side": "them"
   },
+  "summary": "Be direct, but give him a chance to come clean on his own first. If he doesn't, bring in the buyer or some family along with the proof. Be ready for the money to be gone.",
   "answers": [
    {
     "text": "I'd be direct but offer him the opportunity to still come clean on his own. If the money was genuinely transferred to him and he knows it, he will know that he needs to fess up sooner rather than later. If he still doesn't confess, I would get him and the buyer both involved to figure out where the money went.",
@@ -3527,6 +3543,7 @@
    "want": "feel",
    "side": "nobody"
   },
+  "summary": "There will always be more work, and that's true in almost every job. Set goals you can really reach, list them and check them off. Guilt fades slowly, so keep reminding yourself to forgive yourself.",
   "answers": [
    {
     "text": "Guilt is rarely a constructive force, and it can lead you to make bad decisions to compensate. So all that I can say is that reducing guilt is a slow process (I haven't figured it out yet), and you have to keep reminding yourself to forgive and trust.",
@@ -3633,6 +3650,7 @@
    "want": "feel",
    "side": "me"
   },
+  "summary": "Forget the thesis for a moment and just write anything, because that gets you moving. Then start with the easiest part, even if it's near the end. Pen and paper away from your desk can help with the first paragraphs.",
   "answers": [
    {
     "text": "Try free writing. Forget about your thesis for a moment, and just start writing. It doesn't matter what you write, just keep writing. This helps overcome writer's block for many people.",
@@ -3680,6 +3698,7 @@
    "want": "stop",
    "side": "kind"
   },
+  "summary": "Just say there's no rush, because it's nobody else's business. Agree with your girlfriend on where you two stand, then keep a funny answer ready and a serious one in case they push.",
   "answers": [
    {
     "text": "It is okay not to know where it is going but you should agree on where you have been and where you are. Then come up with humorous responses and serious responses as a fallback if you are pressed. Finally, if you are not ready to get married just say that.",
@@ -3727,6 +3746,7 @@
    "want": "out",
    "side": "them"
   },
+  "summary": "Just say no and don't explain. Every reason you give leaves the door open for more talking. It may feel rude, but it's fine.",
   "answers": [
    {
     "text": "When you say no to other people, just say so without giving any further explanation because this leaves the door open for more discussion like it did in your case. It may sound rude and might make you hesitate to say, but it is fine. Just say no and don't give them any explanation.",
@@ -3997,6 +4017,7 @@
    "want": "stop",
    "side": "them"
   },
+  "summary": "Contact your landlord every time that car is in the way. You're not being rude, and at some point it's easier for them to fix it than to keep hearing from you. You could also ask for another spot that's nearly as good.",
   "answers": [
    {
     "text": "The way to get your landlord to take action is to contact her each time you notice the car parked at the door. At some point it's going to be easier for her to tell the people not to park there than it will be to keep dealing with you. Don't worry that you are being rude by contacting your landlord multiple times.",
@@ -4103,6 +4124,7 @@
    "want": "stop",
    "side": "them"
   },
+  "summary": "Avoiding the argument is how you win it. Give a calm, boring reply that leaves him nothing to fight, or say you could be wrong and go back to the point you were making.",
   "answers": [
    {
     "text": "You need to modify your definition of \"winning\" an argument with your father. If you can avoid that argument, then you have \"won\". The idea is to find a neutral, boring response that doesn't give your dad anything more to argue with.",
@@ -4619,6 +4641,7 @@
    "want": "pay_less",
    "side": "them"
   },
+  "summary": "You can point out that you helped with her computer for free. If the friendship matters more, pay the small amount, then stop the free tech help and don't borrow the account again.",
   "answers": [
    {
     "text": "Point out the discrepancy between having to pay for sharing her Netflix, yet not being paid for the tech support you offered.",
@@ -4839,6 +4862,7 @@
    "want": "stop",
    "side": "them"
   },
+  "summary": "Tell them you're on your lunch and will do it right after, and ask if it can wait. Say it every time so they get used to it. Eating somewhere else or going for a walk helps too.",
   "answers": [
    {
     "text": "Acknowledge the fact that they have a question. Also, let them know that you're on a lunch-break now and that you won't work during that. Make a promise that their question will be handled as soon as your break is over. Ask them if it can wait, so that if it's really urgent, you can show some goodwill and do it anyway.",
@@ -4886,6 +4910,7 @@
    "want": "feel",
    "side": "nobody"
   },
+  "summary": "Ask yourself if you can fix it. If you can't, let it go, because this happens almost everywhere. If you want to change something, first ask your bosses why it's done that way. If this place is really worse than most, look for another job.",
   "answers": [
    {
     "text": "My suggestion to you is that next time you meet one of these irritants, you ask yourself \"can I fix this myself?\". As long as your paycheque clears, let it be.",
@@ -4992,6 +5017,7 @@
    "want": "feel",
    "side": "nobody"
   },
+  "summary": "Find out where the gap is. If it's one or two subjects, you may be missing something from before, so go back and learn that first. Ask a professor or tutor for help, and try a small fun project to get more practice.",
   "answers": [
    {
     "text": "If you're having trouble with just one or two of your subjects, then there's probably a gap in your background knowledge. Try to figure out where that gap is. Once you figure out what the gaps are, you could either take the appropriate course, or teach yourself.",
@@ -5858,6 +5884,7 @@
    "want": "stop",
    "side": "kind"
   },
+  "summary": "You could get to know her a little and introduce her to others, since she probably sees you as her way into the group. If it still bothers you, simply tell her it takes up too much of your time.",
   "answers": [
    {
     "text": "The short answer, and the one you actually asked for, is probably simply to tell her what she's doing bothers you. She currently sees you as her lifeline, someone who she has something in common with and as her 'in' to the rest of the group. If you tell her that she's consuming too much of your time, she WILL stop seeing you as that lifeline and will stop.",

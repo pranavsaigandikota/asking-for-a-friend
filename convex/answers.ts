@@ -178,8 +178,7 @@ export const toSummarise = internalQuery({
       .query("answers")
       .withIndex("by_post_and_state", (q) => q.eq("post", post).eq("state", "live"))
       .take(200);
-    // Three answers from one person aren't what "people" say.
-    if (new Set(live.map((a) => a.owner ?? a._id)).size < ANSWERS_FOR_SUMMARY) return null;
+    if (live.length < ANSWERS_FOR_SUMMARY) return null;
     const best = rankAnswers(live.map((a) => ({ ...a, at: a._creationTime, ...(a.source ? { elsewhere: a.source.votes } : {}) })));
     return { question: question.text, answers: best.slice(0, ANSWERS_IN_SUMMARY).map((a) => ({ id: a._id, text: a.text })) };
   },
