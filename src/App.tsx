@@ -72,8 +72,8 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="mark" href="#/">
-          Asking for a friend
+        <a className="mark" href="#/" title="What do you think?">
+          WDYT
         </a>
         <nav>
           <Safe part="yours" instead={<a href="#/yours">Yours</a>}>

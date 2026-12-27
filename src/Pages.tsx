@@ -174,7 +174,7 @@ function Trailer() {
         poster="/trailer.jpg"
         controls
         playsInline
-        aria-label="One minute trailer for Asking for a Friend"
+        aria-label="One minute trailer for WDYT"
         onVolumeChange={(e) => !e.currentTarget.muted && setSilent(false)}
         onError={() => setBroke(true)}
       />
@@ -212,7 +212,7 @@ export function About({ at }: { at: string }) {
     <main className="page about">
       <section>
         <h1>What are we?</h1>
-        <p>A place to ask what you can't ask out loud. No login and no real name.</p>
+        <p>WDYT is short for what do you think. It's a place to ask what you can't ask out loud. No login and no real name.</p>
         <Safe part="trailer">
           <Trailer />
         </Safe>

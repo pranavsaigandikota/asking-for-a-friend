@@ -117,7 +117,7 @@ const LOCAL = ".env.production.local";
 const local = () => (existsSync(LOCAL) ? readFileSync(LOCAL, "utf8").split("\n").filter(Boolean) : []);
 const known = (name) => local().find((l) => l.startsWith(`${name}=`))?.slice(name.length + 1).trim() ?? "";
 
-say("Asking for a Friend: free keys");
+say("WDYT: free keys");
 say("Leave this window open and press Copy on each page. The key is picked up by itself, or paste it here.");
 say("Press Enter to skip any of them. Nothing here needs a card. If a site asks for one, stop and skip it.");
 

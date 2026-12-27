@@ -1,6 +1,8 @@
 <div align="center">
 
-# Asking for a friend
+# WDYT
+
+Short for what do you think?
 
 You help a stranger with their problem. Then you find out one of them was you.
 
